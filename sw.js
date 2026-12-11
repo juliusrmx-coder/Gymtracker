@@ -1,12 +1,5 @@
-const CACHE_NAME = 'gymtracker-shell-v10-8-island';
-const SHELL = ['./', './index.html', './styles.css', './app.js', './island.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
-});
-self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(names => Promise.all(names.filter(n => n.startsWith('gymtracker-shell-') && n !== CACHE_NAME).map(n => caches.delete(n)))).then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
-  event.respondWith(fetch(event.request).then(response => { if(response.ok){ const copy=response.clone(); caches.open(CACHE_NAME).then(cache=>cache.put(event.request,copy)); } return response; }).catch(()=>caches.match(event.request)));
-});
+const CACHE_NAME='gymtracker-shell-v10-10';
+const SHELL=['./','./index.html','./styles.css?v=10.10.0','./app.js?v=10.10.0','./island.html?v=10.10.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE_NAME);await c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})));await self.skipWaiting();})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();for(const k of await caches.keys())if(k.startsWith('gymtracker-shell-')&&k!==CACHE_NAME)await caches.delete(k);})()));
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;e.respondWith((async()=>{const c=await caches.open(CACHE_NAME);try{const res=await fetch(r,{cache:'no-store'});if(res.ok)await c.put(r,res.clone());return res;}catch(err){const hit=await c.match(r);if(hit)return hit;if(r.mode==='navigate'){const u=new URL(r.url);const fallback=await c.match(u.pathname.endsWith('/island.html')?'./island.html?v=10.10.0':'./index.html');if(fallback)return fallback;}return new Response('Offline – Datei nicht verfügbar',{status:503});}})());});

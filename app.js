@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '10.3.0';
+const APP_VERSION = '10.10.0';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -86,7 +86,7 @@ async function initialize(){try{db=await openDatabase();const raw=await dbGet();
 }
   lastSaved=storageMethod!=='memory';selectedExercise=Object.keys(data.exercises)[0]||'';render();ticker=setInterval(updateTimer,1000);
   if(storageMethod==='memory')toast('Achtung: Dein Browser erlaubt hier kein dauerhaftes Speichern.');
-  if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(console.warn);
+  if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(console.warn);
 }
 function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),2900);}
 function pageHead(title,sub='',action=''){return `<header class="page-head"><div class="head-left"><button class="icon-btn" data-action="home" aria-label="Zurück zum Hauptmenü">${ic('arrow-left')}</button><div style="min-width:0"><div class="head-title">${esc(title)}</div>${sub?`<div class="subhead">${esc(sub)}</div>`:''}</div></div>${action}</header>`}
@@ -95,12 +95,12 @@ function render(){
   appNode.innerHTML=({home:homeHTML,training:trainingHTML,plans:plansHTML,stats:statsHTML,calendar:calendarHTML,body:bodyHTML,settings:settingsHTML,detail:detailHTML}[screen]||homeHTML)();
   renderModal();updateTimer();updateSaveStatus();paintIslandMini();
 }
-function go(next){screen=next;modal=null;window.scrollTo(0,0);render();}
+function go(next){if(next==='home'){if(history.state?.gymPage==='sub'){history.back();return;} }else if(history.state?.gymPage!=='sub'){history.pushState({gymPage:'sub'},'');}screen=next;modal=null;window.scrollTo(0,0);render();}
 function homeHTML(){
   const current=data.activeSession;
   const allComplete=data.sessions.filter(s=>s.status==='completed');
   const body=latestBody();
-  return `<header class="page-head"><div class="brand"><div class="brand-logo">${ic('dumbbell','lg')}</div><div><h1>GymTracker</h1><div class="subhead">Training. Fortschritt. Einfach.</div></div></div><button class="icon-btn" data-action="navigate" data-screen="settings" aria-label="Einstellungen">${ic('settings')}</button></header>
+  return `<header class="page-head"><div class="brand"><div class="brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 12h10M4 8v8M7 6v12M17 6v12M20 8v8M2 11v2M22 11v2"/></svg></div><div><h1>GymTracker</h1><div class="subhead">Training. Fortschritt. Einfach.</div></div></div><button class="icon-btn" data-action="navigate" data-screen="settings" aria-label="Einstellungen">${ic('settings')}</button></header>
    ${current?`<button class="active-alert" style="width:100%;text-align:left" data-action="navigate" data-screen="training"><div><strong>Training fortsetzen</strong><div><span>${esc(data.plans[current.planId]?.name||'Training')} · <span data-live-time>00:00</span></span></div></div>${ic('chevron-right')}</button>`:''}
    <section class="panel training-launch"><div class="row between"><div><h2>Training starten</h2><p class="subhead">Wähle deinen Trainingsplan</p></div>${ic('play','lg')}</div><div class="plan-pills">${Object.values(data.plans).map(p=>`<button class="plan-pill" data-action="start" data-plan="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div></section>
    ${panelTitle('Deine Übersicht')}
@@ -110,7 +110,7 @@ function homeHTML(){
       ${homeTile('body','scale','Körpergewicht',body?`${fmt(body.weight)} kg · Verlauf & Ziel`:'Verlauf & Zielgewicht')}
       ${homeTile('plans','edit','Pläne bearbeiten','Übungen & Alternativen')}
    </div>
-   <div class="island-launch"><button aria-label="Obst erfassen" onclick="islandQuick('fruit')"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#80502d" d="M15 8V3h3v5z"/><path fill="#60a84c" d="M18 5h7V2h-4v1h-3z"/><path fill="#d84343" d="M7 9h6v2h6V9h6v3h3v11h-3v5h-6v-2h-6v2H7v-3H4V13h3z"/><path fill="#ff9290" d="M7 13h3v8H7z"/><path fill="#a52930" d="M23 13h3v10h-3v3h-4v-3h4z"/></svg><small id="fruitMini" hidden></small></button><button aria-label="Insel öffnen" onclick="showIsland()"><img id="islandMini" alt="Insel" src="./icon-192.png"></button><button aria-label="Shake erfassen" onclick="islandQuick('shake')"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#87949e" d="M9 3h14v3h3v4H6V6h3z"/><path fill="#c2cbd1" d="M7 11h18v6h-2v12H9V17H7z"/><path fill="#9a6948" d="M9 17h14v9H9z"/><path fill="#e7e1d8" d="M10 12h3v13h-3z"/><path fill="#596670" d="M7 9h18v3H7z"/></svg><small id="shakeMini" hidden></small></button></div>
+   <div class="island-launch"><button aria-label="Obst erfassen" onclick="islandQuick('fruit')"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#80502d" d="M15 8V3h3v5z"/><path fill="#60a84c" d="M18 5h7V2h-4v1h-3z"/><path fill="#d84343" d="M7 9h6v2h6V9h6v3h3v11h-3v5h-6v-2h-6v2H7v-3H4V13h3z"/><path fill="#ff9290" d="M7 13h3v8H7z"/><path fill="#a52930" d="M23 13h3v10h-3v3h-4v-3h4z"/></svg><small id="fruitMini" hidden></small></button><button aria-label="Insel öffnen" onclick="showIsland()"><img id="islandMini" alt="Inselvorschau" hidden></button><button aria-label="Shake erfassen" onclick="islandQuick('shake')"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#87949e" d="M9 3h14v3h3v4H6V6h3z"/><path fill="#c2cbd1" d="M7 11h18v6h-2v12H9V17H7z"/><path fill="#9a6948" d="M9 17h14v9H9z"/><path fill="#e7e1d8" d="M10 12h3v13h-3z"/><path fill="#596670" d="M7 9h18v3H7z"/></svg><small id="shakeMini" hidden></small></button></div>
    <div class="footer-note">${ic('check','sm')} <span data-save-status>Lokale Speicherung</span> · Offlinefähig<br>Version ${APP_VERSION}</div>`;
 }
 function homeTile(next,icon,title,sub){return `<button class="tile" data-action="navigate" data-screen="${next}">${ic(icon,'lg')}<strong>${esc(title)}</strong><span>${esc(sub)}</span></button>`}
@@ -442,10 +442,13 @@ initialize();
 
 let islandState=null;const islandFrame=document.getElementById('islandFrame');let islandReady=false;
 function islandSend(m){if(islandReady)islandFrame.contentWindow.postMessage(m,location.origin)}
-function paintIslandMini(){if(!islandState)return;let im=document.getElementById('islandMini');if(im)im.src=islandState.image;for(const [id,n,max,coins] of [['fruitMini',islandState.fruit,2,15],['shakeMini',islandState.shake,1,30]]){let el=document.getElementById(id);if(el){el.hidden=!n;el.textContent=n?`+${n*coins} 🪙`:""}}}
-function showIsland(){islandFrame.style.display='block';islandSend({kind:'island-open'})}
+function paintIslandMini(){if(!islandState)return;let im=document.getElementById('islandMini');if(im&&islandState.image){im.src=islandState.image;im.hidden=false;}for(const [id,n,max,coins] of [['fruitMini',islandState.fruit,2,15],['shakeMini',islandState.shake,1,30]]){let el=document.getElementById(id);if(el){el.hidden=!n;el.textContent=n?`+${n*coins} 🪙`:""}}}
+function showIsland(){if(history.state?.gymPage!=='island')history.pushState({gymPage:'island'},'');islandFrame.style.display='block';islandSend({kind:'island-open'})}
 function islandQuick(type){if(!islandReady){toast('Insel lädt noch.');return}islandSend({kind:'island-quick',type})}
 function queueIslandReward(id){try{let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');if(!q.includes(id))q.push(id);localStorage.setItem('gym-island-pending',JSON.stringify(q));flushIslandRewards()}catch(e){toast('Inselbelohnung konnte nicht vorgemerkt werden.')}}
 function flushIslandRewards(){try{for(const id of JSON.parse(localStorage.getItem('gym-island-pending')||'[]'))islandSend({kind:'island-gym',id})}catch(e){}}
-window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='island-state'){islandState=m;paintIslandMini()}if(m.kind==='island-close')islandFrame.style.display='none';if(m.kind==='island-ack'&&m.accepted){let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');localStorage.setItem('gym-island-pending',JSON.stringify(q.filter(id=>id!==m.id)))}});
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='island-state'){islandState=m;paintIslandMini()}if(m.kind==='island-close'){islandFrame.style.display='none';if(history.state?.gymPage==='island')history.back();}if(m.kind==='island-ack'&&m.accepted){let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');localStorage.setItem('gym-island-pending',JSON.stringify(q.filter(id=>id!==m.id)))}});
 islandFrame.addEventListener('load',()=>{islandReady=true;islandSend({kind:'island-state-request'});flushIslandRewards()});
+
+history.replaceState({gymPage:'home'},'');
+window.addEventListener('popstate',()=>{if(!data)return;if(islandFrame.style.display==='block'){islandSend({kind:'island-hide'});islandFrame.style.display='none';}screen='home';modal=null;window.scrollTo(0,0);render();});
