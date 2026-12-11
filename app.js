@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '10.13.0';
+const APP_VERSION = '10.15.0';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -446,7 +446,8 @@ function paintIslandMini(){if(!islandState)return;let im=document.getElementById
 function showIsland(){if(history.state?.gymPage!=='island')history.pushState({gymPage:'island'},'');islandFrame.style.display='block';islandSend({kind:'island-open'})}
 function islandQuick(type){if(!islandReady){toast('Insel lädt noch.');return}islandSend({kind:'island-quick',type})}
 function queueIslandReward(id){try{let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');if(!q.includes(id))q.push(id);localStorage.setItem('gym-island-pending',JSON.stringify(q));flushIslandRewards()}catch(e){toast('Inselbelohnung konnte nicht vorgemerkt werden.')}}
-function flushIslandRewards(){try{for(const id of JSON.parse(localStorage.getItem('gym-island-pending')||'[]'))islandSend({kind:'island-gym',id})}catch(e){}}
+function sendTrainingFacts(){if(!data?.sessions)return;let best={},facts=[];for(let s of [...data.sessions].sort((a,b)=>a.startTime-b.startTime)){if(s.status!=='completed')continue;let d=new Date(s.startTime),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),f={day,plan:/unter|lower/i.test(s.planName)?'lower':/ober|upper/i.test(s.planName)?'upper':'other',pr:[],weight:[],progress:[]};for(let e of s.entries||[]){if(!e.completed||e.weight==null)continue;let id=e.exerciseId,w=Number(e.weight),r=Math.max(0,...e.reps.map(Number)),score=w*(1+r/30),b=best[id];if(b){if(score>b.score)f.pr.push(id);if(w>b.w)f.weight.push(id);if(w>b.w||w===b.w&&r>b.r)f.progress.push(id);}best[id]={w:Math.max(w,b?.w||0),r:w>=(b?.w||0)?Math.max(r,w===b?.w?b.r:0):b.r,score:Math.max(score,b?.score||0)};}facts.push(f);}islandSend({kind:'island-facts',facts});}
+function flushIslandRewards(){try{sendTrainingFacts();for(const id of JSON.parse(localStorage.getItem('gym-island-pending')||'[]'))islandSend({kind:'island-gym',id})}catch(e){}}
 window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='island-state'){islandState=m;paintIslandMini()}if(m.kind==='island-close'){islandFrame.style.display='none';if(history.state?.gymPage==='island')history.back();}if(m.kind==='island-ack'&&m.accepted){let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');localStorage.setItem('gym-island-pending',JSON.stringify(q.filter(id=>id!==m.id)))}});
 islandFrame.addEventListener('load',()=>{islandReady=true;islandSend({kind:'island-state-request'});flushIslandRewards()});
 
