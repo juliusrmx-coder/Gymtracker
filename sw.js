@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gymtracker-shell-v10-6-island';
+const CACHE_NAME = 'gymtracker-shell-v10-8-island';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './island.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
