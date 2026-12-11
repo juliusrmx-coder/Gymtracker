@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '10.10.0';
+const APP_VERSION = '10.11.0';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -442,7 +442,7 @@ initialize();
 
 let islandState=null;const islandFrame=document.getElementById('islandFrame');let islandReady=false;
 function islandSend(m){if(islandReady)islandFrame.contentWindow.postMessage(m,location.origin)}
-function paintIslandMini(){if(!islandState)return;let im=document.getElementById('islandMini');if(im&&islandState.image){im.src=islandState.image;im.hidden=false;}for(const [id,n,max,coins] of [['fruitMini',islandState.fruit,2,15],['shakeMini',islandState.shake,1,30]]){let el=document.getElementById(id);if(el){el.hidden=!n;el.textContent=n?`+${n*coins} 🪙`:""}}}
+function paintIslandMini(){if(!islandState)return;let im=document.getElementById('islandMini');if(im&&islandState.image){im.src=islandState.image;im.hidden=false;}for(const [id,n,max,coins] of [['fruitMini',islandState.fruit,2,15],['shakeMini',islandState.shake,1,30]]){let el=document.getElementById(id);if(el){el.hidden=!n;el.innerHTML=n?`+${n*coins} 🪙 <span class="mini-xp">+${n*(id==='fruitMini'?10:20)} XP</span>`:""}}}
 function showIsland(){if(history.state?.gymPage!=='island')history.pushState({gymPage:'island'},'');islandFrame.style.display='block';islandSend({kind:'island-open'})}
 function islandQuick(type){if(!islandReady){toast('Insel lädt noch.');return}islandSend({kind:'island-quick',type})}
 function queueIslandReward(id){try{let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');if(!q.includes(id))q.push(id);localStorage.setItem('gym-island-pending',JSON.stringify(q));flushIslandRewards()}catch(e){toast('Inselbelohnung konnte nicht vorgemerkt werden.')}}
