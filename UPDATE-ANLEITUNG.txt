@@ -1,0 +1,14 @@
+GYMTRACKER V10.3 – UPDATE
+
+1. Öffne deine bisherige GymTracker-App auf dem Handy.
+2. Öffne Einstellungen und exportiere ein JSON-Backup. Bewahre es außerhalb der App auf.
+3. Entpacke die neue ZIP-Datei auf deinem Computer.
+4. Öffne https://github.com/juliusrmx-coder/Gymtracker und prüfe den bisherigen Veröffentlichungsbranch unter Settings > Pages.
+5. Lade die entpackten App-Dateien in denselben Ordner desselben Branches hoch (Add file > Upload files). Nicht den ZIP-Ordner selbst hochladen. Bestehende Dateien ersetzen, keine Datenbank löschen. Commit changes.
+6. Warte, bis GitHub Pages die Veröffentlichung abgeschlossen hat. Öffne die bisherige App-Adresse erneut mit Internetverbindung. Schließe die installierte App vollständig und öffne sie erneut.
+7. Prüfe in Einstellungen die Version 10.3.0, deine Trainingshistorie, Pläne und Gewichtseinträge. Prüfe anschließend Insel, Shop und Backup.
+8. Wenn alles stimmt, exportiere ein neues gemeinsames Backup. Teste danach den Flugmodus.
+
+WICHTIG: Gleiche Website-Adresse und Browserprofil behalten. Keine Website-Daten löschen und die App nicht deinstallieren. Bei fehlenden Daten nicht weitertrainieren oder blind importieren: zuerst die alte Version aus GitHub wiederherstellen und das Backup prüfen. Ein Import kann vorhandene Daten ersetzen.
+
+Prüfstatus: JavaScript-Syntax geprüft. Migration, Wiederherstellung, Offlinebetrieb und tatsächliches Handy-Layout sind nicht vollständig praktisch getestet. Kein direktes GitHub-Update durchgeführt.
