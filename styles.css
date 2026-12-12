@@ -18,3 +18,7 @@
 .island-launch button small[hidden]{display:flex;visibility:hidden}
 .island-launch button small .mini-xp{display:block;color:#86cfff;font-size:11px;line-height:14px;margin:0}
 .island-launch{gap:clamp(8px,4vw,24px)}
+/* V10.16 */
+.reward-coins{color:#f5ce75}.reward-xp,.mini-xp{color:#69baff!important}.reward-row{padding:9px 0;gap:8px;font-size:13px}.reward-row strong{white-space:nowrap;display:flex;gap:10px}.session-ex-name{background:transparent;border:0;color:inherit;text-align:left;padding:0;cursor:pointer}.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:380px;margin:0 auto}.home-grid .tile{aspect-ratio:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:12px}.home-grid .tile .ic{width:42px;height:42px}.home-grid .tile span{display:none}.home-grid .tile strong{font-size:14px}.island-launch{background:#122139;border:1px solid #293d57;border-radius:20px;max-width:380px;padding:12px 4px;gap:clamp(5px,3vw,16px)}.island-launch button:nth-child(2){height:180px;width:100px;flex-basis:100px}.island-launch button:nth-child(2) img{height:180px;width:100px;object-fit:contain;image-rendering:pixelated}.up-btn.active{background:#266348!important;color:#b5ffd5!important}.exercise-card-bottom{flex-wrap:wrap}
+
+.up-btn.recommended:not(.active){border-color:#e3b65e;color:#e3b65e}
