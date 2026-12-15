@@ -1,3 +1,6 @@
+## Änderung ab 10.18.0 · Vorrang vor früheren Vorgaben
+Kein Feuer auf der Sandbank. Amphibien teilweise untertauchen und auf Sand sichtbar anlanden lassen. Alle Shopbereiche im kantigen Pixelstil der Ziele gestalten. Zusatzplatz als zwei Begleiter auf Gras mit goldenem Plus.
+
 # GymWorld · Anforderungen ab V10.17.11
 
 Kostenlose statische PWA für GitHub Pages, Schwerpunkt Smartphone im Hochformat. Bestehende Architektur erhalten. Keine kostenpflichtigen Dienste oder Werbung.

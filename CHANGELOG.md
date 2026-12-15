@@ -1,3 +1,6 @@
+# 10.18.0 · Prüffassung
+Amphibien tauchen an der Küste ein. Sandboden und Palme liegen auf getrennten Ebenen. Feuer auf der Sandbank entfernt. Pixel-Shop mit Zusatzplatzgrafik, animierten Angeboten und Entwicklungsdetails.
+
 # 10.17.13
 Shop → Atmosphäre → Tag und Nacht. Automatisch folgt der Geräteuhr, Tag und Nacht setzen die Inselzeit fest. Die optionale Einstellung lightMode im Shop bleibt beim Neustart erhalten. Tageszeit-Licht färbt weiterhin nur die Dämmerung.
 

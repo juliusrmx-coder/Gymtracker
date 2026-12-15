@@ -29,7 +29,7 @@ with sync_playwright() as pw:
  before=p.evaluate(snapshot)
  for name in ['index.html','app.js','styles.css','island.html','sw.js']:shutil.copyfile(root/name,name)
  p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)")
- p.wait_for_function("async()=> (await caches.keys()).includes('gymtracker-shell-v10-17-13')&&!(await caches.keys()).includes('gymtracker-shell-v10-17-12-rc1')")
+ p.wait_for_function("async()=> (await caches.keys()).includes('gymtracker-shell-v10-18-0')&&!(await caches.keys()).includes('gymtracker-shell-v10-17-13')")
  p.reload()
  p.wait_for_timeout(1800)
  after=p.evaluate(snapshot)
