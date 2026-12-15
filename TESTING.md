@@ -1,3 +1,6 @@
+## 10.18.0
+python shop_test.py prüft drei Shopbereiche, Platzkauf und je einen gezielten Hinweg mit selbstständiger Rückkehr auf vier Stufen bei 360 × 800. Für upgrade.py jetzt ZIP von 10.17.13 nutzen. preview.py bietet Shop und Schwimmweg mit flüchtigen Testdaten. Offen bleiben Langzeittests mit voller Besetzung und echte Geräte.
+
 # Testprotokoll · 15.12.2026
 Windows, Python 3.13, Playwright 1.66.0 und Edge headless. Frisches Profil auf zufälligem Loopback-Port. Im entpackten Projekt mit installiertem Edge ausführen.
 
