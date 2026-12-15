@@ -16,3 +16,7 @@ check.py ist ein Diagnoseprogramm. Ausgaben und Bilder prüfen, ein Exitcode all
 
 ## Isolierte Inselvorschau
 `python preview.py ../GymWorld-Test.html` erzeugt eine eigenständige HTML-Datei mit flüchtigem Speicher. Die Datei im Browser öffnen. Über die obere Leiste Stufe und Tageszeit wählen. Beim Neuladen beginnt der Test mit vier Figuren und 5000 Münzen neu. Keine echten Backups importieren.
+
+
+## 10.17.13
+python light_test.py prüft manuelle Auswahl, Neustart und Zeitgrenzen im frischen Edge-Profil. Für upgrade.py jetzt eine ZIP von 10.17.12-rc1 verwenden. Test mit einer Einheit und allen vier Inselbereichen erfolgreich.

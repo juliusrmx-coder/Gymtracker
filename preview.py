@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import sys
 source = Path(__file__).with_name('island.html').read_text('utf-8')
 assert source.count('localStorage') == 1
@@ -11,13 +11,13 @@ controls = """
 #demoBar button[aria-pressed=true]{background:#bef398;color:#173c30}
 body.island-full #wallet{top:44px!important}body:not(.island-full){padding-top:42px}
 </style>
-<div id="demoBar">TEST · RC1
+<div id="demoBar">TEST · 10.17.13
 <button onclick="demoStage(0)">I</button><button onclick="demoStage(1)">II</button>
 <button onclick="demoStage(2)">III</button><button onclick="demoStage(3)">IV</button>
-<button onclick="night=!night;this.textContent=night?'Tag':'Nacht'">Nacht</button>
+<button onclick="view('shop');openAtmoShop()">Licht</button>
 <button onclick="openIsland()">Insel</button></div>
 <script>
-autoLight=false;night=false;
+
 shop.coins=5000;
 collection.members=[1,4,7,129].map((id,i)=>({uid:i+1,id,xp:0,active:true}));
 collection.next=5;collection.seen=collection.members.map(m=>m.id);
