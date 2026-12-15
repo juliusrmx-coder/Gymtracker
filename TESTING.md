@@ -1,0 +1,18 @@
+# Testprotokoll · 15.12.2026
+Windows, Python 3.13, Playwright 1.66.0 und Edge headless. Frisches Profil auf zufälligem Loopback-Port. Im entpackten Projekt mit installiertem Edge ausführen.
+
+    python -m pip install playwright==1.66.0
+    python check.py ../Bilder
+    python route.py ../Routen
+    python upgrade.py ../GymWorld-10.17.11.zip
+
+check.py ist ein Diagnoseprogramm. Ausgaben und Bilder prüfen, ein Exitcode allein genügt nicht. Fester Zufallsstart, reale Framezeiten variieren. Tests greifen gezielt auf App-Funktionen im iframe zu. Die Stufen werden direkt gesetzt, kein Nachweis für die Kaufkette. route.py als separaten kurzen Test ausführen. upgrade.py nutzt die unveränderte GitHub-ZIP und vergleicht Trainings-IDs und Inselwerte beim Wechsel des Service Workers.
+
+## Ergebnisse
+- Vier Aufnahmenpaare Tag/Nacht mit Sandbank, I 360×800, II 390×844, III 412×915, IV 375×667. Shop zeigt drei Lagerplätze und Platzkachel. motion-0 bis 5 im Abstand von etwa fünf Sekunden. Keine aufgezeichneten JS- oder Konsolenfehler im RC-Lauf.
+- 76 Arten × Walk/Idle/Sleep × links/rechts ergaben 456 Zeichenaufrufe ohne Bereichsfehler. Keine leeren Blätter mehr. Ein Aufruf beweist weder korrekte Blickrichtung noch dauerhaft sichtbare Pixel nach Überdeckung.
+- Rund 30 Sekunden Echtzeit auf IV, 1829 Updates und Bewegung von Karpador. Zusätzlich 3600 Schritte à 50 ms, zwei Minuten Tag und eine Minute Nacht, vier Figuren. 14400 eingeplante Zeichnungen, keine Bewegung zwischen zwei Schlafzuständen, kein Stillstand des Tiefseeschwimmers, keine vom eigenen Geländetest gemeldete ungültige Position. Schiggy 293 Schritte innerhalb von 35 Welteinheiten der Sandbank, vorher null. Kein Beweis für tatsächlichen Landkontakt, komplette Umrundung, unabhängige Kollisionsfreiheit oder korrekten Sprung. Wegende bei allen vier Stufen höchstens fünf Einheiten neben dem Zentrum. Popup bei 2,9 s still und bei 3,05 s wieder in Bewegung.
+- Kauf +1, Rest 200. Upper-Testeinheit in IndexedDB, nach Export, Leeren der Testliste und Import wieder eine Einheit. Offline-Neuladen ergab eine Einheit und vier Figuren. Update von 10.17.11 auf RC mit gleicher Sitzungs-ID und identischem Inhalt aller vier Backup-Inselbereiche. Keine echte Gerätelastmessung. Weitere Grenzen in BUGS.md.
+
+## Isolierte Inselvorschau
+`python preview.py ../GymWorld-Test.html` erzeugt eine eigenständige HTML-Datei mit flüchtigem Speicher. Die Datei im Browser öffnen. Über die obere Leiste Stufe und Tageszeit wählen. Beim Neuladen beginnt der Test mit vier Figuren und 5000 Münzen neu. Keine echten Backups importieren.
