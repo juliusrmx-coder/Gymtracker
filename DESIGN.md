@@ -1,3 +1,7 @@
+## Auswahl nach der zweiten Inselwerkstatt
+
+Für die spätere Integration sind Starterhaus A und alle übrigen V2-Entwürfe einschließlich Feuer, Gebäuden und erweitertem Wasserübergang auf Stufe IV ausgewählt. Die fünf Ausnahmen sind Meeresfelsen, Hügel mit Leiter, heiße Quelle, Kristallgrotte und Höhleneingang. Hier stehen die neuen V3-Entwürfe zur Prüfung. Naturfels mit unregelmäßigen Bruchkanten statt gestapelter Würfel verwenden. Die Auswahl ersetzt frühere abweichende Entwurfshinweise. Die Freigabe zur Veröffentlichung steht separat aus.
+
 # GymWorld · Gestaltung der Insel
 
 ## Verbindliche Richtung
