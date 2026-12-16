@@ -646,10 +646,6 @@ function wildEdges(t){
   }
   for(let i=-3;i<=3;i++)fern(330+i*7,y+32+Math.cos(i)*3,i===2)
  }
- for(let j=0;j<5;j++){
-  const y=level<2?598:606;
-  if(coast(232+j*5,y+j*4)<.90)stone(230+j*5,y+j*4,7+j%2);
- }
  if(level>0)for(let side of [-1,1]){
   const x=240+side*(level===1?68:79),y=578;
   fern(x,y,level===3);fern(x+9,y-4);
@@ -657,7 +653,7 @@ function wildEdges(t){
  }
  for(let j=0;j<17;j++){
   let x=114+j*15,y=800+Math.round(Math.sin(j*4)*32);
-  if(beach(x,y)>.4&&coast(x,y)<.93&&coast(x,y)>.52){
+  if(!south20(y)&&beach(x,y)>.4&&coast(x,y)<.93&&coast(x,y)>.52){
    if(j%3===0)bankShell(x,y);
    else if(j%3===1){for(let i=0;i<12;i++){r(x+i,y-i*.3,1,3,'#946436');r(x+i,y-i*.3,1,1,'#edd094')}r(x+6,y-4,2,3,'#916438')}
    else fern(x,y)
@@ -1224,10 +1220,10 @@ function frame(t){if(!window.guideReady){requestAnimationFrame(frame);return}if(
  if(t-last11<30){requestAnimationFrame(frame);return}last11=t;
  sky(t);waveEnabled=!!atmosphere.waves;bugs=!!atmosphere.fireflies;meet=opts.ai;
  g.resetTransform();screenCam=mapCam();
- g.imageSmoothingEnabled=false;g.setTransform(screenCam.z,0,0,screenCam.z,screenCam.x,screenCam.y);let left=-screenCam.x/screenCam.z,top=-screenCam.y/screenCam.z,right=(c.width-screenCam.x)/screenCam.z,bottom=(c.height-screenCam.y)/screenCam.z;g.fillStyle=g.createPattern(ocean(),'repeat');g.fillRect(left,top,right-left,bottom-top);styleId?g.drawImage(ground(),-128,-128,736,1216):g.drawImage(ground(),0,0,480,960);for(let y=Math.floor(top/12)*12;y<bottom;y+=12)for(let x=Math.floor(left/16)*16;x<right;x+=16){if(x>=0&&x<480&&y>=0&&y<960)continue;let n=rnd(x,y);if(n>.91)rect(x+Math.floor(t/180+n*20)%8,y,8,2,'#519cac');}for(let y=8;y<960;y+=12)for(let x=8;x<480;x+=16){let d=coast(x,y),n=rnd(x,y);if(d>1.03&&n>.91)rect(x+Math.floor(t/180+n*20)%8,y,8,2,d<1.3?'#a1d8c5':'#519cac');if(d>.90-.20*beach(x,y)&&d<.96&&n>.96)shell(x,y);if(beach(x,y)>.4&&d>1.01&&d<1.17&&n>.83)rect(x+Math.floor(t/240+n*8)%5,y,5,1,"#b7dfca");if(d<.85-.26*beach(x,y)&&n>.62){rect(x,y,3,2,'#568c43');rect(x+3,y-3,2,4,'#81ac59')}}drawSurf(t);for(let [x,y] of seaRocks())if(coast(x,y)>1.15&& !places.some((p,i)=>visible(i)&&Math.hypot(x-p[2],y-p[3])<85)){if(styleId)reef(x,y,t);else rock(x,y,.55,true);rockSplash(x,y,t);}if(opts.flora)wildEdges(t);landscape(t);canopy11(t);renderCamp(campCanvas,level,t,Math.min(capacity(),[7,9,10,10][level]),true);g.drawImage(campCanvas,100,427);const scene=[];const add=(y,f)=>scene.push([y,f]);function clearPlant(x,y){return !extraPalmSites().some(([a,b])=>Math.abs(x-a)<30&&y>b-55&&y<b+15)&&coast(x,y)<.78-.48*beach(x,y)&&!places.some((p,i)=>visible(i)&&Math.abs(p[2]-x)<68&&Math.abs(p[3]-y)<72)&&!(Math.abs(x-240)<112&&Math.abs(y-535)<100)&&!(Math.abs(x-235)<65&&Math.abs(y-410)<65)}
+ g.imageSmoothingEnabled=false;g.setTransform(screenCam.z,0,0,screenCam.z,screenCam.x,screenCam.y);let left=-screenCam.x/screenCam.z,top=-screenCam.y/screenCam.z,right=(c.width-screenCam.x)/screenCam.z,bottom=(c.height-screenCam.y)/screenCam.z;g.fillStyle=g.createPattern(ocean(),'repeat');g.fillRect(left,top,right-left,bottom-top);styleId?g.drawImage(ground(),-128,-128,736,1216):g.drawImage(ground(),0,0,480,960);for(let y=Math.floor(top/12)*12;y<bottom;y+=12)for(let x=Math.floor(left/16)*16;x<right;x+=16){if(x>=0&&x<480&&y>=0&&y<960)continue;let n=rnd(x,y);if(n>.91)rect(x+Math.floor(t/180+n*20)%8,y,8,2,'#519cac');}for(let y=8;y<960;y+=12)for(let x=8;x<480;x+=16){let d=coast(x,y),n=rnd(x,y);if(d>1.03&&n>.91)rect(x+Math.floor(t/180+n*20)%8,y,8,2,d<1.3?'#a1d8c5':'#519cac');if(d>.90-.20*beach(x,y)&&d<.96&&n>.96&&!south20(y))shell(x,y);if(beach(x,y)>.4&&d>1.01&&d<1.17&&n>.83)rect(x+Math.floor(t/240+n*8)%5,y,5,1,"#b7dfca");if(d<.85-.26*beach(x,y)&&n>.62){rect(x,y,3,2,'#568c43');rect(x+3,y-3,2,4,'#81ac59')}}drawSurf(t);for(let [x,y] of seaRocks())if(coast(x,y)>1.15&& !places.some((p,i)=>visible(i)&&Math.hypot(x-p[2],y-p[3])<85)){if(styleId)reef(x,y,t);else rock(x,y,.55,true);rockSplash(x,y,t);}if(opts.flora)wildEdges(t);landscape(t);canopy11(t);renderCamp(campCanvas,level,t,Math.min(capacity(),[7,9,10,10][level]),true);g.drawImage(campCanvas,100,427);const scene=[];const add=(y,f)=>scene.push([y,f]);function clearPlant(x,y){return !extraPalmSites().some(([a,b])=>Math.abs(x-a)<30&&y>b-55&&y<b+15)&&coast(x,y)<.78-.48*beach(x,y)&&!places.some((p,i)=>visible(i)&&Math.abs(p[2]-x)<68&&Math.abs(p[3]-y)<72)&&!(Math.abs(x-240)<112&&Math.abs(y-535)<100)&&!(Math.abs(x-235)<65&&Math.abs(y-410)<65)}
 let nextTrees=[];for(let yy=65;yy<910;yy+=21)for(let xx=35;xx<450;xx+=23){let x=xx+Math.round(rnd(xx,yy)*18-9),y=yy+Math.round(rnd(yy,xx)*18-9);if(!clearPlant(x,y))continue;let n=rnd(x,y);if(Math.abs(y-535)<26&&Math.abs(x-240)<161||Math.abs(y-310)<35&&Math.abs(x-210)<88||Math.abs(x-240)<24&&y>=590&&y<=680)continue;if(n>(opts.flora?(.73+.15*Math.sin(xx/42)*Math.cos(yy/73)):.64)){nextTrees.push([x,y]);add(y,()=>{let i=imgs['animations/palm_sway_strip.png'];if(i?.naturalWidth)g.drawImage(i,Math.floor((opts.wind?t*breeze:0)/150+n*8)%8*64,0,64,64,x-32,y-50,64,64)})}else if(opts.flora&&enabled12(11)&&n>.55)add(y,()=>{shrub(x,y,2);rect(x,y-5,3,2,'#ffb65c');rect(x+3,y-6,2,2,'#ffe281')});else if(n>.06&&(y>580||![[-23,0],[23,0],[0,21]].some(([dx,dy])=>rnd(x+dx,y+dy)>.64)))add(y,()=>shrub(x,y,Math.floor(rnd(y,x)*5)));}
 for(let yy=590;yy<910;yy+=19)for(let xx=48;xx<440;xx+=19){let x=xx+Math.round(rnd(xx,yy)*8),y=yy+Math.round(rnd(yy,xx)*8);if(rnd(x+71,y+19)<.48||coast(x,y)>.82-.42*beach(x,y)||!clearPlant(x,y)||palmBlocked(x,y))continue;if(Math.hypot(x-240,(y-535)*1.3)<115)continue;add(y,()=>shrub(x,y,Math.floor(rnd(y,x)*5)));}
-for(let y=620;y<945;y+=27)for(let x=45;x<440;x+=29){let d=coast(x,y),b=beach(x,y),n=rnd(x,y);if(b<.38||d>.97||d<.48||places.some((p,i)=>visible(i)&&Math.hypot(p[2]-x,p[3]-y)<75))continue;if(n>.89)add(y,()=>rock(x,y,.42,false));else if(n>.75)add(y,()=>shell(x,y));else if(n>.56&&b<.73&&d<.85)add(y,()=>{let im=imgs['animations/palm_sway_strip.png'];if(im?.naturalWidth)g.drawImage(im,Math.floor((opts.wind?t*breeze:0)/150+n*8)%8*64,0,64,64,x-32,y-50,64,64)});}for(let [x,y] of extraPalmSites())if(coast(x,y)<.9){add(y,()=>{let im=imgs["animations/palm_sway_strip.png"];if(im?.naturalWidth)g.drawImage(im,Math.floor((window.guideReady&&!opts.wind?0:t)/150)%8*64,0,64,64,x-32,y-50,64,64)})}surround(235,410,-1,add,t);places.forEach(([n,k,x,y],i)=>{if(visible(i))surround(x,y,k,add,t)});let hy=coast(235,410)<.80?410:470;if(!styleId)add(hy-1,()=>{poly([[188,hy+12],[224,hy+3],[280,hy+13],[303,hy+32],[268,hy+43],[210,hy+36]],'#263e2859');});add(hy,()=>{if(home==='none')cabin(235,hy-10);else if(styleId)jungle(235,hy,'manor',t);else{let cfg={shelter:[48,30,22],bamboo:[52,32,24],stilt:[48,30,22],manor:[76,43,29]}[home];timber(235,hy,...cfg,home,t)}});add(535,()=>campFire(t));places.forEach(([n,k,x,y],i)=>{if(!visible(i))return;if(k==='bank'){if(styleId)jungle(x,y,k,t);else bank(t,x,y,false);add(y-5*bankScale,()=>bankPalm(t,x,y));return}if(i===11){add(y-36,()=>jungle(x,y,k,t));add(y+32,()=>{for(let j=-42;j<=42;j++){let u=x+j-6,v=y+.23*j+4-1-8*(j/40)**2;rect(Math.round(u),Math.round(v-13),2,3,'#54371e');rect(Math.round(u),Math.round(v-13),2,1,'#ffcd70');if((j+42)%10===0)rect(Math.round(u),Math.round(v-12),2,14,'#613c25')}});return}
+for(let y=620;y<945;y+=27)for(let x=45;x<440;x+=29){let d=coast(x,y),b=beach(x,y),n=rnd(x,y);if(b<.38||d>.97||d<.48||places.some((p,i)=>visible(i)&&Math.hypot(p[2]-x,p[3]-y)<75))continue;if(n>.89){if(!south20(y))add(y,()=>rock(x,y,.42,false))}else if(n>.75){if(!south20(y))add(y,()=>shell(x,y))}else if(n>.56&&b<.73&&d<.85)add(y,()=>{let im=imgs['animations/palm_sway_strip.png'];if(im?.naturalWidth)g.drawImage(im,Math.floor((opts.wind?t*breeze:0)/150+n*8)%8*64,0,64,64,x-32,y-50,64,64)});}for(let [x,y] of extraPalmSites())if(coast(x,y)<.9){add(y,()=>{let im=imgs["animations/palm_sway_strip.png"];if(im?.naturalWidth)g.drawImage(im,Math.floor((window.guideReady&&!opts.wind?0:t)/150)%8*64,0,64,64,x-32,y-50,64,64)})}surround(235,410,-1,add,t);places.forEach(([n,k,x,y],i)=>{if(visible(i))surround(x,y,k,add,t)});let hy=coast(235,410)<.80?410:470;if(!styleId)add(hy-1,()=>{poly([[188,hy+12],[224,hy+3],[280,hy+13],[303,hy+32],[268,hy+43],[210,hy+36]],'#263e2859');});add(hy,()=>{if(home==='none')cabin(235,hy-10);else if(styleId)jungle(235,hy,'manor',t);else{let cfg={shelter:[48,30,22],bamboo:[52,32,24],stilt:[48,30,22],manor:[76,43,29]}[home];timber(235,hy,...cfg,home,t)}});add(535,()=>campFire(t));places.forEach(([n,k,x,y],i)=>{if(!visible(i))return;if(k==='bank'){if(styleId)jungle(x,y,k,t);else bank(t,x,y,false);add(y-5*bankScale,()=>bankPalm(t,x,y));return}if(i===11){add(y-36,()=>jungle(x,y,k,t));add(y+32,()=>{for(let j=-42;j<=42;j++){let u=x+j-6,v=y+.23*j+4-1-8*(j/40)**2;rect(Math.round(u),Math.round(v-13),2,3,'#54371e');rect(Math.round(u),Math.round(v-13),2,1,'#ffcd70');if((j+42)%10===0)rect(Math.round(u),Math.round(v-12),2,14,'#613c25')}});return}
 add(i===19?y-40:y,()=>{if(styleId)jungle(x,y,k,t);else if(['bank','dock','hill'].includes(k))attractionArt(k,x,y,t);else if(typeof k==='string')timber(x,y,...(k==='tree'?[39,25,20]:['shelter','bamboo','stilt'].includes(k)?[48,30,22]:[30,24,17]),k,t);else landmark(x,y,k,t)})});if(JSON.stringify(nextTrees)!==treeKey12){trunks12=nextTrees;treeKey12=JSON.stringify(nextTrees);navCache.clear();navKey=routeKey=''}
 updatePets(t,add);for(let f of front13||[]){const x=Math.round(f.x),y=Math.round(f.y);add(427+y,()=>g.drawImage(campCanvas,x-9,y-38,19,43,100+x-9,427+y-38,19,43))}scene.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());lighting(t,hy);stars11(t);drawAtmosphere(t);fireflies(t);atmosphere11(t);social(t);drawPetPopup(t);if(!document.getElementById("gymHome").hidden&&!window.previewDone){window.previewDone=true;let pv=document.getElementById("preview").getContext("2d");pv.imageSmoothingEnabled=false;pv.drawImage(c,0,0,120,240);if(parent!==window)sendHome()}}catch(e){if(!window.frameError){window.frameError=String(e);console.error(e);document.getElementById("info").textContent="Darstellungsfehler: "+e.message}}requestAnimationFrame(frame)}c.onclick=e=>{let r=c.getBoundingClientRect();if(!screenCam)return;let x=((e.clientX-r.left)*c.width/r.width-screenCam.x)/screenCam.z,y=((e.clientY-r.top)*c.height/r.height-screenCam.y)/screenCam.z;let hit=pets.filter(p=>Math.hypot(p.x-x,p.y-y)<24+Math.max(0,p.alt||0)*.2).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(hit){openPetPopup(hit,performance.now());document.querySelector('#info').textContent=(names[hit.id]||'Pokémon')+' ausgewählt';return}let p=places.find((p,i)=>visible(i)&&Math.abs(p[2]-x)<55&&Math.abs(p[3]-y)<55);document.querySelector('#info').textContent=p?p[0]+' · Fester Bauplatz':''};requestAnimationFrame(frame);Promise.all(Object.entries(assets).map(([n,u])=>new Promise(r=>{let i=new Image;imgs[n]=i;i.onload=r;i.onerror=r;i.src=u}))).then(()=>{});
 function sendHome(){try{const day=localDay(),cv=document.createElement('canvas');cv.width=120;cv.height=240;const ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;const src=document.getElementById('preview');if(!window.previewDone||!src.width||!src.height)return;ctx.drawImage(src,0,0,120,240);parent.postMessage({kind:'island-state',image:cv.toDataURL(),fruit:economy.events.filter(e=>e.day===day&&e.type==='fruit').length,shake:economy.events.filter(e=>e.day===day&&e.type==='shake').length,level:islandLevel()},location.origin)}catch(e){}}
@@ -1281,11 +1277,23 @@ body.bare #lab,body.bare #drawer,body.bare #toast11{display:none!important}
 #bar .gain{animation:hop .6s steps(5)}@keyframes hop{50%{transform:translateY(-5px);color:white}}
 @media(max-height:540px){#lab #tools{display:flex}#drawer{max-height:calc(100dvh - 90px)}}
 #rewardPopup{z-index:500!important}#lab #leave19{color:#ffe59c;background:#284d3d}#drawer button:disabled{opacity:.52}#drawer .tile{min-width:0;overflow-wrap:anywhere}#drawer .tile canvas{max-width:100%;object-fit:contain}#drawer .goalcard{margin:8px 0;padding:10px;border:1px solid #769573;background:#16332f;color:#f6efd0}#drawer .goalcard small{color:#d1ddc2}#drawer progress{max-width:100%}#drawer .goalrow{flex-wrap:wrap}
+#lab #bar #leave19{grid-column:1;grid-row:1/3;padding:4px;width:38px;min-height:36px;font-size:20px}
+#lab #bar{grid-template-columns:38px 1fr}#levelLabel,#xpLine{grid-column:2}
+#drawer .cats20{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
+#drawer .cats20 button{padding:7px;min-height:36px}
+#drawer .item20{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px;justify-content:flex-start}
+#drawer .item20 canvas{width:100%;height:90px;object-fit:contain}
+#drawer .item20 b{color:#ffebba;line-height:1.2}
+#drawer .meta20{display:flex;align-items:center;justify-content:space-evenly;gap:6px;flex-wrap:wrap;font:bold 13px monospace;width:100%;color:#bee0ce}
+#drawer .cost20{display:inline-flex;align-items:center;gap:5px;color:#ffda74;font:bold 14px monospace}
+#drawer .state20{color:#c1d4ce;margin-top:auto;padding:6px 0}
+#drawer .item20 button{margin-top:auto;width:100%;padding:6px 2px}
+#drawer .cost20 .coin{flex-shrink:0;display:inline-block}
 </style>
 <div id="lab">
-<div id="bar"><strong id="levelLabel" onclick="xpInfo()"></strong><button id="phaseBtn" onclick="panel('lab')">Tageszeit</button><div id="xpLine" onclick="xpInfo()"><div id="xpTrack"><div id="xpFill"></div></div><span id="xpCount"></span></div></div>
+<div id="bar"><strong id="levelLabel" onclick="xpInfo()"></strong><button id="leave19" aria-label="Zurück zum Training" onclick="closeIsland()">←</button><div id="xpLine" onclick="xpInfo()"><div id="xpTrack"><div id="xpFill"></div></div><span id="xpCount"></span></div></div>
 <div id="tabs"></div><div id="trybar" hidden></div>
-<div id="tools"><button id="leave19" aria-label="Zurück zum Training" onclick="closeIsland()">←</button><button aria-label="Vergrößern" onclick="zoomAt(1.35)">+</button><button aria-label="Verkleinern" onclick="zoomAt(1/1.35)">−</button><button aria-label="Zentrieren" onclick="resetLens()">◎</button><button aria-label="Vollbild" onclick="bare()">⛶</button></div></div>
+</div>
 <aside id="drawer" hidden></aside><div id="toast11" hidden></div>
 <script>
 const el11=id=>document.getElementById(id);
@@ -1337,20 +1345,18 @@ function bare(){document.body.classList.toggle('bare');if(document.body.classLis
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('bare');panel('')}});
 function sky(t){
  c.style.filter=opts.brightness===100?'none':'brightness('+opts.brightness+'%)';const date=new Date();
- time11=opts.clock==='auto'?date.getHours()+date.getMinutes()/60+date.getSeconds()/3600:opts.clock==='cycle'?(opts.hour+(t-clockStart)/5000)%24:opts.hour;
+ time11=date.getHours()+date.getMinutes()/60+date.getSeconds()/3600;
  phase11=6;hours.forEach((v,i)=>{if(time11>=v)phase11=i});
  night=time11>=20||time11<6;
  const ramp=(a,b)=>clamp11((time11-a)/(b-a),0,1);
  dusk=1-ramp(4.5,7.3)+ramp(18,22);
  let prev=raining;
- wx=opts.weather==='Automatisch'?['Klar','Wolken','Wind','Regen','Nach Regen','Klar','Nebel'][Math.floor(t/45000)%7]:opts.weather;
+ wx=opts.weather==='Automatisch'?['Klar','Wolken','Wind','Regen','Nach Regen','Klar','Nebel'][Math.floor(Date.now()/900000)%7]:opts.weather;
  raining=wx==='Regen';if(prev&&!raining)afterRain=t+12000;
  breeze=wx==='Wind'?2.8:raining?2:1;
  const events=['Vögel','Fische','Libellen','Schmetterlinge','Sternschnuppen'];
  nowEvent=opts.event==='Automatisch'?(t%48000<9500?(night?'Sternschnuppen':events[Math.floor(t/48000)%4]):''):opts.event;
  const needed={'Vögel':6,Fische:7,Libellen:9,Schmetterlinge:3,Sternschnuppen:21}[nowEvent];if(needed&&!enabled12(needed))nowEvent='';
-  let txt=phases[phase11]+' ▾';if(el11('phaseBtn').textContent!==txt)el11('phaseBtn').textContent=txt;
- if(el11('hourRead'))el11('hourRead').textContent=String(Math.floor(time11)).padStart(2,'0')+':'+String(Math.floor(time11%1*60)).padStart(2,'0');
 
 }
 const veil=document.createElement('canvas'),shade11=veil.getContext('2d');
@@ -1435,7 +1441,7 @@ function trailMap(){
 }
 function roundedTrail(){
  trailMap();
- for(let [x,y] of trails11){
+ for(let [x,y] of trails11){if(south20(y))continue;
   const narrow=y>660,w=narrow?2:3;
   rect(x-w+1,y-2,w*2-1,5,'#b2995980');rect(x-w,y-1,w*2+1,3,'#b59a60');
   rect(x-w+1,y-1,w*2-1,2,'#c6a76c');
@@ -1549,24 +1555,6 @@ function status11(){
  el11('xpFill').style.width=Math.min(100,v/m*100)+'%';el11('xpCount').textContent=v+' / '+m+' XP';
  el11('tabs').innerHTML=titles.map((name,i)=>`<button class="${(tab11||'Insel')===name?'on':''}" onclick="panel('${name}')">${pixelIcon(icons11[i])}${name}${i===3&&Object.keys(economy.pendingGoals).length?'<span class="badge"> !</span>':''}</button>`).join('')
 }
-const list11=(a,v)=>a.map((s,i)=>'<option '+(s===v?'selected':'')+'>'+s+'</option>').join('');
-const opt11=(name,key,a)=>`<label>${name}<select id="opt-${key}" onchange="opts.${key}=this.value;effectStart=performance.now()">${list11(a,opts[key])}</select></label>`;
-const flip11=(key,name)=>`<label>${name}<input type="checkbox" ${opts[key]?'checked':''} onchange="opts.${key}=this.checked;routeKey='';navKey=''"></label>`;
-const slider11=(key,name,max=100,min=0)=>`<label>${name}<input aria-label="${name}" type="range" min="${min}" max="${max}" value="${opts[key]}" oninput="opts.${key}=+this.value"></label>`;
-function chooseTime(i){opts.clock='manual';opts.hour=samples[i];sky(performance.now());panel('lab')}
-function settings11(){return `${upgrade19()}
-<h3>Tageszeit · <span id="hourRead"></span></h3>
-<div class="row">${['Gerätezeit','Manuell','Zeitraffer'].map((v,i)=>`<button class="${opts.clock===['auto','manual','cycle'][i]?'on':''}" onclick="opts.hour=time11;opts.clock=['auto','manual','cycle'][${i}];clockStart=performance.now();panel('lab')">${v}</button>`).join('')}</div>
-<label>Phase<select id="pickPhase" onchange="chooseTime(this.selectedIndex)">${list11(phases,phases[phase11])}</select></label>
-<label>Uhrzeit<input type="range" min="0" max="23.99" step=".05" value="${time11}" oninput="opts.clock='manual';opts.hour=+this.value" onchange="panel('lab')"></label>
-${opt11('Wetter','weather',['Automatisch','Klar','Wolken','Wind','Regen','Nach Regen','Nebel','Sternklar'])}
-${opt11('Ereignis','event',['Automatisch','Keine','Vögel','Fische','Libellen','Schmetterlinge','Sternschnuppen'])}
-<details open><summary>Licht & Schatten</summary>${flip11('light','Lokale Beleuchtung')}${slider11('radius','Lichtradius',160,55)}${slider11('glow','Lichtschein',150)}${slider11('brightness','Helligkeit',135,65)}${flip11('shadow','Wandernde Schatten')}</details>
-<details><summary>Umgebung & Verhalten</summary>${Object.entries({sea:'Unterwasserwelt',fish:'Fischschwärme',wind:'Windbewegung',flora:'Dschungel & Strand',paths:'Trampelpfade',camp:'Lagerdetails',particles:'Rauch',ai:'Vorlieben & Begegnungen',fx:'Seltene Ereignisse',weatherFx:'Wettereffekte',trails:'Leuchtende Schwimmspuren'}).map(([k,v])=>flip11(k,v)).join('')}
-${Object.keys(atmoNames).filter(k=>!['rain','sunset'].includes(k)).map(k=>`<label>${atmoNames[k]}<input type="checkbox" ${atmosphere[k]?'checked':''} onchange="atmosphere['${k}']=this.checked"></label>`).join('')}</details>
-<details hidden></details>
-<details><summary>Steuerung</summary><p>Mit zwei Fingern zoomen oder das Mausrad drehen. Ziehen verschiebt die Ansicht. Zweimal tippen zentriert die Insel. Im Vollbild einmal tippen, um die Leisten einzublenden. Unter Team kannst du einem Begleiter folgen.</p></details>
-<button onclick="panel('')">Zur Insel</button>`}
 const shops11=[...places.map(([name],i)=>({name,i,cat:groups[i]})),{name:'Fluss',i:20,cat:4},{name:'See',i:21,cat:4},{name:'Starterhaus A',i:22,cat:1},{name:'Dschungelanwesen',i:23,cat:1}];
 const testOwned=new Set();
 function has11(i){if(i===10||i===24)return visible(10)&&(places[10][1]==='grotto')===(i===24);return i<20?visible(i):i===20?waterOn:i===21?lakeOn:home===(i===22?'none':'manor')}
@@ -1582,7 +1570,7 @@ function paint11(){
  }
 }
 function try11(i){
- let item=stock12.find(o=>o.id===i);if(!item||!paid12.has(item.lv))return;
+ let item=stock12.find(o=>o.id===i);if(!item||!paid12.has(item.key))return;
  let id=i===24?10:i;
  if(tab11==='Inventar'&&has11(i)&&i!==22){
  if(id<20)active.delete(id);else if(i===20){waterOn=false;lakeOn=false;active.delete(11)}else if(i===21)lakeOn=false;else home='none';
@@ -1618,13 +1606,13 @@ function team11(){
 }
 function track11(uid){lens.follow=uid;lens.scale=2.3;panel('');note11('Ziehen beendet das Folgen')}
 function swap11(uid){let m=collection.members.find(m=>m.uid===uid);if(!m.active&&pets.length>=capacity())return note11('Zuerst einen Platz freigeben');m.active=!m.active;syncTeam();panel('Team')}
-function panel(name){if(window.guideReady&&tab11==='lab')persist19();
+function panel(name){
  if(preview11&&name){note11('Vorschau zuerst abschließen');return}
  tab11=name==='Insel'?'':name;
  let d=el11('drawer');d.hidden=!tab11;status11();
  if(!tab11){d.innerHTML='';return}
- let title=name==='lab'?'Atmosphäre':name;
- d.innerHTML='<button id="closer" aria-label="Schließen" onclick="panel(\'\')">×</button><h2>'+title+'</h2>'+(name==='Auswahl'?ballot11():name==='lab'?settings11():name==='Team'?team11():name==='Ziele'?goals12():market11(name==='Inventar'));
+ let title=name;
+ d.innerHTML='<button id="closer" aria-label="Schließen" onclick="panel(\'\')">×</button><h2>'+title+'</h2>'+(name==='Team'?team11():name==='Ziele'?goals12():market11(name==='Inventar'));
  d.scrollTop=0;paint11()
 }
 setInterval(()=>{if(!el11('world').hidden&&(tab11==='Team'||cat11==='Pokémon'))for(let e of document.querySelectorAll('[data-team]')){let box=e.getBoundingClientRect();if(box.bottom<0||box.top>innerHeight)continue;let q=e.getContext('2d');q.clearRect(0,0,54,50);grassy(q,3,39,48);marketSprite(q,+e.dataset.team,27,42,performance.now())}},220)
@@ -1728,20 +1716,36 @@ function download11(){
 const rows12=[[2, "Grillen", 75, null], [3, "Schmetterlinge", 100, null], [4, "St\u00fchle/Sitzpl\u00e4tze", 75, null], [5, "Lagerplatz", 250, null], [6, "V\u00f6gel", 300, null], [7, "Fischschw\u00e4rme", 300, null], [8, "Lagerfeuer", 200, null], [9, "Libellen", 250, null], [10, "Aussichtsturm", 600, 13], [11, "Dschungeldekoration", 150, null], [12, "Baumhaus", 800, 12], [13, "Gl\u00fchw\u00fcrmchen", 500, null], [14, "Grotte", 750, null], [15, "Urwaldbaum", 650, 5], [16, "Holzsteg am Fischufer", 500, 18], [17, "Leuchtende Schwimmspuren", 400, null], [18, "H\u00f6hleneingang", 700, 6], [19, "Korallen/Unterwasserpflanzen", 450, null], [20, "Steintempel", 1500, 4], [21, "Sternschnuppen", 600, null], [22, "Hei\u00dfe Quelle", 1000, 8], [23, "Seltene Tierbegegnungen", 800, null], [24, "Ruinbogen", 900, 3], [26, "Aussichtsberg", 1200, 19], [27, "Kristallgrotte", 1600, 7], [28, "Leuchtturm", 1800, 1], [29, "Antiker Turm", 2000, 0], [30, "Dschungelanwesen", 2500, 23]];
 let front13=null,trunks12=[],seats12=[],treeKey12='';
 rows12.find(a=>a[0]===14)[3]=24;shops11[24]={name:'Grotte',i:24};rows12.push([35,'Tropenvilla',1200,10]);
-const stock12=[...[22,14,15,16,11,17,20,21,2,9].map(id=>[1,shops11[id].name,0,id]),...rows12].map(([lv,name,cost,id])=>({lv,name,cost,id,cat:[2,3,6,7,9,23].includes(lv)?'Tiere':[13,17,21].includes(lv)?'Atmosphäre':[4,5,8,11].includes(lv)?'Dekor':[15,19,22,26,27].includes(lv)||[17,20,21].includes(id)?'Natur':'Bauwerke'}))
+const former20=[14,15,16,11,2,9];
+const stock12=[...[22,17,20,21].map(id=>[1,shops11[id].name,0,id]),...former20.map(id=>[unlockLevels[id],shops11[id].name,buildingPrices[id],id]),...rows12].sort((a,b)=>a[0]-b[0]).map(([lv,name,cost,id])=>({key:former20.includes(id)?100+id:lv,lv,name,cost,id,cat:former20.includes(id)?'Bauwerke':[2,3,6,7,9,23].includes(lv)?'Tiere':[13,17,21].includes(lv)?'Atmosphäre':[4,5,8,11].includes(lv)?'Dekor':[15,19,22,26,27].includes(lv)||[17,20,21].includes(id)?'Natur':'Bauwerke'}))
 const paid12=new Set([1]),off12=new Set();
 function enabled12(l){return paid12.has(l)&&!off12.has(l)}
-function buy12(l){sell19(stock12.find(o=>o.lv===l))}
+function buy12(l){sell19(stock12.find(o=>o.key===l))}
+function price20(n){return '<span class="cost20"><span class="coin" role="img" aria-label="Münzen"></span> '+n.toLocaleString('de-DE')+'</span>'}
 function market12(inv){
- const btn=(cat,i)=>'<button class="'+(cat11===cat?'on':'')+'" onclick="cat11=this.textContent;panel(tab11)">'+cat+'</button>';
- return (inv?'':upgrade19())+'<p>'+ (inv?'Deine Sammlung':''+shop.coins+' Münzen · Level '+islandLevel())+'</p><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">'+['Alle','Pokémon','Tiere','Bauwerke','Natur','Dekor','Atmosphäre'].map(btn).join('')+'</div>'+
- (cat11==='Pokémon'?petStore14(inv):(cat11==='Atmosphäre'?'<button onclick="panel(\'lab\')">Licht, Wetter und Tageszeit</button>':'')+'<div class="tiles">'+
- (stock12.filter(o=>(cat11==='Alle'||cat11===o.cat)&&(!inv||paid12.has(o.lv))).map(({lv,name,id,cost,cat})=>{
- let mine=paid12.has(lv),lock=!mine&&islandLevel()<lv,on=id!=null?has11(id):enabled12(lv);
- let need=min19(id)>level&&!on;let action=lock||need&&mine?'':mine?id!=null?'try11('+id+')':'toggle12('+lv+')':'buy12('+lv+')';
- return '<div class="tile">'+(id!=null?'<canvas width="156" height="132" data-art="'+id+'"></canvas>':icon12(lv))+'<b>'+name+'</b><small>Lv. '+lv+' · '+(mine?(on?'Aktiv':'Im Inventar'):cost+' Münzen')+(need?' · Platz ab Insel '+(min19(id)+1):'')+'</small><button '+(!action||!mine&&shop.coins<cost?'disabled style="opacity:.58"':'')+' onclick="'+action+'">'+(lock?'Ab Level '+lv:mine&&need?'Inselstufe '+(min19(id)+1):mine?(id==null?(on?'Ausblenden':'Aktivieren'):on&&inv&&id!==22?'Einlagern':'Vorschau'):shop.coins<cost?'Münzen fehlen':'Kaufen')+'</button></div>'
- }).join('')||'<p>Hier ist noch nichts eingelagert.</p>')+'</div>')
+ const btn=cat=>'<button class="'+(cat11===cat?'on':'')+'" onclick="cat11=this.textContent;panel(tab11)">'+cat+'</button>';
+ const tabs='<div class="cats20">'+['Alle','Pokémon','Tiere','Bauwerke','Natur','Dekor','Atmosphäre'].map(btn).join('')+'</div>';
+ if(cat11==='Pokémon')return tabs+petStore14(inv);
+ let cards=stock12.filter(o=>(cat11==='Alle'||cat11===o.cat)&&(!inv||paid12.has(o.key))).map(o=>{
+ const {id,lv,name,cost,key}=o,mine=paid12.has(key),locked=islandLevel()<lv&&!mine,on=id!=null?has11(id):enabled12(lv),need=min19(id)>level&&!on;
+ const img=id!=null?'<canvas width="156" height="132" data-art="'+id+'"></canvas>':icon12(lv);
+ let action='',label='';
+ if(mine){
+ if(need)label='Im Inventar';
+ else if(id===null){action='toggle12('+lv+')';label=on?'Ausblenden':'Aktivieren'}
+ else if(on){if(id!==22&&inv){action='try11('+id+')';label='Einlagern'}else label='Aktiv'}
+ else{action='try11('+id+')';label='Vorschau'}
+ }else if(locked)label='Gesperrt';
+ else if(shop.coins<cost)label='Zu wenig Münzen';
+ else{action='buy12('+key+')';label=need?'Fürs Inventar kaufen':'Kaufen'}
+ const meta=mine?'<span>'+(on?'Aktiv':'Im Besitz')+'</span>':'<span>Lv. '+lv+'</span>'+price20(cost);
+ const hint=need?'<small>Platz ab Insel '+['I','II','III','IV'][min19(id)]+'</small>':'';
+ let button=action?'<button onclick="'+action+'">'+label+'</button>':mine?'':'<small class="state20">'+label+'</small>';
+ return '<div class="tile item20" data-key="'+key+'">'+img+'<b>'+name+'</b><div class="meta20">'+meta+'</div>'+hint+button+'</div>'
+ }).join('');
+ return (!inv&&cat11==='Alle'?upgrade19():'')+tabs+'<div class="tiles">'+(cards||'<p>Noch keine Gegenstände in dieser Kategorie.</p>')+'</div>'
 }
+
 function icon12(n){if([2,3,6,7,9,23].includes(n))return animal14(n);
  const pattern=({2:'042004202422244220022000',3:'440004444222244042204004',4:'044440040040044440040040',5:'000400004440044444042240',6:'440004044040004400000000',7:'004440424444004440000000',8:'000200002420024420444444',9:'440044004400440044004400',11:'004400444044044440004000',13:'002000024200002000000000',17:'020020002200220022002200',19:'040040044040004440004000',21:'000002000220002400440000',23:'004400042240444444040040'})[n]||'';
  return '<svg viewBox="0 0 10 7" style="width:100%;height:78px;background:#102f30" shape-rendering="crispEdges">'+[...pattern].map((p,i)=>p==='0'?'':'<rect x="'+(2+i%6)+'" y="'+(1+Math.floor(i/6))+'" width="1" height="1" fill="'+(p==='2'?'#ffcd68':['#92cc85','#77daca','#ef9756'][n%3])+'"/>').join('')+'</svg>'
@@ -1750,13 +1754,14 @@ function toggle12(n){if(!paid12.has(n))return;navCache.clear();navKey=routeKey='
 function goals12(){renderRewards();return el11('rewardStats').innerHTML+el11('challengePanel').innerHTML}
 function up19(old,end){let n=end-old;panel('');
  let el=el11('drawer');el.hidden=false;cat11='Alle';
- el.innerHTML='<section style="text-align:center;border:3px double #ffc665;padding:14px"><h2>★ LEVEL '+(n>1?(old+1)+'–':'')+end+' ERREICHT ★</h2>'+stock12.filter(o=>o.lv>old&&o.lv<=end).map(o=>'<p>Neu im Markt · Level '+o.lv+'</p>'+(o.id!=null?'<canvas width="156" height="132" data-art="'+o.id+'"></canvas>':icon12(o.lv))+'<h3>'+o.name+' · '+o.cost+' Münzen</h3>').join('')+'<button onclick="panel(\'Markt\')">Zum Markt</button> <button onclick="panel(\'\')">Weiter</button></section>';el.scrollTop=0;paint11()
+ el.innerHTML='<section style="text-align:center;border:3px double #ffc665;padding:14px"><h2>★ LEVEL '+(n>1?(old+1)+'–':'')+end+' ERREICHT ★</h2>'+stock12.filter(o=>o.lv>old&&o.lv<=end).map(o=>'<p>Neu im Markt · Level '+o.lv+'</p>'+(o.id!=null?'<canvas width="156" height="132" data-art="'+o.id+'"></canvas>':icon12(o.lv))+'<h3>'+o.name+' · '+price20(o.cost)+'</h3>').join('')+'<button onclick="panel(\'Markt\')">Zum Markt</button> <button onclick="panel(\'\')">Weiter</button></section>';el.scrollTop=0;paint11()
 }
+function south20(y){let f=Math.sqrt(sizes[level]);return y>480+96*(1-f)+275*f}
 function rockBlock14(x,y){
  if(seaRocks().some(([a,b])=>Math.abs(a-x)<32&&Math.abs(b-y)<25))return true;
  if(y<600)return false;
  let a=45+29*Math.round((x-45)/29),b=620+27*Math.round((y-620)/27);
- return a>=45&&a<440&&b>=620&&b<945&&Math.abs(x-a)<=14&&Math.abs(y-b)<=13&&rnd(a,b)>.89&&beach(a,b)>=.38&&coast(a,b)<=.97&&coast(a,b)>=.48&&!places.some((p,i)=>visible(i)&&Math.hypot(p[2]-a,p[3]-b)<75)
+ return !south20(b)&&a>=45&&a<440&&b>=620&&b<945&&Math.abs(x-a)<=14&&Math.abs(y-b)<=13&&rnd(a,b)>.89&&beach(a,b)>=.38&&coast(a,b)<=.97&&coast(a,b)>=.48&&!places.some((p,i)=>visible(i)&&Math.hypot(p[2]-a,p[3]-b)<75)
 }
 function body14(p,x,y,swim,cache=false){
  const ok=cache?petSafe:petSafeRaw;
@@ -1785,9 +1790,9 @@ function glow14(ctx,x,y,r,t,mask){
 }
 function petStore14(inv){
  let list=Object.keys(petData).map(Number).filter(i=>!inv||collection.members.some(m=>m.id===i)).sort((a,b)=>Number(evolutionOnly(a)||legendary.has(a))-Number(evolutionOnly(b)||legendary.has(b))||petPrice(a)-petPrice(b)||a-b);
- return '<p>'+pets.length+' / '+capacity()+' aktive Plätze</p><button onclick="slot14()" '+(shop.coins<300||extraSlots()>=8?'disabled':'')+'>'+(extraSlots()>=8?'Alle Zusatzplätze aktiv':'+1 Pokémon-Platz · 300 Münzen')+'</button><button onclick="panel(\'Team\')">Team</button><div class="tiles">'+list.map(id=>{
+ return '<p>'+pets.length+' / '+capacity()+' aktive Plätze</p><button onclick="slot14()" '+(shop.coins<300||extraSlots()>=8?'disabled':'')+'>'+(extraSlots()>=8?'Alle Zusatzplätze aktiv':'+1 Pokémon-Platz · '+price20(300))+'</button><button onclick="panel(\'Team\')">Team</button><div class="tiles">'+list.map(id=>{
  const count=collection.members.filter(m=>m.id===id).length,reason=legendary.has(id)?'Legendäres Ziel':evolutionOnly(id)?'Nur durch Entwicklung':'';
- return '<div class="tile"><canvas data-team="'+id+'" width="54" height="50" style="width:86px;height:80px;image-rendering:pixelated"></canvas><b>'+names[id]+'</b><small>'+(count?'✓ '+count+' im Besitz':'Noch nicht gesammelt')+'</small><small>'+nextEvolutionText(id)+'</small>'+(inv?'':reason?'<small>'+reason+'</small>':'<button onclick="pet14('+id+')" '+(shop.coins<petPrice(id)?'disabled':'')+'>Kaufen · '+petPrice(id)+'</button>')+'</div>'
+ return '<div class="tile"><canvas data-team="'+id+'" width="54" height="50" style="width:86px;height:80px;image-rendering:pixelated"></canvas><b>'+names[id]+'</b><small>'+(count?'✓ '+count+' im Besitz':'Noch nicht gesammelt')+'</small><small>'+nextEvolutionText(id)+'</small>'+(inv?'':reason?'<small>'+reason+'</small>':'<button onclick="pet14('+id+')" '+(shop.coins<petPrice(id)?'disabled':'')+'>Kaufen · '+price20(petPrice(id))+'</button>')+'</div>'
  }).join('')+'</div>'
 }
 function slot14(){if(shop.coins<300||extraSlots()>=8)return;buyExtraSlot();panel(tab11);note11('Zusatzplatz freigeschaltet')}
@@ -1835,19 +1840,24 @@ function persist19(){
 function restore19(){
  adjustSites();revision=true;styleId=1;
  let w=shop.world19||{};
- opts.clock=autoLight?'auto':'manual';opts.hour=night?0:12;
- Object.assign(opts,w.prefs||{});if(opts.clock==='cycle')clockStart=performance.now();
- for(let k of Object.keys(atmosphere))atmosphere[k]=w.atmo?.[k]??(!shop.atmoOwned.includes(k)||shop.atmoOn.includes(k));
+ opts.clock='auto';opts.weather='Automatisch';opts.event='Automatisch';autoLight=true;shop.lightMode='auto';
+ for(const k of Object.keys(atmosphere))atmosphere[k]=true;
+  if(w.paid&&!shop.catalog20){
+ shop.beforeCatalog20={owned:[...owned],active:[...active],paid:[...w.paid]};
+ const auto=former20.every(i=>owned.has(i));
+ if(auto)for(const id of former20)if(!active.has(id))owned.delete(id);
+ }
+ shop.catalog20=1;
  for(let lv of w.paid||[])paid12.add(lv);
  for(let lv of w.off||[])off12.add(lv);
- for(let o of stock12)if(o.id!=null&&((o.id<20&&owned.has(o.id))||(o.id===23&&home==='manor')))paid12.add(o.lv);
+ for(let o of stock12)if(o.id!=null&&((o.id<20&&owned.has(o.id))||(o.id===23&&home==='manor')))paid12.add(o.key);
  if(shop.atmoOwned.includes('fireflies'))paid12.add(13);
  if(shop.atmoOwned.includes('plankton'))paid12.add(17);
  if(shop.atmoOwned.includes('shooting'))paid12.add(21);
  if(!w.paid&&legacy19){for(let lv of [4,5,8])paid12.add(lv)}
- for(let o of stock12)if(o.id!=null&&o.id<20&&paid12.has(o.lv))owned.add(o.id);
+ for(let o of stock12)if(o.id!=null&&o.id<20&&paid12.has(o.key))owned.add(o.id);
  places[10][1]=w.grove?'grotto':8;
- for(let o of stock12)if(paid12.has(o.lv)&&o.id!=null)testOwned.add(o.id);
+ for(let o of stock12)if(paid12.has(o.key)&&o.id!=null)testOwned.add(o.id);
  if(!Number.isFinite(economy.notifiedLevel))economy.notifiedLevel=islandLevel();
  if(!shop.world19&&active.has(11))waterOn=true;
  terrain={};ready19=true;window.guideReady=true;persist19();persistEconomy();status11();
@@ -1861,8 +1871,8 @@ function min19(id){
  return [3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,2,3,0,1,2][id]
 }
 function sell19(o){
- if(!o||islandLevel()<o.lv||paid12.has(o.lv)||shop.coins<o.cost)return;
- shop.coins-=o.cost;paid12.add(o.lv);
+ if(!o||islandLevel()<o.lv||paid12.has(o.key)||shop.coins<o.cost)return;
+ shop.coins-=o.cost;paid12.add(o.key);
  if(o.id!=null){testOwned.add(o.id);if(o.id<20)owned.add(o.id)}
  persist19();status11();panel(tab11);
  if(o.id!=null&&min19(o.id)<=level){try11(o.id);note11('Gekauft · Zurück legt den Kauf ins Inventar');return}
@@ -1872,7 +1882,7 @@ function expand19(){let n=level+1;if(n>3||islandLevel()<thresholds[n]||shop.coin
  stage(n);navKey=routeKey='';resetLens();persist19();panel(tab11);note11('Insel ausgebaut')}
 function upgrade19(){
  let n=level+1;
- return '<p>Inselstufe '+['I','II','III','IV'][level]+' · '+capacity()+' Teamplätze</p>'+(n>3?'':'<button '+(islandLevel()<thresholds[n]||shop.coins<prices[n]?'disabled':'')+' onclick="expand19()">Ausbau '+['I','II','III','IV'][n]+' · Lv. '+thresholds[n]+' · '+prices[n]+' Münzen</button>')}
+ return n>3?'':('<button '+(islandLevel()<thresholds[n]||shop.coins<prices[n]?'disabled':'')+' onclick="expand19()">Ausbau '+['I','II','III','IV'][n]+' · Lv. '+thresholds[n]+' · '+price20(prices[n])+'</button>')}
 function pending19(){
  if(!window.guideReady||el11('world').hidden||preview11)return;
  let old=economy.notifiedLevel,end=islandLevel();if(end<=old)return; if(el11('drawer').querySelector('[data-start]'))old=+el11('drawer').querySelector('[data-start]').dataset.start;
@@ -1889,10 +1899,7 @@ function redraw19(){
 function evo19(uid,id){evolvePet(uid,id);panel('Team')}
 function actions19(m){
  return (evolutions[m.id]||[]).filter(([id])=>petData[id]).map(([id,l])=>'<button '+(petLevel(m)<l?'disabled':'')+' onclick="evo19('+m.uid+','+id+')">'+names[id]+' · Lv. '+l+'</button>').join('')+
- (m.motion?'<button onclick="toggleMotion('+m.uid+');panel(\'Team\')">Effekt '+(m.motionOff?'an':'aus')+'</button>':'<button '+(shop.coins<motionPrice(m.id)?'disabled':'')+' onclick="buyMotion('+m.uid+');panel(\'Team\')">Effekt · '+motionPrice(m.id)+'</button>')
+ (m.motion?'<button onclick="toggleMotion('+m.uid+');panel(\'Team\')">Effekt '+(m.motionOff?'an':'aus')+'</button>':'<button '+(shop.coins<motionPrice(m.id)?'disabled':'')+' onclick="buyMotion('+m.uid+');panel(\'Team\')">Effekt · '+price20(motionPrice(m.id))+'</button>')
 }
-document.addEventListener('change',()=>{if(tab11==='lab')persist19()});
-document.addEventListener('click',e=>{if(tab11==='lab'&&e.target.closest('button'))persist19()});
-
 restore19()
 </script></html>
