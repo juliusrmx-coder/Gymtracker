@@ -618,7 +618,20 @@ function shoreStudy(x,y,k,t){
  }
  g.restore()
 }
-function wildEdges(t){
+function strand21(){
+ const f=Math.sqrt(sizes[level]),cy=480+96*(1-f);
+ for(let [dx,dy,k] of [[-98,319,0],[-60,371,1],[32,395,0],[66,354,2],[-29,421,2],[9,339,1],[-106,363,2],[88,329,0]]){
+  let x=Math.round(240+dx*f),y=Math.round(cy+dy*f);
+  if(y<628||coast(x,y)>.94||beach(x,y)<.36||coast(x,y)<.92-.55*beach(x,y)||places.some((p,i)=>visible(i)&&Math.hypot(p[2]-x,p[3]-y)<42))continue;
+  g.save();g.translate(x,y);g.scale(.72+.18*f,.72+.18*f);
+  if(k===0)bankShell(-1,0);
+  else if(k===1){for(let j=0;j<15;j++){let v=Math.floor(j/4);rect(j-7,v,1,3,'#9b6946');rect(j-7,v,1,1,'#eec98c')}rect(1,-1,3,4,'#a8794b');rect(3,-2,3,2,'#d7ad71')}
+  else{for(let j=0;j<5;j++){let a=j*1.257-.26;for(let h=1;h<=5;h++)rect(Math.round(h*Math.sin(a)),Math.round(h*Math.cos(a)),2,2,h>3?'#c16b42':'#e98b54')}rect(0,0,2,2,'#ffe0a2')}
+  g.restore()
+ }
+}
+function wildEdges(t){strand21();
+
  const r=(x,y,w,h,c)=>rect(Math.round(x),Math.round(y),w,h,c);
  const fern=(x,y,flower=false)=>{
   for(let a=-2;a<=2;a++)for(let j=0;j<8;j++){
@@ -958,9 +971,9 @@ if(swim&&visible(17)&&coast(p.x,p.y)>1&&waterDepth(p.x,p.y)===0&&coast(tx,ty)>1)
 if(!body14(p,tx,ty,swim)||!free(p,tx,ty)||beachTrip&&(beach(tx,ty)<.45||coast(tx,ty)<.90-.55*beach(tx,ty)))continue;searches++;let path=pathPet(p,tx,ty);if(!path.length&&Math.hypot(p.x-tx,p.y-ty)>12)continue;if(benchTrip){path.push(seat);tx=seat[0];ty=seat[1];}p.bench=benchTrip;p.path=path;p.dest=[tx,ty];p.rest=night||beachTrip&&Math.random()<.8||[17,18,19].some(k=>visible(k)&&Math.hypot(tx-places[k][2],ty-places[k][3])<65);if(night&&!path.length)p.asleep=true;break}p.wait=t+1800+Math.random()*1800}let target=p.path[0];p.mode=target?'Walk':night&&p.asleep?'Sleep':'Idle';if(target)p.asleep=false;if(target){let dx=target[0]-p.x,dy=target[1]-p.y,d=Math.hypot(dx,dy),step=Math.min(d,dt*(opts.ai&&p.id===25&&t%11000<1900?59:34)),nx=d?p.x+dx/d*step:p.x,ny=d?p.y+dy/d*step:p.y;if(!body14(p,nx,ny,swim)){p.path=[];p.dest=null;p.wait=t+50;add(p.y,()=>drawPet(p,t));continue}
 let blocked=pets.some(q=>q!==p&&Math.hypot(nx-q.x,ny-q.y)<radius(p)+radius(q)&&Math.hypot(nx-q.x,ny-q.y)<Math.hypot(p.x-q.x,p.y-q.y));if(blocked){p.blocked=(p.blocked||0)+dt;if(p.blocked>1.5){p.path=[];p.dest=null;p.wait=t+500+Math.random()*1000;p.blocked=0}}else{p.blocked=0;p.x=nx;p.y=ny;if(d<=step){p.path.shift();if(!p.path.length){if(night){p.asleep=true;p.rest=true;p.wait=Infinity}else p.wait=t+(opts.ai&&p.id===143&&!p.bench?9600:p.id===7?(p.bench?1200:p.rest?1800:1000):(p.bench?1800:p.rest?4500:2000))+Math.random()*(p.bench?1600:p.id===7?2000:5000)}}p.dir=(Math.round(Math.atan2(dx,dy)/(Math.PI/4))+8)%8;p.mode='Walk'}}if(night&&!p.path.length){p.mode='Sleep';p.rest=true;p.asleep=true;p.wait=Infinity}else if(!p.path.length){p.mode='Idle';p.asleep=false}add(p.y,()=>drawPet(p,t))}lastPetTime=t;let label=pets.length+' / '+capacity()+' aktiv · '+Object.keys(petData).length+' Arten';if(document.querySelector('#petCount').textContent!==label)document.querySelector('#petCount').textContent=label}
 function motionPrice(id){return [4,5,6,155,156,157,58,59,136,25,26,172,135].includes(id)||waterPets.has(id)?50:25}
-function buyMotion(uid){let m=collection.members.find(m=>m.uid===uid);if(!m||m.motion||!pay(motionPrice(m.id)))return;m.motion=true;saveCollection();saveShop();renderPetMarket()}
+function buyMotion(uid){return;let m=collection.members.find(m=>m.uid===uid);if(!m||m.motion||!pay(motionPrice(m.id)))return;m.motion=true;saveCollection();saveShop();renderPetMarket()}
 function toggleMotion(uid){let m=collection.members.find(m=>m.uid===uid);if(m?.motion){m.motionOff=!m.motionOff;saveCollection();renderPetMarket()}}
-function motionEffect(p,t){if(p.mode!=='Idle'||night||p.deep||pair&&(pair.a===p||pair.b===p))return;let f=((t+(p.uid||p.id)*1379)%24000)/1000;if(f>1)return;let fire=[4,5,6,155,156,157,58,59,136].includes(p.id),water=waterPets.has(p.id),electric=[25,26,172,135].includes(p.id),colors=fire?['#ffb44d','#f47732','#fff0a0']:water?['#72d9ef','#b9f4ff','#429fbf']:electric?['#ffe267','#fff5a8','#d9ac35']:['#c6e99a','#84c56b','#e6f5c2'];let face=p.face||1;for(let j=0;j<13;j++){let age=f-j*.045;if(age<0||age>.55)continue;let spread=(rnd(j,p.id)-.5)*22*age/.55,x=p.x+face*(12+age*(25+rnd(j,9)*24)),y=p.y-12+spread-age*5;let size=age>.4?1:2;rect(Math.round(x),Math.round(y),size,size,colors[j%3]);if(j%4===0&&age<.3)rect(Math.round(x)-1,Math.round(y)+1,3,1,colors[2]);}}
+function motionEffect(p,t){if(p.mode!=='Idle'||night||p.deep||pair&&(pair.a===p||pair.b===p))return;let f=((t+(p.uid||p.id)*17413)%90000)/1000;if(f>1)return;let fire=[4,5,6,155,156,157,58,59,136].includes(p.id),water=waterPets.has(p.id),electric=[25,26,172,135].includes(p.id),colors=fire?['#ffb44d','#f47732','#fff0a0']:water?['#72d9ef','#b9f4ff','#429fbf']:electric?['#ffe267','#fff5a8','#d9ac35']:['#c6e99a','#84c56b','#e6f5c2'];let face=p.face||1;for(let j=0;j<13;j++){let age=f-j*.045;if(age<0||age>.55)continue;let spread=(rnd(j,p.id)-.5)*22*age/.55,x=p.x+face*(12+age*(25+rnd(j,9)*24)),y=p.y-12+spread-age*5;let size=age>.4?1:2;rect(Math.round(x),Math.round(y),size,size,colors[j%3]);if(j%4===0&&age<.3)rect(Math.round(x)-1,Math.round(y)+1,3,1,colors[2]);}}
 const validPetFrames={"1Walk":[0,1,2,3],"1Sleep":[0,1],"1Idle":[0,1,2],"2Walk":[0,1,2,3],"2Sleep":[0,1],"2Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"3Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27],"3Sleep":[0,1],"3Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27],"4Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"4Sleep":[0,1],"4Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"5Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"5Sleep":[0,1],"5Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"6Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"6Sleep":[],"6Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"7Walk":[0,1,2,3],"7Sleep":[0,1],"7Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63],"8Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"8Sleep":[0,1],"8Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"9Walk":[0,1,2,3],"9Sleep":[0,1],"9Idle":[0,1,2,3,4,5,6,7],"12Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55],"12Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29],"16Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34],"16Sleep":[0,1],"16Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39],"17Walk":[0,1,2,3,4,5,6,7,8,9,10,11],"17Sleep":[0,1],"17Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"18Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"18Sleep":[0,1],"18Idle":[0,1,2,3,4,5,6,7,8,9,10,11],"25Walk":[0,1,2,3],"25Sleep":[0,1],"25Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"26Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"26Sleep":[0,1],"26Idle":[0,1,2,3,4,5],"37Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"37Sleep":[0,1],"37Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"38Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"38Sleep":[0,1],"38Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55],"58Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"58Sleep":[0,1],"58Idle":[0,1,2,3,4,5],"59Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"59Sleep":[0,1],"59Idle":[0,1,2,3,4,5,6,7],"92Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95],"92Sleep":[0,1,2,3,4,5,6,7],"92Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"93Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"93Sleep":[0,1,2,3,4,5],"93Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"94Walk":[0,1,2,3],"94Sleep":[0,1],"94Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39],"129Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27],"129Sleep":[0,1],"129Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27],"130Walk":[0,1,2,3,4,5,6,7],"130Sleep":[0,1,2,3,4,5],"130Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"133Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55],"133Sleep":[0,1],"133Idle":[0,1,2,3],"134Walk":[0,1,2,3],"134Sleep":[0,1],"134Idle":[0,1,2,3,4,5,6,7],"135Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"135Sleep":[0,1],"135Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"136Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27],"136Sleep":[0,1],"136Idle":[0,1,2,3,4,5,6,7,8,9,10,11],"143Walk":[0,1,2,3],"143Sleep":[0,1],"143Idle":[0,1,2,3,4,5],"147Walk":[0,1,2,3,4,5,6,7,8,9],"147Sleep":[0,1],"147Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"148Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34],"148Sleep":[0,1],"149Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"149Sleep":[0,1],"149Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48],"152Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"152Sleep":[0,1],"152Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"153Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"153Sleep":[0,1],"153Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"154Walk":[0,1,2,3,4,5,6,7],"154Sleep":[0,1],"154Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"155Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"155Sleep":[0,1],"155Idle":[0,1,2,3,4,5,6,7],"156Walk":[0,1,2,3],"156Sleep":[0,1],"156Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"157Walk":[0,1,2,3],"157Sleep":[0,1],"157Idle":[0,1,2,3],"158Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"158Sleep":[0,1],"158Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],"159Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"159Sleep":[0,1],"159Idle":[0,1,2,3,4,5],"160Walk":[0,1,2,3,4,5,6,7],"160Sleep":[0,1],"160Idle":[0,1,2,3,4,5,6,7,8,9,10,11],"144Walk":[0,1,2,3,4,5,6,7],"144Sleep":[0,1],"144Idle":[0,1,2,3,4,5,6,7],"145Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"145Sleep":[0,1],"145Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"146Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"146Sleep":[0,1],"146Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"150Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"150Sleep":[0,1],"150Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"151Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35],"151Sleep":[0,1,2,3,4,5],"151Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"243Walk":[0,1,2,3],"243Sleep":[0,1],"243Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13],"244Walk":[0,1,2,3],"244Sleep":[0,1],"244Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13],"245Walk":[0,1,2,3],"245Sleep":[0,1],"245Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13],"249Walk":[0,1,2,3],"249Sleep":[0,1],"249Idle":[0,1],"250Walk":[0,1,2,3,4,5,6,7,8,9],"250Sleep":[0,1],"250Idle":[0,1,2,3,4,5,6,7,8,9],"251Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39],"251Sleep":[0,1,2,3,4,5],"251Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"377Walk":[0,1,2,3,4,5,6,7],"377Sleep":[0,1],"377Idle":[0,1,2,3,4,5,6],"378Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"378Sleep":[0,1],"378Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"379Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"379Sleep":[0,1],"379Idle":[0,1,2,3],"380Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69],"380Sleep":[0,1],"380Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"381Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83],"381Sleep":[0,1],"381Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"382Walk":[0,1,2,3,4,5,6,7,8,9],"382Sleep":[0,1,2,3,4,5],"382Idle":[0,1,2,3,4,5,6,7,8,9],"383Walk":[0,1,2,3,4,5,6,7],"383Sleep":[0,1],"383Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111],"384Walk":[0,1,2,3,4,5,6,7,8,9,10,11],"384Sleep":[0,1,2,3,4,5,6,7],"384Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27],"385Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17],"385Sleep":[0,1,2,3,4,5,6,7],"385Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27],"386Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"386Sleep":[0,1],"386Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"172Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"172Sleep":[0,1],"172Idle":[0,1,2,3,4,5,6,7],"212Walk":[0,1,2,3,4,5,6,7,8,9,10,11],"212Sleep":[0,1],"212Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"246Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"246Sleep":[0,1],"246Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35],"247Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29],"247Sleep":[0,1,2,3,4,5],"247Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"248Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"248Sleep":[0,1],"248Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"333Walk":[0,1,2,3,4,5],"333Sleep":[0,1],"333Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,34,35],"334Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"334Sleep":[0,1],"334Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,37,38,39,40,41],"359Walk":[0,1,2,3,4,5,6,7,8,9,10,11],"359Sleep":[0,1],"359Idle":[0,1,2,3,4,5],"371Walk":[0,1,2,3,4,5,6,7,8,9,10,11],"371Sleep":[0,1],"371Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"372Walk":[0,1,2,3,4,5,6,7],"372Sleep":[0,1],"372Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"373Walk":[0,1,2,3,4,5],"373Sleep":[0,1],"373Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13],"374Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63],"374Sleep":[0,1,2,3,4,5],"374Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47],"375Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39],"375Sleep":[0,1,2,3,4,5],"375Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39],"376Walk":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"376Sleep":[0,1],"376Idle":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]};
 const spriteBounds=new Map();function frameBounds(id,m){let k=id+m,im=petImages[k],a=petData[id][m];if(!im?.naturalWidth||!a)return [];if(spriteBounds.has(k))return spriteBounds.get(k);let [w,h,n,rows]=a,cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;let ctx=cv.getContext('2d');ctx.drawImage(im,0,0);let data=ctx.getImageData(0,0,cv.width,cv.height).data,out=[];for(let row=0;row<rows;row++)for(let f=0;f<n;f++){let lo=h,hi=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){let xx=f*w+x,yy=row*h+y;if(xx<cv.width&&yy<cv.height&&data[(yy*cv.width+xx)*4+3]>24){lo=Math.min(lo,y);hi=Math.max(hi,y)}}if(hi>=lo)out.push({row,f,lo,hi});}spriteBounds.set(k,out);return out;}
 function drawPet(p,t){
@@ -992,7 +1005,7 @@ function saveShop(){if(window.guideReady&&preview11)return;shop.stage=level;shop
 function pay(n){if(shop.coins<n){document.querySelector('#info').textContent='Nicht genügend Münzen.';return false}shop.coins-=n;return true}
 function evolutionOnly(id){return Object.values(evolutions).some(a=>a.some(e=>e[0]===id))}
 function petPrice(id){if([147,246,371,374].includes(id))return 1100;if([133,143,359].includes(id))return 750;let ev=evolutions[id]||[];if(!ev.length)return [123,131].includes(id)?350:250;if(ev.some(([n])=>(evolutions[n]||[]).length))return [4,7,1,25,172,92].includes(id)?600:500;return 350;}
-function buyPet(id){if(!petData[id]||legendary.has(id)||evolutionOnly(id)||!pay(petPrice(id)))return;unlockPet(id,true);saveShop()}
+function buyPet(id){if(!base21(id)||!pay(petPrice(id)))return;unlockPet(id,true);saveShop()}
 const homes=[['none','Originalhütte',1,0],['manor','Dschungelanwesen',25,1200]];const legacyHome=shop.home;home=legacyHome==='manor'?'manor':'none';if(['shelter','bamboo','stilt'].includes(legacyHome)){let i=14+['shelter','bamboo','stilt'].indexOf(legacyHome);if(!shop.owned.includes(i))shop.owned.push(i);shop.home='none';}
 function upgradeHome(i){let current=homes.findIndex(h=>h[0]===home),h=homes[i];if(i!==current+1||!h||islandLevel()<h[2]||!pay(h[3]))return;home=h[0];shop.home=home;refresh()}
 if(shop.legacyCapacity===undefined)shop.legacyCapacity=([4,6,10,15][shop.stage]||4)+Math.max(0,Number(shop.extraSlots)||0);level=shop.stage;owned=new Set(shop.owned);active=new Set(shop.active);waterOn=shop.river;lakeOn=shop.lake;terrain={};
@@ -1289,6 +1302,24 @@ body.bare #lab,body.bare #drawer,body.bare #toast11{display:none!important}
 #drawer .state20{color:#c1d4ce;margin-top:auto;padding:6px 0}
 #drawer .item20 button{margin-top:auto;width:100%;padding:6px 2px}
 #drawer .cost20 .coin{flex-shrink:0;display:inline-block}
+#xpTrack{height:11px;background:#102526;padding:1px}
+#xpFill{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;background:none;width:100%;height:100%}
+#xpFill i{background:#365653;box-shadow:inset 0 2px #43655d,inset 0 -2px #233c39}
+#xpFill i.lit{background:#a6d75f;box-shadow:inset 0 2px #daf68b,inset 0 -2px #658f43}
+#levelLabel>span{letter-spacing:1px;color:#ffe8a6}
+#drawer .cats20{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:4px}
+#drawer .cats20 button{padding:6px 2px;font-size:clamp(11px,3.3vw,14px)}
+#drawer #grow21,#drawer #slot21{display:flex;width:100%;align-items:center;justify-content:space-between;margin:0 0 10px;padding:8px;gap:4px;background:#284936;border:1px solid #ba995d}
+#drawer #grow21:disabled,#drawer #slot21:disabled{opacity:.9;background:#213a35;border-color:#516e60;color:#bdcec1}
+#drawer .offer21{display:grid;grid-template-columns:1fr 45px 82px;align-items:center;gap:5px;border-bottom:1px solid #3b6053;min-height:48px;padding:5px 0}
+#drawer .offer21 b{font-size:13px;color:#fff0c1;overflow-wrap:anywhere}
+#drawer .offer21 small{color:#bfd1c5;font:12px monospace}
+#drawer .offer21 small:last-child{grid-column:2/4;text-align:right}
+#drawer .offer21 button{width:100%;min-height:36px;padding:6px}
+#drawer .offer21 button:disabled{opacity:.76;background:#192f2c;box-shadow:none;border-color:#375349}
+#drawer .offer21 button:disabled .cost20{color:#e1d7b8}
+#drawer .pet21 button{display:flex;align-items:center;gap:7px;justify-content:center;width:100%;padding:6px 2px}
+.full21{display:block;color:#abcbb8;margin:0 0 8px}
 </style>
 <div id="lab">
 <div id="bar"><strong id="levelLabel" onclick="xpInfo()"></strong><button id="leave19" aria-label="Zurück zum Training" onclick="closeIsland()">←</button><div id="xpLine" onclick="xpInfo()"><div id="xpTrack"><div id="xpFill"></div></div><span id="xpCount"></span></div></div>
@@ -1542,7 +1573,7 @@ function campDetails(q,s,t){
  if(opts.particles)for(let j=0;j<5;j++){let f=(t/3900+j*.22)%1;R(140+Math.sin(f*8)*7+f*9,85-s*7-f*39,3+j%3,3,'rgba(200,190,170,'+(.35*(1-f))+')')}
 }
 
-let tab11='',cat11='Alle',preview11=null,noticeTimer,from11='',rewarded11=false;
+let tab11='',cat11='Bauwerke',preview11=null,noticeTimer,from11='',rewarded11=false;
 const categories=['Ausbau','Häuser','Bauwerke','Natur','Wasser','Dekoration','Atmosphäre'];
 const groups=[2,2,2,2,2,3,3,3,4,2,1,4,1,2,1,1,1,4,4,3];
 const titles=['Insel','Markt','Inventar','Ziele','Team'];
@@ -1552,7 +1583,9 @@ function xpInfo(){note11('Level '+islandLevel()+' · '+economy.xp+' XP insgesamt
 function status11(){
  let n=islandLevel(),v=economy.xp-threshold(n),m=threshold(n+1)-threshold(n);
  el11('levelLabel').innerHTML='<span>LV '+n+'</span><output id="money11"><span class="coin"></span> '+shop.coins.toLocaleString('de-DE')+'</output>';
- el11('xpFill').style.width=Math.min(100,v/m*100)+'%';el11('xpCount').textContent=v+' / '+m+' XP';
+ const fill=n===50?20:Math.min(20,Math.floor(20*v/m));
+ el11('xpFill').innerHTML=Array.from({length:20},(_,i)=>'<i class="'+(i<fill?'lit':'')+'"></i>').join('');
+ el11('xpCount').textContent=n===50?'MAX':v+' / '+m+' XP';
  el11('tabs').innerHTML=titles.map((name,i)=>`<button class="${(tab11||'Insel')===name?'on':''}" onclick="panel('${name}')">${pixelIcon(icons11[i])}${name}${i===3&&Object.keys(economy.pendingGoals).length?'<span class="badge"> !</span>':''}</button>`).join('')
 }
 const shops11=[...places.map(([name],i)=>({name,i,cat:groups[i]})),{name:'Fluss',i:20,cat:4},{name:'See',i:21,cat:4},{name:'Starterhaus A',i:22,cat:1},{name:'Dschungelanwesen',i:23,cat:1}];
@@ -1600,14 +1633,13 @@ function finish11(keep){
  preview11=null;terrain={};el11('trybar').hidden=true;resetLens();persist19();if(!keep)panel(a.back);else note11('Aufgestellt')
 }
 function team11(){
- return `<p>${pets.length} / ${capacity()} aktiv</p><div class="row"><button onclick="cat11='Pokémon';panel('Markt')">Pokémon-Markt</button><button onclick="resetLens();panel('')">Übersicht</button></div>
- <div class="tiles">${collection.members.map(m=>`<div class="tile"><canvas width="54" height="50" data-team="${m.id}"></canvas><b>${names[m.id]}</b><small>Lv. ${petLevel(m)} · ${m.active?'Aktiv':'Reserve'}</small>${m.active?`<button onclick="track11(${m.uid})">Folgen</button>`:''}<button onclick="swap11(${m.uid})">${m.active?'In Reserve':'Aktivieren'}</button>${actions19(m)}</div>`).join('')}</div>
+ return `<p>${pets.length} / ${capacity()} aktiv</p><div class="row"><button onclick="tab11='Markt';cat11='Pokémon';panel('Markt')">Pokémon-Markt</button><button onclick="resetLens();panel('')">Übersicht</button></div>
+ <div class="tiles">${collection.members.map(m=>`<div class="tile"><canvas width="54" height="50" data-team="${m.id}"></canvas><b>${names[m.id]}</b><small>Lv. ${petLevel(m)} · ${m.active?'Aktiv':'Reserve'}</small><button onclick="swap11(${m.uid})">${m.active?'In Reserve':'Aktivieren'}</button>${actions19(m)}</div>`).join('')}</div>
 `
 }
-function track11(uid){lens.follow=uid;lens.scale=2.3;panel('');note11('Ziehen beendet das Folgen')}
 function swap11(uid){let m=collection.members.find(m=>m.uid===uid);if(!m.active&&pets.length>=capacity())return note11('Zuerst einen Platz freigeben');m.active=!m.active;syncTeam();panel('Team')}
 function panel(name){
- if(preview11&&name){note11('Vorschau zuerst abschließen');return}
+ if(name==='Markt'&&tab11!=='Markt'&&!preview11)cat11='Bauwerke';if(preview11&&name){note11('Vorschau zuerst abschließen');return}
  tab11=name==='Insel'?'':name;
  let d=el11('drawer');d.hidden=!tab11;status11();
  if(!tab11){d.innerHTML='';return}
@@ -1717,16 +1749,23 @@ const rows12=[[2, "Grillen", 75, null], [3, "Schmetterlinge", 100, null], [4, "S
 let front13=null,trunks12=[],seats12=[],treeKey12='';
 rows12.find(a=>a[0]===14)[3]=24;shops11[24]={name:'Grotte',i:24};rows12.push([35,'Tropenvilla',1200,10]);
 const former20=[14,15,16,11,2,9];
-const stock12=[...[22,17,20,21].map(id=>[1,shops11[id].name,0,id]),...former20.map(id=>[unlockLevels[id],shops11[id].name,buildingPrices[id],id]),...rows12].sort((a,b)=>a[0]-b[0]).map(([lv,name,cost,id])=>({key:former20.includes(id)?100+id:lv,lv,name,cost,id,cat:former20.includes(id)?'Bauwerke':[2,3,6,7,9,23].includes(lv)?'Tiere':[13,17,21].includes(lv)?'Atmosphäre':[4,5,8,11].includes(lv)?'Dekor':[15,19,22,26,27].includes(lv)||[17,20,21].includes(id)?'Natur':'Bauwerke'}))
-const paid12=new Set([1]),off12=new Set();
+const stock12=[...[22,17,20,21].map(id=>[1,shops11[id].name,0,id]),...former20.map(id=>[unlockLevels[id],shops11[id].name,buildingPrices[id],id]),...rows12].sort((a,b)=>a[0]-b[0]).map(([lv,name,cost,id])=>({key:former20.includes(id)?100+id:lv,lv,name,cost,id,cat:id===null?'Atmosphäre':'Bauwerke'})).filter(o=>o.id!==null||![4,5,8,11,19].includes(o.lv))
+const paid12=new Set([1,4,5,8,11,19]),off12=new Set();
 function enabled12(l){return paid12.has(l)&&!off12.has(l)}
 function buy12(l){sell19(stock12.find(o=>o.key===l))}
 function price20(n){return '<span class="cost20"><span class="coin" role="img" aria-label="Münzen"></span> '+n.toLocaleString('de-DE')+'</span>'}
 function market12(inv){
  const btn=cat=>'<button class="'+(cat11===cat?'on':'')+'" onclick="cat11=this.textContent;panel(tab11)">'+cat+'</button>';
- const tabs='<div class="cats20">'+['Alle','Pokémon','Tiere','Bauwerke','Natur','Dekor','Atmosphäre'].map(btn).join('')+'</div>';
+ const tabs='<div class="cats20">'+['Bauwerke','Atmosphäre','Pokémon'].map(btn).join('')+'</div>';
  if(cat11==='Pokémon')return tabs+petStore14(inv);
- let cards=stock12.filter(o=>(cat11==='Alle'||cat11===o.cat)&&(!inv||paid12.has(o.key))).map(o=>{
+ if(cat11==='Atmosphäre'){
+  let lines=stock12.filter(o=>o.cat===cat11&&(!inv||paid12.has(o.key))).map(o=>{
+   const mine=paid12.has(o.key),locked=islandLevel()<o.lv,poor=shop.coins<o.cost;
+   return '<div class="offer21" data-key="'+o.key+'"><b>'+o.name+'</b>'+(mine?'<small>Im Besitz</small>':'<small>Lv. '+o.lv+'</small><button aria-label="'+o.name+' für '+o.cost+' Münzen kaufen" '+(locked||poor?'disabled':'')+' onclick="buy12('+o.key+')">'+price20(o.cost)+'</button>')+'</div>'
+  }).join('');
+  return tabs+(lines||'<p>Noch keine Käufe.</p>')
+ }
+ let cards=stock12.filter(o=>cat11===o.cat&&(!inv||paid12.has(o.key))).map(o=>{
  const {id,lv,name,cost,key}=o,mine=paid12.has(key),locked=islandLevel()<lv&&!mine,on=id!=null?has11(id):enabled12(lv),need=min19(id)>level&&!on;
  const img=id!=null?'<canvas width="156" height="132" data-art="'+id+'"></canvas>':icon12(lv);
  let action='',label='';
@@ -1743,7 +1782,7 @@ function market12(inv){
  let button=action?'<button onclick="'+action+'">'+label+'</button>':mine?'':'<small class="state20">'+label+'</small>';
  return '<div class="tile item20" data-key="'+key+'">'+img+'<b>'+name+'</b><div class="meta20">'+meta+'</div>'+hint+button+'</div>'
  }).join('');
- return (!inv&&cat11==='Alle'?upgrade19():'')+tabs+'<div class="tiles">'+(cards||'<p>Noch keine Gegenstände in dieser Kategorie.</p>')+'</div>'
+ return tabs+(!inv?upgrade19():'')+'<div class="tiles">'+(cards||'<p>Noch keine Gegenstände in dieser Kategorie.</p>')+'</div>'
 }
 
 function icon12(n){if([2,3,6,7,9,23].includes(n))return animal14(n);
@@ -1753,7 +1792,7 @@ function icon12(n){if([2,3,6,7,9,23].includes(n))return animal14(n);
 function toggle12(n){if(!paid12.has(n))return;navCache.clear();navKey=routeKey='';if(off12.has(n))off12.delete(n);else off12.add(n);persist19();panel(tab11)}
 function goals12(){renderRewards();return el11('rewardStats').innerHTML+el11('challengePanel').innerHTML}
 function up19(old,end){let n=end-old;panel('');
- let el=el11('drawer');el.hidden=false;cat11='Alle';
+ let el=el11('drawer');el.hidden=false;cat11='Bauwerke';
  el.innerHTML='<section style="text-align:center;border:3px double #ffc665;padding:14px"><h2>★ LEVEL '+(n>1?(old+1)+'–':'')+end+' ERREICHT ★</h2>'+stock12.filter(o=>o.lv>old&&o.lv<=end).map(o=>'<p>Neu im Markt · Level '+o.lv+'</p>'+(o.id!=null?'<canvas width="156" height="132" data-art="'+o.id+'"></canvas>':icon12(o.lv))+'<h3>'+o.name+' · '+price20(o.cost)+'</h3>').join('')+'<button onclick="panel(\'Markt\')">Zum Markt</button> <button onclick="panel(\'\')">Weiter</button></section>';el.scrollTop=0;paint11()
 }
 function south20(y){let f=Math.sqrt(sizes[level]);return y>480+96*(1-f)+275*f}
@@ -1789,14 +1828,16 @@ function glow14(ctx,x,y,r,t,mask){
  }ctx.restore()
 }
 function petStore14(inv){
- let list=Object.keys(petData).map(Number).filter(i=>!inv||collection.members.some(m=>m.id===i)).sort((a,b)=>Number(evolutionOnly(a)||legendary.has(a))-Number(evolutionOnly(b)||legendary.has(b))||petPrice(a)-petPrice(b)||a-b);
- return '<p>'+pets.length+' / '+capacity()+' aktive Plätze</p><button onclick="slot14()" '+(shop.coins<300||extraSlots()>=8?'disabled':'')+'>'+(extraSlots()>=8?'Alle Zusatzplätze aktiv':'+1 Pokémon-Platz · '+price20(300))+'</button><button onclick="panel(\'Team\')">Team</button><div class="tiles">'+list.map(id=>{
- const count=collection.members.filter(m=>m.id===id).length,reason=legendary.has(id)?'Legendäres Ziel':evolutionOnly(id)?'Nur durch Entwicklung':'';
- return '<div class="tile"><canvas data-team="'+id+'" width="54" height="50" style="width:86px;height:80px;image-rendering:pixelated"></canvas><b>'+names[id]+'</b><small>'+(count?'✓ '+count+' im Besitz':'Noch nicht gesammelt')+'</small><small>'+nextEvolutionText(id)+'</small>'+(inv?'':reason?'<small>'+reason+'</small>':'<button onclick="pet14('+id+')" '+(shop.coins<petPrice(id)?'disabled':'')+'>Kaufen · '+price20(petPrice(id))+'</button>')+'</div>'
+ const list=Object.keys(petData).map(Number).filter(id=>inv?collection.members.some(m=>m.id===id):base21(id)).sort((a,b)=>petPrice(a)-petPrice(b)||a-b);
+ const slot=inv?'':'<button id="slot21" onclick="slot14()" '+(shop.coins<300||extraSlots()>=8?'disabled':'')+'>'+(extraSlots()>=8?'Alle Zusatzplätze aktiv':'+1 Pokémon-Platz '+price20(300))+'</button>';
+ return slot+'<div class="tiles">'+list.map(id=>{
+ const count=collection.members.filter(m=>m.id===id).length;
+ return '<div class="tile pet21" data-pet="'+id+'"><canvas data-team="'+id+'" width="54" height="50" style="width:76px;height:70px;image-rendering:pixelated"></canvas><b>'+names[id]+(count?' × '+count:'')+'</b>'+(inv?'':'<button onclick="pet14('+id+')" '+(shop.coins<petPrice(id)?'disabled':'')+'>Kaufen '+price20(petPrice(id))+'</button>')+'</div>'
  }).join('')+'</div>'
 }
+function base21(id){return !!petData[id]&&!legendary.has(id)&&!evolutionOnly(id)&&![12,212,143].includes(id)}
 function slot14(){if(shop.coins<300||extraSlots()>=8)return;buyExtraSlot();panel(tab11);note11('Zusatzplatz freigeschaltet')}
-function pet14(id){let old=collection.members.length,top=el11('drawer').scrollTop;buyPet(id);if(collection.members.length===old)return;panel('Markt');el11('drawer').scrollTop=top;note11(names[id]+' · '+(collection.members.at(-1).active?'Im Team':'In Reserve'))}
+function pet14(id){if(!base21(id))return;let old=collection.members.length,top=el11('drawer').scrollTop;buyPet(id);if(collection.members.length===old)return;panel('Markt');el11('drawer').scrollTop=top;note11(names[id]+' · '+(collection.members.at(-1).active?'Im Team':'In Reserve'))}
 function ancient14(x,y,t){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(.91,.91);
  const R=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(a),Math.round(b),w,h)};
@@ -1849,7 +1890,7 @@ function restore19(){
  }
  shop.catalog20=1;
  for(let lv of w.paid||[])paid12.add(lv);
- for(let lv of w.off||[])off12.add(lv);
+
  for(let o of stock12)if(o.id!=null&&((o.id<20&&owned.has(o.id))||(o.id===23&&home==='manor')))paid12.add(o.key);
  if(shop.atmoOwned.includes('fireflies'))paid12.add(13);
  if(shop.atmoOwned.includes('plankton'))paid12.add(17);
@@ -1881,8 +1922,11 @@ function sell19(o){
 function expand19(){let n=level+1;if(n>3||islandLevel()<thresholds[n]||shop.coins<prices[n])return;
  stage(n);navKey=routeKey='';resetLens();persist19();panel(tab11);note11('Insel ausgebaut')}
 function upgrade19(){
- let n=level+1;
- return n>3?'':('<button '+(islandLevel()<thresholds[n]||shop.coins<prices[n]?'disabled':'')+' onclick="expand19()">Ausbau '+['I','II','III','IV'][n]+' · Lv. '+thresholds[n]+' · '+price20(prices[n])+'</button>')}
+ const n=level+1;
+ if(n>3)return '<small class="full21">Insel IV · vollständig ausgebaut</small>';
+ const lock=islandLevel()<thresholds[n],poor=shop.coins<prices[n];
+ return '<button id="grow21" '+(lock||poor?'disabled':'')+' onclick="expand19()"><b>Insel erweitern · '+['I','II','III','IV'][n]+'</b><span>Lv. '+thresholds[n]+'</span>'+price20(prices[n])+'</button>'
+}
 function pending19(){
  if(!window.guideReady||el11('world').hidden||preview11)return;
  let old=economy.notifiedLevel,end=islandLevel();if(end<=old)return; if(el11('drawer').querySelector('[data-start]'))old=+el11('drawer').querySelector('[data-start]').dataset.start;
@@ -1899,7 +1943,7 @@ function redraw19(){
 function evo19(uid,id){evolvePet(uid,id);panel('Team')}
 function actions19(m){
  return (evolutions[m.id]||[]).filter(([id])=>petData[id]).map(([id,l])=>'<button '+(petLevel(m)<l?'disabled':'')+' onclick="evo19('+m.uid+','+id+')">'+names[id]+' · Lv. '+l+'</button>').join('')+
- (m.motion?'<button onclick="toggleMotion('+m.uid+');panel(\'Team\')">Effekt '+(m.motionOff?'an':'aus')+'</button>':'<button '+(shop.coins<motionPrice(m.id)?'disabled':'')+' onclick="buyMotion('+m.uid+');panel(\'Team\')">Effekt · '+price20(motionPrice(m.id))+'</button>')
+ ''
 }
 restore19()
 </script></html>
