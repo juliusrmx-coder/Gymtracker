@@ -150,7 +150,7 @@ function drawMember(a){
  g.drawImage(im,f.f*w,f.row*h+f.lo,w,Math.max(1,Math.round(body*shown/height)), -Math.floor(width/2),0,width,shown)
  g.restore()
  if(sea)box(x-Math.round(width*.23),y,Math.round(width*.46),1,'#c7ffff')
- else cover(x,y,half+1,y-top+1)
+ else if(!sleep||Math.hypot((x-420)/61,(y-374)/43)>1)cover(x,y,half+1,y-top+1)
 }
 function inspect(){
  const issues=[]
@@ -211,13 +211,16 @@ function prepareTrips(reach){
 function findBed(a){
  // Plan from the next tile so switching to bedtime never cuts through a corner.
  const next=a.p.at(-1),start=next??a.i
+ const others=agents.filter(b=>b!==a&&b.bed!=null)
+ const targets=[[-36,0],[36,0],[4,32],[-4,-28],[-20,36],[28,-32],[28,32],[-28,-32],[-48,-20],[48,20]]
+ const [u,v]=targets[others.length%targets.length]
  let best=start,cost=Infinity
- for(let sites of [stops.shade,stops.roam])for(let i of sites){
-  const x=X(i),y=Y(i)
-  if(wet(x,y)||dist(x,y)<16||wall(x,y)>=0||Math.abs(x-284)<43&&Math.abs(y-392)<11)continue
-  let d=Math.hypot(x-X(start),y-Y(start))+(sites===stops.shade?0:38)
+ for(let i of check.reach){
+  const x=X(i),y=Y(i),dx=x-420,dy=y-328
+  if(dx< -20&&dy>10||Math.abs(dx)>64||Math.abs(dy)>48||wet(x,y)||wall(x,y)>=0)continue
+  let d=Math.hypot(dx-u,dy-v)
   if(d>=cost)continue
-  if(agents.some(b=>b!==a&&b.bed!=null&&Math.hypot(x-X(b.bed),y-Y(b.bed))<24))d+=120
+  for(let b of others)d+=Math.max(0,24-Math.hypot(x-X(b.bed),y-Y(b.bed)))*8
   if(d<cost){best=i;cost=d}
  }
  a.p=tripPath(start,best,false)
@@ -820,7 +823,7 @@ let src=g.getImageData(0,0,800,608),out=g.createImageData(800,680),j=0;for(let y
 biome();if(L==3)overlook();thickets();stairs.forEach((xs,n)=>xs.forEach(x=>{let h=lip(n,x),a=h-6+elevation(h-6);let b=h+22+elevation(h+22);if(L==3&&x==508&&n==0)a+=11;steps(x,a,b-a,8);stairEnds(x,a,b)}));for(let a of trees.sort((a,b)=>a[1]-b[1]))tree(a[0],a[1]+elevation(a[1]),a[2])
 g.imageSmoothingEnabled=false;rewild()
 for(let [k,x,y] of [...enabled].sort((a,b)=>a[2]-b[2]))if(k!=12){y+=elevation(y);if(k==19){for(let j=470;j<538;j+=4){box(x-10,j,20,4,'#653827');box(x-9,j,18,3,'#d09550');box(x-8,j,16,1,'#ffcb73');if(j%20==14)for(let u of [-11,9])box(x+u,j-4,4,8,'#643c24')}continue}y-=mound(k,x,y);oval(x+7,y-3,30,8,'#14342f77');oval(x,y-3,27,6,'#22433299');layer(x,y,()=>g.drawImage(art[k],x-59,y-76,118,105))}
-g.save();g.translate(420,375);g.scale(1.2,1.2);g.translate(-420,-329);g.beginPath();g.ellipse(420,329,L==2?38:49,L==2?23:32,0,0,7);g.clip();g.drawImage(art[19+L],365,284,110,88);g.restore()
+hearth11(g,420,374,L===2?54:61,L===2?39:42,true)
 depthPass()
  if(L===4&&lake){let keep=seed;seed=341;foreground();seed=keep}
  surface=g.getImageData(0,0,800,680).data
@@ -849,9 +852,7 @@ if(dark){let q=g.createRadialGradient(420,373,11,420,373,93);q.addColorStop(0,'#
 if(dark>.2){glow(420,373,76+Math.sin(t/173)*3,'#ff9a364c');if(L>2)glow(244,53,28,'#ff603982')
 for(let [k,x,y] of enabled)if([0,2,11,13,15,16,17].includes(k)){let v=y+elevation(y)-(k==2?54:15);glow(x,v,18,'#ffab3d77');box(x-1,v-1,3,3,'#ffdf84')}
 if(enabled12(13))for(let j=0;j<22;j++){let a=trees[(j*3)%trees.length];if(a&&Math.sin(t/720+j*4)>.4)box(a[0]+Math.sin(t/800+j)*10,a[1]+elevation(a[1])-9+Math.cos(j+t/1300)*7,2,2,'#e1ed83')}}
-g.save();g.translate(420,374);g.scale(1.2,1.2);let x=0,y=0
-for(let j=0;j<9;j++){let w=Math.floor((10-j)*.49);box(x-w+Math.sin(t/104+j*.6)*j*.17,y-j,w*2+1,2,j<3?'#fff092':j<6?'#ff9c34':'#ff611e')}
-g.restore();if(L>2){for(let j=0;j<12;j++)box(235+j*.52+Math.sin(j*.7)*1.6,58+j,1,2,'#e96a36');box(238,53,12,1,'#ffbd50')}
+ember11(g,420,374,t);if(L>2){for(let j=0;j<12;j++)box(235+j*.52+Math.sin(j*.7)*1.6,58+j,1,2,'#e96a36');box(238,53,12,1,'#ffbd50')}
 for(let j=0;j<56;j++){let x=337+Math.sin(j*517)*(.25+j*.2),y=552+j*2+Math.sin(t/540+j)*2;box(x,y,2+j%7,1,dark>.3?'#b9dfff96':'#ffefbdb0')}
 }
 let beaches=[],painted=document.createElement('canvas'),swims=0
