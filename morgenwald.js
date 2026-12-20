@@ -168,7 +168,7 @@ const reach=new Set(check.reach)
  }
  for(let a of enabled)for(let b of enabled)if(a!==b&&Math.abs(a[1]-b[1])<60&&Math.abs(a[2]-b[2])<46)issues.push([a[4],b[4]])
  for(let p of paths)for(let i of p)if(!check.reach.includes(i))issues.push(['unreachable',i])
- return {sleeping:agents.map(a=>!!a.asleep),sea:seaRoute.path,meters:seaRoute.length,targets:Object.fromEntries(Object.entries(stops).map(([k,v])=>[k,v.length])),goals:agents.map(a=>a.goal),rendered:agents.map(a=>a.rendered),objects,issues,rejected,layers:layers.map(l=>l.y),positions:agents.map(a=>[a.uid,a.x,a.y,a.mode]),steps:stairs,paths:paths.length}
+ return {detailCounts:[beachBits.length,spraySites.length,leafSites.length],sleeping:agents.map(a=>!!a.asleep),sea:seaRoute.path,meters:seaRoute.length,targets:Object.fromEntries(Object.entries(stops).map(([k,v])=>[k,v.length])),goals:agents.map(a=>a.goal),rendered:agents.map(a=>a.rendered),objects,issues,rejected,layers:layers.map(l=>l.y),positions:agents.map(a=>[a.uid,a.x,a.y,a.mode]),steps:stairs,paths:paths.length}
 }
 
 let seaRoute,stops
@@ -230,7 +230,7 @@ function findBed(a){
 function chooseTrip(a){
  const categories=['shore','shore','shade','shade','hill','hill','visit','visit','roam','roam']
  let types=categories.filter(k=>stops[k].length&&k!==a.goal)
- let type=pick(types)||'roam'
+ let type=types.includes('hill')&&flyingSpecies.has(team[a.id].id)&&Math.random()<.54?'hill':pick(types)||'roam'
  let choices=stops[type].filter(i=>Math.hypot(X(i)-X(a.i),Y(i)-Y(a.i))>32&&!agents.some(b=>b!==a&&Math.hypot(X(i)-X(b.target??b.i),Y(i)-Y(b.target??b.i))<20))
  if(!choices.length)choices=stops.roam,type='roam'
  let dest=pick(choices)
@@ -323,7 +323,7 @@ rest=reach.filter(i=>L==3&&Math.abs(X(i)-508)<=8&&Math.abs(Y(i)-176)<=4);let nea
  }
 for(let p of paths)for(let i of p)if(!walk[i])fail.push('Blockade')
 check={fail,paths,walk,reach,flood,root};findBeaches()
-prepareTrips(reach);traceShore()
+prepareTrips(reach);traceShore();locateDetails();lastGreeting=-5000
 plan=chooseTrip
 }
 function lip(n,x){return Math.round(([188,288,382][n]+(n==0?10:6)*Math.sin(x/22+n)+3*Math.cos(x/9)+2*Math.sin(x/5))/2)*2}
@@ -461,7 +461,8 @@ if(L<3)return
 for(let [a,b,x,w] of [...(water?[[181,207,0,10],[282,306,0,10],[354,375,0,10]]:[]),...(lake&&L==4?[[174,238,632,10]]:[])]){
 for(let j=0;j<28;j++){let f=(t/(680+j%5*60)+j*.618)%1,y=a+(b-a)*f,u=(x||river(y))+Math.sin(j*71)*w
 ripple(u,y+elevation(y),1+j%2,2+j%6,j%3?'#edffffbc':'#44b4d7b0')
-let z=(j*.73+t/550)%1;ripple((x||river(b))+Math.sin(j*32)*w*1.17,b+elevation(b)+3-5*Math.sin(z*3.14),2,2,'#eeffffcc')}}
+let z=(j*.73+t/550)%1;
+ if(j<10)ripple((x||river(b))+Math.sin(j*3+z)*12,b+elevation(b)-z*11,2,2,'#e1ffff77');ripple((x||river(b))+Math.sin(j*32)*w*1.17,b+elevation(b)+3-5*Math.sin(z*3.14),2,2,'#eeffffcc')}}
 }
 function garden(x,y){
 for(let j=0;j<9;j++){let d=j%2?1:-1,m=R()*13+4
@@ -507,7 +508,10 @@ face('#866d67',[x-4,t+2],[x+1,t+3],[x+6,y-2],[x-5,y-1])
 face(green?'#639739':'#be9876',[l+2,t+6],[x-4,t-2],[r-5,t],[x+3,t+6])
 box(x-4,t,w-2,2,green?'#add34e':'#dfbb90')
 if(h>14){for(let j=0;j<6;j++){let v=t+6+Math.floor(R()*(h-9));box(l+4+R()*(w-4),v,2+Math.floor(R()*5),1,'#563f44')}
-if(green){for(let j=0;j<4;j++){let u=x+Math.floor(R()*w)-5;box(u,t+3,2,3+Math.floor(R()*h*.46),'#305734');box(u,t+4,1,4,'#86ae37')}tuft(x-3,t,6)}}}
+if(green){for(let j=0;j<h*.65;j++){
+ const u=x+Math.round(Math.sin(j*.5+x)*1.3)
+ box(u,t+3+j,2,1,'#254a35');if(j%4===0)box(u+(j%8?-2:1),t+3+j,3,2,'#83ba42')
+ }for(let j=0;j<4;j++){let u=x+Math.floor(R()*w)-5;box(u,t+3,2,3+Math.floor(R()*h*.46),'#305734');box(u,t+4,1,4,'#86ae37')}tuft(x-3,t,6)}}}
 function basin(){for(let [x,y,w,h] of [[604,253,13,39],[613,242,10,31],[648,264,9,38],[601,223,12,24],[655,230,10,28]]){ledge(x,y,w,h,true);tuft(x-2,y-h+1,6)}
 for(let [x,y,w,h] of [[612,161,10,12],[625,154,12,16],[640,159,11,15],[649,167,8,11]])ledge(x,y,w,h,true)
 oval(632,151,35,19,'#274f40');oval(632,150,33,18,'#8eb950');oval(632,151,31,16,'#135869');oval(634,153,29,14,'#108897');oval(633,155,26,10,'#2fbeb1');for(let j=0;j<20;j++)box(611+R()*40,142+R()*18,3,1,'#a7f4df');oval(629,166,24,10,'#203c37');oval(629,165,22,9,'#94bf51')
@@ -661,11 +665,11 @@ if(j<7&&R()<.52){let len=6+R()*10;box(a,b+2,1,Math.floor(len),P[0]);for(let k=0;
 if(r>.31){box(x-3,y-13,4,2,'#d668a2');box(x-2,y-14,2,2,'#ffe9ae')}
 }
 function biome(){
-let keep=seed;seed=7123;surf=[];breeze=[]
+let keep=seed;seed=7123;surf=[];grassSites=[]
 for(let y=60;y<560;y+=3)for(let x=45;x<760;x+=3){
 let d=dist(x,y)
 if(d<-1&&d>-9&&R()<.46&&y>=216)surf.push([x,y+elevation(y),d])
-if(d>25&&R()<.014&&walk[I(x,y)]&&!road.has(I(x,y)))breeze.push([x,y+elevation(y)])
+if(d>25&&R()<.014&&walk[I(x,y)]&&!road.has(I(x,y)))grassSites.push([x,y+elevation(y)])
 if(d>5&&d<19&&y>430&&Math.abs(x-416)>17&&R()<.066){
 let v=y+elevation(y);oval(x,v,3,1,'#b8885e');box(x-2,v-2,4,2,'#fffae0');box(x,v-2,1,2,'#df8a61')}
 }
@@ -682,7 +686,7 @@ for(let [x,y] of [[552,512],[570,501],[534,516]]){oval(x,y,6,2,'#368c99');ledge(
 for(let i=0;i<5;i++){let x=202+i*6,y=171+Math.sin(i)*3;box(x,y,5,6,'#514f42');box(x,y,5,2,'#cab989');box(x+1,y-1,4,1,'#9bba48')}
 }
 seed=keep}
-let surf=[],breeze=[]
+let surf=[],grassSites=[]
 function tree(x,y,r){
  if(stairs.some((row,n)=>row.some(u=>Math.abs(u-x)<20&&ground(y)>lip(n,u)-7&&ground(y)<lip(n,u)+49)))return
  if(!plant(r<.52?'Baum':'Palme',x,y,8,7))return
@@ -838,22 +842,22 @@ let rain=previewRain??Math.max(0,Math.min(1,(Math.sin(Date.now()/176000)-.71)*4)
 for(let [x,y,d] of surf){let a=Math.sin(t/960+x*.04+y*.025+d*.53);if(a>.55)box(x,y,3,1,a>.92?'#e1fff6':'#cefff9aa')}
 
 for(let i=0;i<(wx==="Wolken"?9:3);i++){let x=(t*.009+i*237)%1180-200,y=107+104*i;g.save();g.translate(x,y);g.scale(1.8,.65);let q=g.createRadialGradient(0,0,10,0,0,90);q.addColorStop(0,'#1b354324');q.addColorStop(1,'#18314700');box(-90,-90,180,180,q);g.restore()}
-for(let [x,y,r] of trees)if(r>=.52&&objects.some(o=>o.kind==='Palme'&&o.x===x&&Math.abs(o.y-y)<=1)){let v=y+elevation(y)-38,dx=Math.round(1.8*Math.sin(t*breeze/850+x));for(let d of [-1,1])for(let i=0;i<9;i++){box(x+d*(10+i)+dx,v+i*.53,2,2,'#174735');box(x+d*(10+i)+dx,v+i*.53,2,1,'#74ae40')}}
-for(let i=0;i<7;i++){let a=trees[(i*7)%trees.length];if(!a)continue;let [x,y]=a,f=(t/7300+i*.173)%1;if(f<.51){box(x+Math.sin(f*13+i)*8,y+elevation(y)-26+f*49,3,2,'#bbce45')}}
+for(let [x,y,r] of trees)if(r>=.52&&objects.some(o=>o.kind==='Palme'&&o.x===x&&Math.abs(o.y-y)<=1)){let v=y+elevation(y)-38,dx=Math.round(2.4*Math.sin(t*breeze/980+x));for(let d of [-1,1])for(let i=0;i<9;i++){if(!foliageAt(x+d*(10+i),v+i*.53))continue;box(x+d*(10+i)+dx,v+i*.53,2,2,'#174735');box(x+d*(10+i)+dx,v+i*.53,2,1,'#74ae40')}}
+for(let i=0;i<10;i++){let a=trees[(i*7)%trees.length];if(!a)continue;let [x,y]=a,f=(t/7300+i*.173)%1;if(f<.51&&foliageAt(x,y+elevation(y)-23)){box(x+Math.sin(f*13+i)*8,y+elevation(y)-26+f*49,3,2,'#bbce45')}}
 if(L>2){
-for(let j=0;j<9;j++){let f=(t/7200+j/9)%1;oval(237+f*22+Math.sin(7*f)*6,48-f*47,Math.floor(4+f*9),Math.floor(2+f*6),'rgba(205,209,196,'+(.18*(1-f))+')')}
+for(let j=0;j<11;j++){let f=(t/7900+j/11)%1;oval(237+f*22+Math.sin(7*f)*6,48-f*47,Math.floor(4+f*9),Math.floor(2+f*6),'rgba(205,209,196,'+(.18*(1-f))+')')}
 if(enabled.has(data[9]))for(let j=0;j<14;j++){let f=(t/2400+j*.29)%1;oval(350+j%5*7+Math.sin(f*6)*4,155-f*22,3,2,'rgba(239,255,255,'+.32*(1-f)+')')}
-if(water)for(let j=0;j<16;j++){let y=213+(t*.017+j*17)%65;ripple(river(y)+Math.cos(j*2)*8,y+elevation(y),3,1,'#a1f6ff99')}
+if(water)for(let j=0;j<48;j++){let y=210+(t*.021+j*17)%170;ripple(river(y)+Math.cos(j*2)*8,y+elevation(y),3,1,'#a1f6ff99')}
 }
 if(L==4&&lake)for(let j=0;j<9;j++)ripple(608+j*5+Math.sin(t/760+j)*3,153+Math.sin(j*4)*6,4,1,'#cefffa')
 if(gold)box(0,0,800,680,'rgba(255,144,63,'+gold*.23+')')
 let dark=(1-daylight)*.64+rain*.13;skyTint={dark,gold}
 if(dark){let q=g.createRadialGradient(420,373,11,420,373,93);q.addColorStop(0,'#10193700');q.addColorStop(.55,'rgba(12,21,56,'+dark*.77+')');q.addColorStop(1,'rgba(9,18,56,'+dark+')');box(0,0,800,680,q)}
-if(dark>.2){glow(420,373,76+Math.sin(t/173)*3,'#ff9a364c');if(L>2)glow(244,53,28,'#ff603982')
-for(let [k,x,y] of enabled)if([0,2,11,13,15,16,17].includes(k)){let v=y+elevation(y)-(k==2?54:15);glow(x,v,18,'#ffab3d77');box(x-1,v-1,3,3,'#ffdf84')}
+if(dark>.2){glow(420,373,76+Math.sin(t/173)*3+Math.sin(t/71)*1.3,Math.sin(t/143)>0?'#ffaa4248':'#ff913338');if(L>2)glow(244,53,28,'#ff603982')
+for(let [k,x,y] of enabled)if([0,2,11,13,15,16,17].includes(k)){let v=y+elevation(y)-(k==2?54:15);glow(x,v,18+Math.sin(t/150+x)*2,'#ffab3d77');box(x-1,v-1,3,3,'#ffdf84')}
 if(enabled12(13))for(let j=0;j<22;j++){let a=trees[(j*3)%trees.length];if(a&&Math.sin(t/720+j*4)>.4)box(a[0]+Math.sin(t/800+j)*10,a[1]+elevation(a[1])-9+Math.cos(j+t/1300)*7,2,2,'#e1ed83')}}
 ember11(g,420,374,t);if(L>2){for(let j=0;j<12;j++)box(235+j*.52+Math.sin(j*.7)*1.6,58+j,1,2,'#e96a36');box(238,53,12,1,'#ffbd50')}
-for(let j=0;j<56;j++){let x=337+Math.sin(j*517)*(.25+j*.2),y=552+j*2+Math.sin(t/540+j)*2;box(x,y,2+j%7,1,dark>.3?'#b9dfff96':'#ffefbdb0')}
+liveLights(t,dark);glimmerSea(g,t,337,545,126,waterPixel)
 }
 let beaches=[],painted=document.createElement('canvas'),swims=0
 painted.width=800;painted.height=680
@@ -928,10 +932,136 @@ function coastLife(t){
  for(let i=0;i<6;i++)oval(400+Math.sin(f*.15+i)*145,200+i*51,134,14,wx==='Nebel'?'#d9f6fc17':'#d9f6fc09')
  }
 }
+let lastGreeting=-5000
+function faceTo(a,b){return (Math.round(Math.atan2(b.x-a.x,b.y-a.y)/(Math.PI/4))+8)%8}
+function nearbyFriends(t){
+ if(night||time11>=20||t-lastGreeting<16500||petPopup)return
+ const land=agents.filter(a=>a.mode==='walk'||a.mode==='rest')
+ for(let a of land)for(let b of land){
+  if(a.id>=b.id||a.trip!=null||b.trip!=null||a.asleep||b.asleep)continue
+  let d=Math.hypot(a.x-b.x,a.y-b.y)
+  if(d<18||d>34||wall(X(a.i),Y(a.i))>=0||wall(X(b.i),Y(b.i))>=0)continue
+  if(![.25,.5,.75].every(f=>walk[I(X(a.i)*(1-f)+X(b.i)*f,Y(a.i)*(1-f)+Y(b.i)*f)]))continue
+  const to=pick(stops.roam.filter(j=>{let r=Math.hypot(X(j)-a.x,Y(j)-Y(a.i));return r>64&&r<110}))
+  if(to==null)continue
+  const route=tripPath(a.i,to,true)
+  if(route.length<10)continue
+  const fork=route[Math.floor(route.length*.52)]
+  const tail=route[5],follow=tripPath(b.i,fork,true)
+  if(!follow.length)continue
+  a.p=route;b.p=[...route.slice(5,route.indexOf(fork)),...follow]
+  for(let p of [a,b]){
+   p.step=0;p.dir=faceTo(p,p===a?b:a);p.hello=t+1450;p.goal='together';p.nextSwim=t+9500
+   p.target=p===a?to:tail;p.startWalk=p.hello+(p===b?750:0)
+  }
+  lastGreeting=t;return
+ }
+}
+function paceFactor(a,t){
+ if(t<a.startWalk)return 0
+ if(!a.p.length)return 1
+ const next=a.p.at(-1),x=X(next),y=Y(next)+elevation(Y(next))
+ for(let b of agents){
+  if(a===b||b.mode==='water'||b.mode==='air'||b.x==null)continue
+  const d=Math.hypot(b.x-x,b.y-y)
+  if(d>20||d>=Math.hypot(b.x-a.x,b.y-a.y))continue
+  if(d<17&&a.id>b.id&&t>(a.passUntil||0)){
+   a.yieldAt??=t
+   if(t-a.yieldAt<500)return 0
+   a.yieldAt=null;a.passUntil=t+1500
+   // Step around a resting neighbour where the path has space.
+   let exit=a.p.at(-5)
+   if(exit!=null&&a.goal!=='bed'){
+    const side=[1,-1,200,-200].map(d=>a.i+d).filter(k=>walk[k]&&Math.hypot(X(k)-b.x,Y(k)+elevation(Y(k))-b.y)>d+3)
+    if(side.length){
+     const path=tripPath(side[0],exit,false)
+     if(path.length&&path.length<=9){a.p.splice(-5,5,...path,side[0]);a.step=0}
+    }
+   }
+  }
+  return .68
+ }
+ a.yieldAt=null;return 1
+}
+function butterflies(a){
+ if(!enabled12(3)||night||raining||Math.random()>.19)return false
+ const t=a.last+950,i=a.id%4
+ const x=374+i*29+Math.sin(t*.0009+i)*16,y=352+Math.cos(t*.0014+i*31)*11
+ let found=stops.roam.filter(j=>Math.hypot(X(j)-x,Y(j)+elevation(Y(j))-y)<17)
+ if(!found.length||Math.hypot(a.x-x,a.y-y)>125)return false
+ a.target=pick(found);a.goal='butterfly';a.p=tripPath(a.i,a.target,false);return true
+}
+let beachBits=[],spraySites=[],leafSites=[]
+function foliageAt(x,y){
+ let j=(Math.round(y)*800+Math.round(x))*4
+ return surface[j+1]>surface[j]+4&&surface[j+1]>surface[j+2]+9
+}
+function locateDetails(){
+ beachBits=[];spraySites=[]
+ leafSites=objects.filter(o=>o.kind==='Busch'||o.kind==='Palme')
+ for(let x=95;x<695;x+=7)for(let y=192;y<512;y+=5){
+  const v=Math.round(y+elevation(y)),d=dist(x,y)
+  if(d>5&&d<14&&y>430&&Math.abs(x-416)>19&&!wet(x,y)&&!road.has(I(x,y))&&(x+y)%11===0){
+   const j=(v*800+x)*4
+   if(surface[j]>190&&surface[j+1]>142)beachBits.push([x,v])
+  }
+  if(Math.abs(d)<8&&y<400&&waterPixel(x,v)&&!waterPixel(x,v-5)&&(x+y)%3===0)spraySites.push([x,v])
+ }
+}
+function bridgeShift(x,t){return Math.round(Math.sin(t/880)*Math.max(0,1-((x-284)/32)**2))}
+function livingGround(t){
+ if(enabled.has(data[15]))for(let x=253;x<316;x+=3){
+  let shift=bridgeShift(x,t)
+  if(shift)g.drawImage(painted,x,418,3,33,x,418+shift,3,33)
+ }
+ for(let [x,y] of beachBits)littleShell(g,x,y,x%2)
+ for(let [x,y] of spraySites){
+  let f=(t/2800+x*.13)%1
+  if(f<.25)for(let i=-1;i<=1;i++)ripple(x+i*f*23,y+1-3*Math.sin(f*12.56),2,2,'#dafbffd0')
+ }
+ for(let [i,o] of leafSites.entries()){
+  let x=o.x,y=o.y+elevation(o.y)
+  if(o.kind==='Busch'&&i%2===0&&foliageAt(x,y-5)){
+   for(let j=0;j<3;j++)box(x+j*3-4+Math.sin(t/640+x+j*.5)*1.6,y-5-j%2,3,2,j===1?'#83bc41':'#469447')
+  }
+  if(i%4===0)eveningShadow(g,x,y,16)
+ }
+ for(let j=0;j<stops.roam.length;j+=143){
+  const i=stops.roam[j],x=X(i),y=Y(i)
+  if(dist(x,y)>28&&Math.hypot(x-420,y-328)>74&&wall(x,y)<0)rainPool(g,x,y+elevation(y),t)
+ }
+ for(let [k,x,y] of enabled)if([0,11,13,15,16,17].includes(k)){
+  y+=elevation(y);y-=k===17?0:5+k%5
+  eveningShadow(g,x,y,29)
+  if(k!==11||places[10][1]!=='grotto')littleHouse(g,t,x,y,night||time11>18.6)
+ }
+ for(let a of agents)showSteps(g,a,t)
+}
+function liveLights(t,dark){
+ littleSmoke(g,t,420,358,.8,0)
+ if(dark>.2){
+  if(L>=3)for(let i=0;i<17;i++){
+   let x=249+Math.floor(i*.6)+Math.round(Math.sin(i*.65)*2)
+   box(x,59+i,1,1,Math.sin(t/520+i*.27)>.1?'#ffab3c':'#d95429')
+  }
+  for(let a of agents)if(a.mode!=='water'&&a.box){
+   const r=Math.hypot(a.x-420,a.y-374)
+   if(r>69)continue
+   const [u,v,w,h]=a.box
+   g.save();g.globalAlpha=(1-r/80)*(.5+.06*Math.sin(t/145))
+   glow(a.x+Math.sign(420-a.x)*5,a.y-h*.42,Math.min(16,w*.45),'#ffb74cbd')
+   g.restore()
+  }
+ }
+ for(let a of agents)if(t<a.hello&&!night){
+  let y=a.y-(a.box?.[3]||16)-6
+  box(a.x-2,y,2,2,'#ffd583');box(a.x+1,y,2,2,'#ffd583');box(a.x-1,y+2,3,1,'#ff9944')
+ }
+}
 function frame(t){
-g.drawImage(painted,0,0);flow(t);
+g.drawImage(painted,0,0);flow(t);livingGround(t);nearbyFriends(t)
 if(debug)for(let i=0;i<N;i++)if(!walk[i])box(X(i)-2,Y(i)+elevation(Y(i))-2,4,5,'#b31a4455')
-for(let [x,y] of breeze){let dx=Math.round(1.7*Math.sin(t/500+x+y));box(x,y-1,2,2,'#35713d');box(x+dx,y-3,2,2,'#9bca4d')}
+for(let [x,y] of grassSites){if(!foliageAt(x,y))continue;let dx=Math.round(1.7*Math.sin(t/500+x+y));box(x,y-1,2,2,'#35713d');box(x+dx,y-3,2,2,'#9bca4d')}
 const visibleAgents=[]
 for(let a of agents){
  let member=team[a.id],id=member?.id
@@ -942,13 +1072,13 @@ for(let a of agents){
  let elapsed=frozen?0:Math.min(180,Math.max(0,t-(a.last??t)))
  a.clock=(a.clock||0)+elapsed
  a.last=t
- const bedtime=bedtime11(a.id),ocean=deepSpecies.has(id)
- if(!bedtime&&a.bedtime){
+ const bedtime=bedtime11(a.id),gather=bedtime||time11>=20.5,ocean=deepSpecies.has(id)
+ if(!gather&&a.bedtime){
   a.wait=0;a.bed=null;a.goal=null;a.target=null;a.nextSwim=t+2500+a.id*900
  }
- a.bedtime=bedtime
- if(bedtime&&a.trip!=null&&a.clock-a.trip<5900)a.trip=a.clock-(11800-(a.clock-a.trip))
- let outing=!frozen&&waterPets.has(id)&&!ocean&&(!bedtime||a.trip!=null)?excursion(a,t):null
+ a.bedtime=gather
+ if(gather&&a.trip!=null&&a.clock-a.trip<5900)a.trip=a.clock-(11800-(a.clock-a.trip))
+ let outing=!frozen&&waterPets.has(id)&&!ocean&&(!gather||a.trip!=null)?excursion(a,t):null
  if(outing){[x,y]=outing}
  else if(frozen&&a.x!=null){x=a.x;y=a.y;alt=a.alt}
  else if(bedtime&&ocean&&a.asleep&&a.x!=null){x=a.x;y=a.y;a.mode='water'}
@@ -962,10 +1092,13 @@ for(let a of agents){
  x=394+106*Math.sin(phase);y=580+9*Math.cos(phase)+a.id*2
  a.mode='water'
  }else{
- if(bedtime&&a.bed==null)findBed(a)
- if(!bedtime&&!a.p.length&&t>(a.wait||0))plan(a)
+ if(gather&&a.bed==null){a.startWalk=0;a.hello=0;findBed(a)}
+ if(!gather&&!a.p.length&&t>(a.wait||0)&&!butterflies(a))plan(a)
  a.pace??=21+Math.random()*10
- let budget=(a.step||0)+elapsed*.001*a.pace
+ const rate=gather?1:paceFactor(a,t)
+ const speed=(a.goal==='together'?26:a.pace*tempo11(id))*rate
+ a.velocity=rate?(a.velocity??speed)+(speed-(a.velocity??speed))*Math.min(1,elapsed/135):0
+ let budget=(a.step||0)+elapsed*.001*a.velocity
  const segment=()=>Math.hypot(X(a.i)-X(a.p.at(-1)),Y(a.i)-Y(a.p.at(-1)))
  while(a.p.length&&budget>=segment()){
  budget-=segment();a.i=a.p.pop()
@@ -975,24 +1108,30 @@ for(let a of agents){
  let f=a.p.length?a.step/segment():0
  let j=a.p.at(-1)??a.i
  x=X(a.i)*(1-f)+X(j)*f;y=Y(a.i)*(1-f)+Y(j)*f
- if(enabled.has(data[15])&&Math.abs(y-392)<=5&&Math.abs(x-284)<35)y-=Math.round(6*((x-284)/35)**2)
+ if(enabled.has(data[15])&&Math.abs(y-392)<=5&&Math.abs(x-284)<35)y+=bridgeShift(x,t)-Math.round(6*((x-284)/35)**2)
  y+=elevation(y)
- if(fly&&bedtime)a.landing=Math.max(0,(a.landing??a.alt??0)-elapsed*.009)
- else a.landing=null
- alt=fly?(bedtime?a.landing:6+Math.sin(t/315+a.id)*1.5):a.p.length?Math.sin(f*3)*2:0
- a.mode=fly&&alt>0?'air':a.p.length?'walk':'rest'
+ const land=gather||(!a.p.length&&a.goal==='hill')
+ if(!land)a.landing=null
+ else if(fly)a.landing=Math.max(0,(a.landing??a.alt??0)-elapsed*.009)
+ a.wobble=(a.wobble||0)+elapsed*a.velocity*.00042
+ alt=fly?(land?a.landing:6+Math.sin(t/315+a.id)*1.5):a.p.length&&rate?Math.abs(Math.sin(a.wobble))*1.6:0
+ a.mode=fly&&alt>0?'air':a.p.length&&rate?'walk':'rest'
  }
  a.asleep=bedtime&&(ocean?a.mode==='water':a.mode==='rest'&&a.bed!=null&&a.i===a.bed)
  const dx=x-a.x,dy=y-a.y
  a.dir??=2
  if(!frozen&&Math.hypot(dx,dy)>.015){
- a.dir=a.mode==='water'?(dx>=0?2:6):(Math.round(Math.atan2(dx,dy)/(Math.PI/4))+8)%8
+ const nextDir=a.mode==='water'?(dx>=0?2:6):(Math.round(Math.atan2(dx,dy)/(Math.PI/4))+8)%8
+ if(t>=(a.turnAfter||0)){a.dir=nextDir;a.turnAfter=t+95}
  }
+ if(a.mode==='rest'&&a.goal==='shore')a.dir=4
+ if(gather&&!bedtime&&a.mode==='rest')a.dir=faceTo(a,{x:420,y:374})
+ if(!ocean)movingFeet(g,a,t,x,y,y>479&&dist(x,y-56)<21,a.mode==='water',a.mode==='walk')
  Object.assign(a,{x,y,alt})
  visibleAgents.push(a)
 }
 for(let a of visibleAgents.sort((a,b)=>a.y-b.y))drawMember(a)
-if(enabled.has(data[15]))for(let u=-33;u<=33;u++){let y=439-6*(u/33)**2;box(284+u,y,1,2,'#543620');box(284+u,y,1,1,'#ffcc6c');if(u%8==0)box(284+u,y,2,11,'#664328')}
+if(enabled.has(data[15]))for(let u=-33;u<=33;u++){let y=439+bridgeShift(284+u,t)-6*(u/33)**2;box(284+u,y,1,2,'#543620');box(284+u,y,1,1,'#ffcc6c');if(u%8==0)box(284+u,y,2,11,'#664328')}
 ambient(t);coastLife(t)}
 
 // Map the original shop IDs to stable plot names, independently of sprite indices.
