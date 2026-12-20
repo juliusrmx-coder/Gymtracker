@@ -1181,6 +1181,9 @@ inspect,tap(x,y){
  if(!a)return
  let old=[p.x,p.y,p.alt]
  try{p.x=a.x;p.y=a.y;p.alt=a.alt;drawPetPopup(t)}finally{[p.x,p.y,p.alt]=old}
+ },rainWater(x,y){
+  if(x<1||y<1||x>=799||y>=679)return true
+  return waterPixel(x,y)&&waterPixel(x-4,y)&&waterPixel(x+4,y)
  },tint(){return skyTint},audit(){return {stage:L,beaches:beaches.length,swims,count:agents.length,plots:[...enabled].map(a=>plotIDs[data.indexOf(a)]),errors:check?.fail,blocked:agents.filter(a=>!walk[a.i]||a.p.some(v=>!walk[v])).length,overhang,groves,water,lake,bank}}}
 })()
 
@@ -1200,12 +1203,7 @@ function showNewIsland11(t){
  let {dark,gold}=morgen11.tint()
  for(let col of [`rgba(255,144,63,${gold*.23})`,`rgba(9,18,56,${dark})`]){g.fillStyle=col;g.fillRect(0,0,c.width,c.height)}
  g.drawImage(map,x,y,800*z,680*z)
- if(raining){
- g.fillStyle='rgba(189,238,255,.46)'
- for(let j=0;j<c.width*c.height/2400;j++){
- let v=(53*j+t*.32)%c.height,u=(139*j-v*.18+c.width)%c.width
- g.fillRect(Math.floor(u),Math.floor(v),1,6)
- }}
+ if(raining)shower11(g,t,c.width,c.height)
  morgen11.popup(t);if(!el11('gymHome').hidden&&!window.previewDone){window.previewDone=true;el11('preview').getContext('2d').drawImage(c,0,0,120,240);if(parent!==window)sendHome()}
  return true
 }

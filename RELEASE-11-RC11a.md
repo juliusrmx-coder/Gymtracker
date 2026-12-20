@@ -1,0 +1,1 @@
+Regenvorschau mit versetzten Tropfen, feinen Wellenringen und unregelmäßigen Pfützen. Im lokalen Test alle vier Inselstufen und Wetterwechsel geprüft. Nur Vorschau.
