@@ -34,7 +34,7 @@ function cells(x,y,w,h){
 }
 function plant(kind,x,y,w,h){
  let v=ground(y),ids=cells(x,v,w,h)
- if((kind!=='Busch'&&objects.some(o=>o.kind!=='Busch'&&Math.abs(o.x-x)<w+o.w&&Math.abs(o.y-v)<h+o.h))||ids.some(i=>reserved.has(i))||wet(x,v)||Math.hypot(x-420,v-328)<38||
+ if((kind!=='Busch'&&objects.some(o=>o.kind!=='Busch'&&Math.abs(o.x-x)<w+o.w&&Math.abs(o.y-v)<h+o.h))||ids.some(i=>reserved.has(i))||wet(x,v)||Math.hypot(x-420,v-328)<46||
  [...enabled].some(([k,u,b])=>k!==12&&k!==19&&Math.abs(u-x)<29&&v>b-37&&v<b+5)){
  rejected++;return false
  }
@@ -84,9 +84,9 @@ function build(skip=false){
 seed=83;walk=new Uint8Array(N);road=new Set;trees=[];paths=[];let bridge=enabled.has(data[15])
 for(let i=0;i<N;i++){
 let x=X(i),y=Y(i),dx=Math.abs(x-420),dy=Math.abs(y-328);
-walk[i]=!(L==2&&y<=176&&x>=388&&x<=568)&&dist(x,y)>15&&(wall(x,y)<0||stair(wall(x,y),x))&&!(L>=3&&x<311&&y<160)&&!(L===4&&x>596&&y>126)&&!(water&&L>=3&&y>143&&Math.abs(y-168)>4&&Math.abs(x-river(y))<21&&!(bridge&&Math.abs(y-392)<=4))&&!(dx<=40&&dy<=30&&!(dx<=4&&dy>=20||dy<=4&&dx>=24))&&!spots.some(([k,a,b])=>k!=12&&!(L===2&&k===3)&&Math.abs(x-a)<=32&&y>=b-40&&y<=b+4)
+walk[i]=!(L==2&&y<=176&&x>=388&&x<=568)&&dist(x,y)>15&&(wall(x,y)<0||stair(wall(x,y),x))&&!(L>=3&&x<311&&y<160)&&!(L===4&&x>596&&y>126)&&!(water&&L>=3&&y>143&&Math.abs(y-168)>4&&Math.abs(x-river(y))<21&&!(bridge&&Math.abs(y-392)<=4))&&!((dx/49)**2+(dy/37)**2<=1&&!(dx<=4&&dy>=24||dy<=4&&dx>=32))&&!spots.some(([k,a,b])=>k!=12&&!(L===2&&k===3)&&Math.abs(x-a)<=32&&y>=b-40&&y<=b+4)
 }
-let root=I(420,364),dirs=[1,-1,200,-200,201,-201,199,-199];
+let root=I(420,368),dirs=[1,-1,200,-200,201,-201,199,-199];
 function flood(start){let prev=new Int32Array(N),q=[start];prev[start]=-1;for(let i of q)for(let d of dirs){let j=i+d;if(walk[j]&&!prev[j]&&(Math.abs(d)<199||Math.abs(d)==200||walk[i+d%2*(Math.abs(d)==199?-1:1)]&&walk[i+Math.sign(d)*200])){q.push(j);prev[j]=i}}return {prev,q}}
 let prev=routes(root,dirs),fail=[];depth=new Int32Array(N);
 for(let a of enabled){
@@ -115,7 +115,7 @@ for(let [n,row] of stairs.entries())for(let x of row){
  break
  }}
  for(let n=0;n<4800;n++){let i=Math.floor(R()*N),x=X(i),y=Y(i)
-if(L==3&&Math.hypot(x-508,y-178)<38||L==4&&x>598&&y<273||dist(x,y)<18||[0,1,2].some(n=>Math.abs(y-lip(n,x)-7)<15&&levels[L][n].some(([a,b])=>x>a-10&&x<b+10))||L>2&&Math.abs(x-river(y))<30||[0,1,2].some(n=>stairs[n].some(u=>Math.abs(x-u)<26)&&Math.abs(y-lip(n,x)-12)<44)||wall(x,y)>=0||y<52||x>650&&y>150||!walk[i]||safe.has(i)||Math.hypot(x-420,y-328)<55||spots.some(a=>Math.abs(a[1]-x)<34&&y>a[2]-41&&y<a[2]+26)||trees.some(t=>Math.hypot(t[0]-x,t[1]-y)<16))continue
+if(L==3&&Math.hypot(x-508,y-178)<38||L==4&&x>598&&y<273||dist(x,y)<18||[0,1,2].some(n=>Math.abs(y-lip(n,x)-7)<15&&levels[L][n].some(([a,b])=>x>a-10&&x<b+10))||L>2&&Math.abs(x-river(y))<30||[0,1,2].some(n=>stairs[n].some(u=>Math.abs(x-u)<26)&&Math.abs(y-lip(n,x)-12)<44)||wall(x,y)>=0||y<52||x>650&&y>150||!walk[i]||safe.has(i)||Math.hypot(x-420,y-328)<66||spots.some(a=>Math.abs(a[1]-x)<34&&y>a[2]-41&&y<a[2]+26)||trees.some(t=>Math.hypot(t[0]-x,t[1]-y)<16))continue
 trees.push([x,y,R()]);for(let u=-2;u<=2;u++)for(let v=-4;v<=2;v++)walk[i+u+200*v]=0}
 
  for(let i of road)for(let d of [0,1,-1,200,-200,199,-199,201,-201])reserved.add(i+d)
@@ -635,7 +635,7 @@ let src=g.getImageData(0,0,800,608),out=g.createImageData(800,680),j=0;for(let y
 biome();if(L==3)overlook();thickets();stairs.forEach((xs,n)=>xs.forEach(x=>{let h=lip(n,x),a=h-6+elevation(h-6);let b=h+22+elevation(h+22);if(L==3&&x==508&&n==0)a+=11;steps(x,a,b-a,8);stairEnds(x,a,b)}));for(let a of trees.sort((a,b)=>a[1]-b[1]))tree(a[0],a[1]+elevation(a[1]),a[2])
 g.imageSmoothingEnabled=false;rewild()
 for(let [k,x,y] of [...enabled].sort((a,b)=>a[2]-b[2]))if(k!=12){y+=elevation(y);if(k==19){for(let j=470;j<538;j+=4){box(x-10,j,20,4,'#653827');box(x-9,j,18,3,'#d09550');box(x-8,j,16,1,'#ffcb73');if(j%20==14)for(let u of [-11,9])box(x+u,j-4,4,8,'#643c24')}continue}y-=mound(k,x,y);oval(x+7,y-3,30,8,'#14342f77');oval(x,y-3,27,6,'#22433299');layer(x,y,()=>g.drawImage(art[k],x-59,y-76,118,105))}
-g.save();g.translate(0,46);g.beginPath();g.ellipse(420,329,L==2?38:49,L==2?23:32,0,0,7);g.clip();g.drawImage(art[19+L],365,284,110,88);g.restore()
+g.save();g.translate(420,375);g.scale(1.2,1.2);g.translate(-420,-329);g.beginPath();g.ellipse(420,329,L==2?38:49,L==2?23:32,0,0,7);g.clip();g.drawImage(art[19+L],365,284,110,88);g.restore()
 depthPass()
  if(L===4&&lake){let keep=seed;seed=341;foreground();seed=keep}
  surface=g.getImageData(0,0,800,680).data
@@ -664,9 +664,9 @@ if(dark){let q=g.createRadialGradient(420,373,11,420,373,93);q.addColorStop(0,'#
 if(dark>.2){glow(420,373,76+Math.sin(t/173)*3,'#ff9a364c');if(L>2)glow(244,53,28,'#ff603982')
 for(let [k,x,y] of enabled)if([0,2,11,13,15,16,17].includes(k)){let v=y+elevation(y)-(k==2?54:15);glow(x,v,18,'#ffab3d77');box(x-1,v-1,3,3,'#ffdf84')}
 if(enabled12(13))for(let j=0;j<22;j++){let a=trees[(j*3)%trees.length];if(a&&Math.sin(t/720+j*4)>.4)box(a[0]+Math.sin(t/800+j)*10,a[1]+elevation(a[1])-9+Math.cos(j+t/1300)*7,2,2,'#e1ed83')}}
-let x=420,y=374
+g.save();g.translate(420,374);g.scale(1.2,1.2);let x=0,y=0
 for(let j=0;j<9;j++){let w=Math.floor((10-j)*.49);box(x-w+Math.sin(t/104+j*.6)*j*.17,y-j,w*2+1,2,j<3?'#fff092':j<6?'#ff9c34':'#ff611e')}
-if(L>2){for(let j=0;j<12;j++)box(235+j*.52+Math.sin(j*.7)*1.6,58+j,1,2,'#e96a36');box(238,53,12,1,'#ffbd50')}
+g.restore();if(L>2){for(let j=0;j<12;j++)box(235+j*.52+Math.sin(j*.7)*1.6,58+j,1,2,'#e96a36');box(238,53,12,1,'#ffbd50')}
 for(let j=0;j<56;j++){let x=337+Math.sin(j*517)*(.25+j*.2),y=552+j*2+Math.sin(t/540+j)*2;box(x,y,2+j%7,1,dark>.3?'#b9dfff96':'#ffefbdb0')}
 }
 let beaches=[],painted=document.createElement('canvas'),swims=0

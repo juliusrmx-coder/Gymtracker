@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '11.0.0-rc5';
+const APP_VERSION = '11.0.0-rc6';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -35,10 +35,53 @@ function sessionChange(s,history=sortedSessions()){let vals=sessionComparisons(s
 function changeText(n){return n===null?'–':(n>0?'+':'')+fmt(n)+' %'}
 function comparisonHTML(s){let rows=sessionComparisons(s),count=rows.filter(e=>e.change!==null).length;return `<section class="panel"><h2>Kraftentwicklung: ${changeText(sessionChange(s))}</h2><p class="subhead">Mittelwert aus ${count} vergleichbaren Übungen. Verglichen wird jeweils die letzte dokumentierte Einheit derselben Übung.</p>${rows.map(e=>`<div class="list-row"><div class="list-main"><strong>${esc(e.name)}</strong><div class="sub">${e.change===null?'Nicht vergleichbar (neu, assistiert oder kein gültiger Satz)':`${fmt(e.prev.weight)} kg × ${Math.max(...e.prev.reps.map(Number))} → ${fmt(e.current.weight)} kg × ${Math.max(...e.current.reps.map(Number))} Wdh. · ${dateFmt(e.prev.date)}<br>Geschätztes Maximum: ${fmt(e.old)} → ${fmt(e.now)} kg`}</div></div><strong class="nowrap" style="color:${e.change>0?'#6ae2ab':e.change<0?'#ff9290':'inherit'}">${changeText(e.change)}</strong></div>`).join('')}<details><summary class="subhead">Wie wird gerechnet?</summary><p class="subhead">Epley-Schätzung: Gewicht × (1 + beste Wiederholungszahl / 30), bei 1–15 Wiederholungen und positivem Gewicht. Relative Änderung pro Übung, danach gleichgewichteter Mittelwert. Keine direkte Messung der Maximalkraft. Assistierte Übungen sind ausgeschlossen.</p></details></section>`}
 function rewardText(c,x){return `<span class="reward-coins">${c} 🪙</span> <span class="reward-xp">${x} XP</span>`}
-function rewardSummary(s){const r=s.reward;if(!r)return '';const row=(label,c,x)=>`<div class="row between reward-row"><span>${label}</span><strong>${rewardText(c,x)}</strong></div>`;return `<section class="panel"><h2>Belohnung</h2>${row('Training',200,150)}${row('Kraftsteigerung × '+r.ups,r.ups*10,r.ups*5)}${row('Dropsatz',r.drop*20,r.drop*10)}${row('Streak × '+fmt(r.mult),r.bonusCoins,r.bonusXP)}${row('Gewicht (bereits gutgeschrieben)',r.weightCoins||0,r.weightXP||0)}<div class="line"></div>${row('Gesamt',r.coins+(r.weightCoins||0),r.xp+(r.weightXP||0))}<small class="muted">Zielbelohnungen separat. Levelaufstiege schalten Marktangebote frei.</small></section>`}
+function rewardSummary(s){const r=s.reward;if(!r)return '';const row=(label,c,x)=>`<div class="row between reward-row"><span>${label}</span><strong>${rewardText(c,x)}</strong></div>`;return `<section class="panel"><h2>Belohnung</h2>${row('Training',200,150)}${row('Kraftsteigerung × '+r.ups,r.ups*10,r.ups*5)}${row('Dropsatz',r.drop*20,r.drop*10)}${row('Streak × '+fmt(r.mult),r.bonusCoins,r.bonusXP)}${r.weightXP||r.weightCoins?row('Gewichtsmeilenstein',r.weightCoins||0,r.weightXP||0):''}<div class="line"></div>${row('Gesamt',r.coins+(r.weightCoins||0),r.xp+(r.weightXP||0))}<small class="muted">Zielbelohnungen separat. Levelaufstiege schalten Marktangebote frei.</small></section>`}
 function ensureWeightBaseline(){if(!Number.isFinite(data.weightHigh)){const values=data.bodyEntries.map(e=>Number(e.weight)).filter(Number.isFinite);data.weightHigh=values.length?Math.floor(Math.max(...values)):null}}
-function recordWeightReward(weight,date){if(date!==today())return;ensureWeightBaseline();const kg=Math.floor(weight);if(data.weightHigh===null){data.weightHigh=kg;return}const old=data.weightHigh;if(kg<=old)return;data.weightHigh=kg;for(let k=old+1;k<=kg;k++){const id='weight-'+k;queueIslandReward(id,{type:'weight',coins:0,xp:40,day:date});if(data.activeSession){data.activeSession.weightXP=(data.activeSession.weightXP||0)+40}}toast('Gewichtsmeilenstein: +'+(kg-old)*40+' XP')}
-function weightGoalHTML(){ensureWeightBaseline();const cur=latestBody()?.weight;if(cur==null||data.weightHigh===null)return '';let next=data.weightHigh+1;return `<div class="panel"><div class="row between"><strong>Nächster Meilenstein: ${next} kg</strong><strong>${rewardText(50,40)}</strong></div><div class="subhead">Noch ${fmt(Math.max(0,Math.round((next-cur)*1000)),0)} g</div></div>`}
+function weightLog(){
+ try{return JSON.parse(localStorage.getItem('gymV06Ueconomy')||'null')?.events||[]}catch{return []}
+}
+function weightPaid(e){return e?.type==='weight'&&e.coins>=50&&e.xp>=40}
+function weightReceipt(){
+ const e=weightLog().filter(e=>e.type==='weight'&&/^weight-[0-9]+$/.test(e.sessionId)&&weightPaid(e)).at(-1)
+ if(!e)return ''
+ return '<div class="subhead" data-weight-receipt>'+Number(e.sessionId.slice(7))+' kg · gutgeschrieben '+rewardText(50,40)+'</div>'
+}
+function stageWeight(pending,events,kg,day){
+ const id='weight-'+kg
+ if(weightPaid(events.find(e=>e.sessionId===id))||pending.some(x=>(typeof x==='string'?x:x.id)===id))return false
+ pending.push({id,type:'weight',coins:50,xp:40,day})
+ return true
+}
+function reconcileWeight(pending,events){
+ // Repair the first documented crossing of 72 kg in a pre-fix profile.
+ const last=latestBody(),prior=last&&data.bodyEntries.filter(e=>e.date<last.date)
+ if(last&&last.date<=today()&&Math.floor(last.weight)===72&&((prior.length&&prior.every(e=>Number(e.weight)<72))||events.some(e=>e.type==='weight'&&e.sessionId==='weight-72'))){
+  stageWeight(pending,events,72,last.date)
+ }
+ for(const [kg,day] of Object.entries(data.weightClaims11||{})){
+  if(/^[1-9][0-9]{0,2}$/.test(kg)&&+kg<=500&&isoDate(day)&&day<=today())stageWeight(pending,events,+kg,day)
+ }
+}
+function recordWeightReward(weight,date){
+ if(date!==today())return
+ const kg=Math.floor(weight),events=weightLog()
+ const history=data.bodyEntries.filter(e=>e.date<date).map(e=>Math.floor(e.weight))
+ const paid=events.filter(e=>e.type==='weight'&&/^weight-[0-9]+$/.test(e.sessionId)).map(e=>Number(e.sessionId.slice(7)))
+ const previous=Math.max(0,...history,...paid,...Object.keys(data.weightClaims11||{}).map(Number))
+ const old=previous?Math.max(previous,data.weightHigh||0):data.weightHigh
+ data.weightHigh=Math.max(kg,old||0)
+ if(old==null||kg<=old)return
+ data.weightClaims11??={}
+ for(let k=old+1;k<=kg;k++){
+  data.weightClaims11[k]=date
+  if(data.activeSession){
+   data.activeSession.weightXP=(data.activeSession.weightXP||0)+40
+   data.activeSession.weightCoins=(data.activeSession.weightCoins||0)+50
+  }
+ }
+ flushIslandRewards()
+}
+function weightGoalHTML(){ensureWeightBaseline();const cur=latestBody()?.weight;if(cur==null||data.weightHigh===null)return '';let next=data.weightHigh+1;return `<div class="panel"><div data-weight-slot>${weightReceipt()}</div><div class="row between"><strong>Nächster Meilenstein: ${next} kg</strong><strong>${rewardText(50,40)}</strong></div><div class="subhead">Noch ${fmt(Math.max(0,Math.round((next-cur)*1000)),0)} g</div></div>`}
 
 function createInitial(){
   const labels=[
@@ -333,7 +376,7 @@ async function importBackup(file){if(!file)return;
    if(!confirm(`Backup vom ${dateTime(new Date(parsed.exportedAt).getTime()||Date.now())} importieren?\n\nAlle bisherigen Daten auf diesem Gerät werden ersetzt. Erstelle bei Bedarf vorher ein Backup.`))return;
    clearTimeout(saveTimer);const before=data;data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;islandFrame.src='./island.html?v=11.0.0-rc5';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;islandFrame.src='./island.html?v=11.0.0-rc6';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('home');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}
 }
@@ -469,8 +512,14 @@ function showIsland(){if(history.state?.gymPage!=='island')history.pushState({gy
 function islandQuick(type){if(!islandReady){toast('Insel lädt noch.');return}islandSend({kind:'island-quick',type})}
 function queueIslandReward(id,payload){try{let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');if(!q.some(x=>(typeof x==='string'?x:x.id)===id))q.push(payload?{id,...payload}:id);localStorage.setItem('gym-island-pending',JSON.stringify(q));flushIslandRewards()}catch(e){toast('Inselbelohnung konnte nicht vorgemerkt werden.')}}
 function sendTrainingFacts(){if(!data?.sessions)return;let best={},facts=[];for(let s of [...data.sessions].sort((a,b)=>a.startTime-b.startTime)){if(s.status!=='completed')continue;let d=new Date(s.endTime||s.startTime),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),f={day,plan:s.planId==='lower'||/unter|lower/i.test(s.planName)?'lower':s.planId==='upper'||/ober|upper/i.test(s.planName)?'upper':'other',pr:[],weight:[],progress:[]};for(let e of s.entries||[]){if(!e.completed||e.weight==null)continue;let id=e.exerciseId,w=Number(e.weight),r=Math.max(0,...e.reps.map(Number)),score=w*(1+r/30),b=best[id];if(b){if(score>b.score)f.pr.push(id);if(w>b.w)f.weight.push(id);if(w>b.w||w===b.w&&r>b.r)f.progress.push(id);}best[id]={w:Math.max(w,b?.w||0),r:w>=(b?.w||0)?Math.max(r,w===b?.w?b.r:0):b.r,score:Math.max(score,b?.score||0)};}facts.push(f);}islandSend({kind:'island-facts',facts});}
-function flushIslandRewards(){try{if(!islandReady||!data)return;sendTrainingFacts();const pending=JSON.parse(localStorage.getItem('gym-island-pending')||'[]'),economy=JSON.parse(localStorage.getItem('gymV06Ueconomy')||'null'),ids=new Set((economy?.events||[]).map(e=>e.sessionId));for(const s of sortedSessions()){if(s.reward&&!ids.has(s.id)&&!pending.some(x=>(typeof x==='string'?x:x.id)===s.id))pending.push({id:s.id,type:'gym',coins:s.reward.coins,xp:s.reward.xp,day:dateKey(s.endTime||s.startTime)})}localStorage.setItem('gym-island-pending',JSON.stringify(pending));for(const x of pending)islandSend(typeof x==='string'?{kind:'island-gym',id:x}:{kind:'island-credit',...x})}catch(e){}}
-window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='island-state'){islandState=m;paintIslandMini()}if(m.kind==='island-close'){islandFrame.style.display='none';if(history.state?.gymPage==='island')history.back();}if(m.kind==='island-ack'&&m.accepted){let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');localStorage.setItem('gym-island-pending',JSON.stringify(q.filter(x=>(typeof x==='string'?x:x.id)!==m.id)))}});
+function flushIslandRewards(){try{if(!islandReady||!data)return;sendTrainingFacts();const pending=JSON.parse(localStorage.getItem('gym-island-pending')||'[]'),economy=JSON.parse(localStorage.getItem('gymV06Ueconomy')||'null'),ids=new Set((economy?.events||[]).map(e=>e.sessionId));if(economy&&Array.isArray(economy.events))reconcileWeight(pending,economy.events);for(const s of sortedSessions()){if(s.reward&&!ids.has(s.id)&&!pending.some(x=>(typeof x==='string'?x:x.id)===s.id))pending.push({id:s.id,type:'gym',coins:s.reward.coins,xp:s.reward.xp,day:dateKey(s.endTime||s.startTime)})}localStorage.setItem('gym-island-pending',JSON.stringify(pending));for(const x of pending)islandSend(typeof x==='string'?{kind:'island-gym',id:x}:{kind:'island-credit',...x})}catch(e){}}
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='island-state'){islandState=m;paintIslandMini()}if(m.kind==='island-close'){islandFrame.style.display='none';if(history.state?.gymPage==='island')history.back();}if(m.kind==='island-ack'&&m.accepted){
+ if(/^weight-[0-9]+$/.test(m.id)&&weightPaid(weightLog().find(e=>e.sessionId===m.id))){
+  toast(m.id.slice(7)+' kg · 50 Münzen und 40 XP gutgeschrieben')
+  const node=document.querySelector('[data-weight-slot]')
+  if(node)node.innerHTML=weightReceipt()
+ }
+ let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');localStorage.setItem('gym-island-pending',JSON.stringify(q.filter(x=>(typeof x==='string'?x:x.id)!==m.id)))}});
 islandFrame.addEventListener('load',()=>{islandReady=true;islandSend({kind:'island-state-request'});flushIslandRewards()});
 
 history.replaceState({gymPage:'home'},'');
