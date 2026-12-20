@@ -125,7 +125,7 @@ function sheet(id,mode,dir){
 }
 function drawMember(a){
  const id=team[a.id].id,sea=a.mode==='water',deep=deepSpecies.has(id)
- const resting=a.mode==='rest',sleep=(night||a.goal==='shade'&&a.wait-a.last>1600)&&resting&&!sea
+ const resting=a.mode==='rest'||a.asleep,sleep=a.asleep
  const requested=sleep?'Sleep':resting?'Idle':'Walk'
  const set=sheet(id,requested,a.dir)||sheet(id,'Walk',a.dir)||sheet(id,'Idle',a.dir)
  if(!set)return
@@ -136,7 +136,7 @@ function drawMember(a){
  const scale=Math.min(.88,(deep?68:46)/Math.max(w,h*.78))
  const width=Math.round(w*scale),height=Math.max(1,Math.round(body*scale))
  const depth=sea?Math.min(1,a.depth??1):0
- const rise=deep&&id===129?Math.max(0,Math.sin(Math.PI*Math.min(1,tick%19000/1100))):0
+ const rise=!sleep&&deep&&id===129?Math.max(0,Math.sin(Math.PI*Math.min(1,tick%19000/1100))):0
  const shown=Math.max(1,Math.round(height*(1-depth*(deep ? .47:.39)*(1-rise))))
  const x=Math.round(a.x),y=Math.round(a.y),top=y-shown-Math.round(a.alt+height*rise*.3)
  const half=Math.ceil(width/2)
@@ -168,7 +168,7 @@ const reach=new Set(check.reach)
  }
  for(let a of enabled)for(let b of enabled)if(a!==b&&Math.abs(a[1]-b[1])<60&&Math.abs(a[2]-b[2])<46)issues.push([a[4],b[4]])
  for(let p of paths)for(let i of p)if(!check.reach.includes(i))issues.push(['unreachable',i])
- return {sea:seaRoute.path,meters:seaRoute.length,targets:Object.fromEntries(Object.entries(stops).map(([k,v])=>[k,v.length])),goals:agents.map(a=>a.goal),rendered:agents.map(a=>a.rendered),objects,issues,rejected,layers:layers.map(l=>l.y),positions:agents.map(a=>[a.uid,a.x,a.y,a.mode]),steps:stairs,paths:paths.length}
+ return {sleeping:agents.map(a=>!!a.asleep),sea:seaRoute.path,meters:seaRoute.length,targets:Object.fromEntries(Object.entries(stops).map(([k,v])=>[k,v.length])),goals:agents.map(a=>a.goal),rendered:agents.map(a=>a.rendered),objects,issues,rejected,layers:layers.map(l=>l.y),positions:agents.map(a=>[a.uid,a.x,a.y,a.mode]),steps:stairs,paths:paths.length}
 }
 
 let seaRoute,stops
@@ -207,6 +207,22 @@ function prepareTrips(reach){
  stops={shore:reach.filter(i=>Y(i)>426&&dist(X(i),Y(i))<22&&wall(X(i),Y(i))<0),
   shade:[...palms],hill:[...peaks,...rest],visit:paths.map(p=>p[0]).filter(i=>ok.has(i)),
   roam:reach.filter(i=>!road.has(i)&&wall(X(i),Y(i))<0)}
+}
+function findBed(a){
+ // Plan from the next tile so switching to bedtime never cuts through a corner.
+ const next=a.p.at(-1),start=next??a.i
+ let best=start,cost=Infinity
+ for(let sites of [stops.shade,stops.roam])for(let i of sites){
+  const x=X(i),y=Y(i)
+  if(wet(x,y)||dist(x,y)<16||wall(x,y)>=0||Math.abs(x-284)<43&&Math.abs(y-392)<11)continue
+  let d=Math.hypot(x-X(start),y-Y(start))+(sites===stops.shade?0:38)
+  if(d>=cost)continue
+  if(agents.some(b=>b!==a&&b.bed!=null&&Math.hypot(x-X(b.bed),y-Y(b.bed))<24))d+=120
+  if(d<cost){best=i;cost=d}
+ }
+ a.p=tripPath(start,best,false)
+ if(next!=null)a.p.push(next)
+ a.target=a.bed=best;a.goal='bed';a.wait=0
 }
 function chooseTrip(a){
  const categories=['shore','shore','shade','shade','hill','hill','visit','visit','roam','roam']
@@ -640,7 +656,7 @@ for(let m=0;m<7;m++)box(a-6+R()*9,b-6+R()*4,2,1,P[4])
 if(j<7&&R()<.52){let len=6+R()*10;box(a,b+2,1,Math.floor(len),P[0]);for(let k=0;k<len;k+=3)box(a-1+R()*2,b+2+k,2,2,P[2])}}
 }
 if(r>.31){box(x-3,y-13,4,2,'#d668a2');box(x-2,y-14,2,2,'#ffe9ae')}
-shrub(x+6,y+1,6)}
+}
 function biome(){
 let keep=seed;seed=7123;surf=[];breeze=[]
 for(let y=60;y<560;y+=3)for(let x=45;x<760;x+=3){
@@ -667,11 +683,12 @@ let surf=[],breeze=[]
 function tree(x,y,r){
  if(stairs.some((row,n)=>row.some(u=>Math.abs(u-x)<20&&ground(y)>lip(n,u)-7&&ground(y)<lip(n,u)+49)))return
  if(!plant(r<.52?'Baum':'Palme',x,y,8,7))return
- layer(x,y,()=>drawTree(x,y,r))
+ drawTree(x,y,r)
  }
  function drawTree(x,y,r){
 let keep=seed;seed=1+Math.round(x*1987+y*479)
-if(r<.52)hardwood(x,y,r);else{palm(x,y,.8);shrub(x-4,y+2,6)}
+layer(x,y,()=>{if(r<.52)hardwood(x,y,r);else palm(x,y,.8)})
+ if(r<.52)shrub(x+6,y+1,6);else shrub(x-4,y+2,6)
 seed=keep}
 function thickets(){
 let keep=seed;seed=375
@@ -816,7 +833,7 @@ let hour=previewHour??((Date.now()/3600000-new Date().getTimezoneOffset()/60)%24
 let daylight=Math.max(0,Math.min(1,(Math.cos((hour-12.5)*Math.PI/12)+.19)*2.8)),gold=Math.max(0,1-Math.min(Math.abs(hour-6.5),Math.abs(hour-18.5))/1.85)
 let rain=previewRain??Math.max(0,Math.min(1,(Math.sin(Date.now()/176000)-.71)*4))
 for(let [x,y,d] of surf){let a=Math.sin(t/960+x*.04+y*.025+d*.53);if(a>.55)box(x,y,3,1,a>.92?'#e1fff6':'#cefff9aa')}
-for(let [x,y] of breeze){let dx=Math.round(1.7*Math.sin(t/500+x+y));box(x,y-1,2,2,'#35713d');box(x+dx,y-3,2,2,'#9bca4d')}
+
 for(let i=0;i<(wx==="Wolken"?9:3);i++){let x=(t*.009+i*237)%1180-200,y=107+104*i;g.save();g.translate(x,y);g.scale(1.8,.65);let q=g.createRadialGradient(0,0,10,0,0,90);q.addColorStop(0,'#1b354324');q.addColorStop(1,'#18314700');box(-90,-90,180,180,q);g.restore()}
 for(let [x,y,r] of trees)if(r>=.52&&objects.some(o=>o.kind==='Palme'&&o.x===x&&Math.abs(o.y-y)<=1)){let v=y+elevation(y)-38,dx=Math.round(1.8*Math.sin(t*breeze/850+x));for(let d of [-1,1])for(let i=0;i<9;i++){box(x+d*(10+i)+dx,v+i*.53,2,2,'#174735');box(x+d*(10+i)+dx,v+i*.53,2,1,'#74ae40')}}
 for(let i=0;i<7;i++){let a=trees[(i*7)%trees.length];if(!a)continue;let [x,y]=a,f=(t/7300+i*.173)%1;if(f<.51){box(x+Math.sin(f*13+i)*8,y+elevation(y)-26+f*49,3,2,'#bbce45')}}
@@ -899,7 +916,7 @@ function coastLife(t){
  box(x,y,1,4,'#4c3241')
  }
  }
- if(night&&enabled12(17))for(let a of agents)if(a.mode==='water'){
+ if(night&&enabled12(17))for(let a of agents)if(a.mode==='water'&&!a.asleep){
  for(let i=1;i<=5;i++)box(a.x+Math.sin(f*3+i)*i*1.6,a.y+i,2,1,'#73fff1')
  }
  if(night&&enabled12(21)&&!raining&&t%48000<1450){
@@ -913,6 +930,7 @@ function coastLife(t){
 function frame(t){
 g.drawImage(painted,0,0);flow(t);
 if(debug)for(let i=0;i<N;i++)if(!walk[i])box(X(i)-2,Y(i)+elevation(Y(i))-2,4,5,'#b31a4455')
+for(let [x,y] of breeze){let dx=Math.round(1.7*Math.sin(t/500+x+y));box(x,y-1,2,2,'#35713d');box(x+dx,y-3,2,2,'#9bca4d')}
 const visibleAgents=[]
 for(let a of agents){
  let member=team[a.id],id=member?.id
@@ -923,20 +941,28 @@ for(let a of agents){
  let elapsed=frozen?0:Math.min(180,Math.max(0,t-(a.last??t)))
  a.clock=(a.clock||0)+elapsed
  a.last=t
- let outing=!frozen&&waterPets.has(id)&&!deepSpecies.has(id)?excursion(a,t):null
+ const bedtime=bedtime11(a.id),ocean=deepSpecies.has(id)
+ if(!bedtime&&a.bedtime){
+  a.wait=0;a.bed=null;a.goal=null;a.target=null;a.nextSwim=t+2500+a.id*900
+ }
+ a.bedtime=bedtime
+ if(bedtime&&a.trip!=null&&a.clock-a.trip<5900)a.trip=a.clock-(11800-(a.clock-a.trip))
+ let outing=!frozen&&waterPets.has(id)&&!ocean&&(!bedtime||a.trip!=null)?excursion(a,t):null
  if(outing){[x,y]=outing}
  else if(frozen&&a.x!=null){x=a.x;y=a.y;alt=a.alt}
+ else if(bedtime&&ocean&&a.asleep&&a.x!=null){x=a.x;y=a.y;a.mode='water'}
  else if(id===130){
  a.depth=1;a.mode='water'
  a.distance=(a.distance??team.slice(0,a.id).filter(p=>p.id===130).length*120)+elapsed*.033
  ;[x,y]=seaRoute.at(a.distance)
- }else if(deepSpecies.has(id)||swim&&!beaches.length){
+ }else if(ocean){
  // Quiet water south of the pier, beyond the reefs and sandbanks.
  let phase=a.clock/6800+a.id*2.39;a.depth=1
  x=394+106*Math.sin(phase);y=580+9*Math.cos(phase)+a.id*2
  a.mode='water'
  }else{
- if(!a.p.length&&t>(a.wait||0))plan(a)
+ if(bedtime&&a.bed==null)findBed(a)
+ if(!bedtime&&!a.p.length&&t>(a.wait||0))plan(a)
  a.pace??=21+Math.random()*10
  let budget=(a.step||0)+elapsed*.001*a.pace
  const segment=()=>Math.hypot(X(a.i)-X(a.p.at(-1)),Y(a.i)-Y(a.p.at(-1)))
@@ -950,9 +976,12 @@ for(let a of agents){
  x=X(a.i)*(1-f)+X(j)*f;y=Y(a.i)*(1-f)+Y(j)*f
  if(enabled.has(data[15])&&Math.abs(y-392)<=5&&Math.abs(x-284)<35)y-=Math.round(6*((x-284)/35)**2)
  y+=elevation(y)
- alt=fly?6+Math.sin(t/315+a.id)*1.5:a.p.length?Math.sin(f*3)*2:0
- a.mode=fly?'air':a.p.length?'walk':'rest'
+ if(fly&&bedtime)a.landing=Math.max(0,(a.landing??a.alt??0)-elapsed*.009)
+ else a.landing=null
+ alt=fly?(bedtime?a.landing:6+Math.sin(t/315+a.id)*1.5):a.p.length?Math.sin(f*3)*2:0
+ a.mode=fly&&alt>0?'air':a.p.length?'walk':'rest'
  }
+ a.asleep=bedtime&&(ocean?a.mode==='water':a.mode==='rest'&&a.bed!=null&&a.i===a.bed)
  const dx=x-a.x,dy=y-a.y
  a.dir??=2
  if(!frozen&&Math.hypot(dx,dy)>.015){
