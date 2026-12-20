@@ -52,12 +52,63 @@ function depthPass(){
  layers.sort((a,b)=>a.y-b.y)
  for(let l of layers)g.drawImage(l.im,l.u,l.v)
 }
-function cover(x,y){
+function cover(x,y,w,h){
+ const u=x-w,v=y-h
  for(let l of layers){
- if(l.y<=y||x+7<l.u||x-7>l.u+128||y<l.v||y-20>l.v+134)continue
- let u=Math.floor(x)-7,v=Math.floor(y)-20
- g.drawImage(l.im,u-l.u,v-l.v,15,24,u,v,15,24)
+ if(l.y<=y||x+w<l.u||u>l.u+128||y<l.v||v>l.v+134)continue
+ g.drawImage(l.im,u-l.u,v-l.v,2*w,h+4,u,v,2*w,h+4)
  }
+}
+// Use the original team sheets and the same directional row convention as island I.
+const rowsByImage=new WeakMap()
+function sheet(id,mode,dir){
+ const spec=petData[id]?.[mode]
+ if(!spec)return null
+ const key=id+mode
+ let im=petImages[key]
+ if(!im){im=petImages[key]=new Image();im.src=spec[4]}
+ if(!im.naturalWidth)return null
+ let cache=rowsByImage.get(im)
+ if(!cache){
+  const [, , ,count]=spec
+  cache=Array.from({length:count},()=>[])
+  for(const frame of frameBounds(id,mode))cache[frame.row].push(frame)
+  rowsByImage.set(im,cache)
+ }
+ let index=Math.round(dir*cache.length/8)%cache.length
+ let frames=cache[index],mirror=false
+ if(!frames.length){frames=cache[(cache.length-index)%cache.length];mirror=!!frames.length}
+ if(!frames.length)frames=cache.find(row=>row.length)
+ return frames?.length?{im,frames,mirror,w:spec[0],h:spec[1],mode}:null
+}
+function drawMember(a){
+ const id=team[a.id].id,sea=a.mode==='water',deep=deepSpecies.has(id)
+ const resting=a.mode==='rest',sleep=night&&resting&&!sea
+ const requested=sleep?'Sleep':resting?'Idle':'Walk'
+ const set=sheet(id,requested,a.dir)||sheet(id,'Walk',a.dir)||sheet(id,'Idle',a.dir)
+ if(!set)return
+ const {im,frames,mirror,w,h,mode}=set
+ const tick=(a.clock||0)+a.id*223
+ const f=frames[resting&&mode==='Walk'?0:Math.floor(tick/(mode==='Sleep'?450:mode==='Idle'?195:135))%frames.length]
+ const body=f.hi-f.lo+1
+ const scale=Math.min(.88,(deep?68:46)/Math.max(w,h*.78))
+ const width=Math.round(w*scale),height=Math.max(1,Math.round(body*scale))
+ const depth=sea?Math.min(1,a.depth??1):0
+ const rise=deep&&id===129?Math.max(0,Math.sin(Math.PI*Math.min(1,tick%19000/1100))):0
+ const shown=Math.max(1,Math.round(height*(1-depth*(deep ? .47:.39)*(1-rise))))
+ const x=Math.round(a.x),y=Math.round(a.y),top=y-shown-Math.round(a.alt+height*rise*.3)
+ const half=Math.ceil(width/2)
+ a.rendered=id;a.box=[x-half,top,width,shown]
+ if(sea){
+  const r=Math.max(5,Math.round(width*.32))
+  oval(x,y,r,2,'#83ddd9');oval(x,y,r-2,2,'#13819c')
+ }else oval(x,y,Math.round(width*.22),2,'#152e2f66')
+ g.save();g.imageSmoothingEnabled=false;g.translate(x,top)
+ if(mirror)g.scale(-1,1)
+ g.drawImage(im,f.f*w,f.row*h+f.lo,w,Math.max(1,Math.round(body*shown/height)), -Math.floor(width/2),0,width,shown)
+ g.restore()
+ if(sea)box(x-Math.round(width*.23),y,Math.round(width*.46),1,'#c7ffff')
+ else cover(x,y,half+1,y-top+1)
 }
 function inspect(){
  const issues=[]
@@ -75,7 +126,7 @@ const reach=new Set(check.reach)
  }
  for(let a of enabled)for(let b of enabled)if(a!==b&&Math.abs(a[1]-b[1])<60&&Math.abs(a[2]-b[2])<46)issues.push([a[4],b[4]])
  for(let p of paths)for(let i of p)if(!check.reach.includes(i))issues.push(['unreachable',i])
- return {objects,issues,rejected,layers:layers.map(l=>l.y),positions:agents.map(a=>[a.uid,a.x,a.y,a.mode]),steps:stairs,paths:paths.length}
+ return {rendered:agents.map(a=>a.rendered),objects,issues,rejected,layers:layers.map(l=>l.y),positions:agents.map(a=>[a.uid,a.x,a.y,a.mode]),steps:stairs,paths:paths.length}
 }
 
 function build(skip=false){
@@ -760,7 +811,7 @@ for(let a of agents){
  else if(deepSpecies.has(id)||swim&&!beaches.length){
  // Quiet water south of the pier, beyond the reefs and sandbanks.
  let phase=a.clock/6800+a.id*2.39;a.depth=1
- x=394+106*Math.sin(phase);y=569+9*Math.cos(phase)+a.id*2
+ x=394+106*Math.sin(phase);y=580+9*Math.cos(phase)+a.id*2
  a.mode='water'
  }else{
  if(!a.p.length&&t>(a.wait||0))plan(a)
@@ -776,20 +827,15 @@ for(let a of agents){
  alt=fly?6+Math.sin(t/315+a.id)*1.5:a.p.length?Math.sin(f*3)*2:0
  a.mode=fly?'air':a.p.length?'walk':'rest'
  }
+ const dx=x-a.x,dy=y-a.y
+ a.dir??=2
+ if(!frozen&&Math.hypot(dx,dy)>.015){
+ a.dir=a.mode==='water'?(dx>=0?2:6):(Math.round(Math.atan2(dx,dy)/(Math.PI/4))+8)%8
+ }
  Object.assign(a,{x,y,alt})
  visibleAgents.push(a)
 }
-for(let a of visibleAgents.sort((a,b)=>a.y-b.y)){
- let {x,y,alt}=a,feet=y
- if(a.mode==='water'){
- oval(x,y,8,2,'#83ddd9');oval(x,y,6,2,'#13819c')
- g.save();g.beginPath();g.rect(x-8,y-10,16,10);g.clip();y+=Math.round(4*a.depth)
- }else{oval(x,y,6,2,'#274935');y-=alt}
-box(x-3,y-1,2,2,'#432f2b');box(x+2,y-1,2,2,'#432f2b');let k=['#ffad45','#ad91f1','#f8e7ae','#70e2cc','#fe7361','#a8e255'][a.id%6]
-if(a.id%2){box(x,y-10,1,3,'#38572a');box(x+1,y-11,4,2,'#a1df5b')}for(let [v,row] of ['##.....##','#o#####o#','#ooooooo#','#o#ooo#o#','#owwwww o#'.replace(' ',''),'#oowwwoo#','.#######.'].entries())for(let u=0;u<9;u++)if(row[u]!='.')box(x-4+u,y-8+v,1,1,row[u]=='#'?'#272236':row[u]=='w'?'#fff2c6':k)
- if(a.mode==='water'){g.restore();box(x-4,feet,9,1,'#c7ffff')}
- else cover(x,feet)
- }
+for(let a of visibleAgents.sort((a,b)=>a.y-b.y))drawMember(a)
 if(enabled.has(data[15]))for(let u=-33;u<=33;u++){let y=439-6*(u/33)**2;box(284+u,y,1,2,'#543620');box(284+u,y,1,1,'#ffcc6c');if(u%8==0)box(284+u,y,2,11,'#664328')}
 ambient(t);coastLife(t)}
 
@@ -830,7 +876,9 @@ return {draw(t){
 },focus(id){let a=data[plotIDs.indexOf(id===24?10:id===23?22:id)];return a?[a[1],a[2]+elevation(a[2])]:id===17?[625,495]:id===21?[632,152]:[284,298]},
 inspect,tap(x,y){
  let a=agents?.slice().sort((a,b)=>Math.hypot(a.x-x,a.y-a.alt-y)-Math.hypot(b.x-x,b.y-b.alt-y))[0]
- if(!a||Math.hypot(a.x-x,a.y-a.alt-y)>21){petPopup=null;return}
+ const exact=agents.filter(p=>p.box&&x>=p.box[0]&&x<=p.box[0]+p.box[2]&&y>=p.box[1]&&y<=p.box[1]+p.box[3]).sort((a,b)=>b.y-a.y)[0]
+ if(exact)a=exact
+ if(!a||(!exact&&Math.hypot(a.x-x,a.y-a.alt-y)>21)){petPopup=null;return}
  let p=pets.find(p=>p.uid===a.uid)
  if(p)openPetPopup(p,performance.now())
  },popup(t){
