@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GymWorld · Menüskizzen</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101b1a;color:#f5f2e7;font:16px system-ui}main{max-width:1180px;margin:auto;padding:36px 20px}h1{font-size:clamp(34px,6vw,66px);margin:0;letter-spacing:-.06em}p{color:#b4c9bf}header{margin-bottom:26px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:22px}article h2{font-size:18px}.phone{background:#202f2b;border:1px solid #536a60;border-radius:28px;overflow:hidden}.bar{display:flex;justify-content:space-between;padding:18px;color:#ffdd91;font-size:13px;font-weight:bold}.screen{height:320px;padding:12px 16px}.screen.enter{animation:enter .32s ease-out both}@keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}h3{font-size:30px;margin:0 0 16px}.row{display:block;width:100%;text-align:left;background:#2c4038;color:inherit;border:0;border-radius:12px;margin-bottom:8px;padding:12px;min-height:44px}button{font:inherit;cursor:pointer}nav{display:flex;background:#182621;padding:8px 4px;gap:2px}nav button{flex:1;background:none;color:#b4c9bf;border:0;border-radius:12px;font-size:11px;padding:6px 0}nav span{display:block;font-size:19px;margin-bottom:4px}nav [aria-current="page"]{background:#bde6aa;color:#15261c}.island{background:#245950;border-radius:15px;text-align:center;padding:25px;font-size:44px;margin-bottom:12px}.play{background:#bde6aa;color:#15261c;border:0;border-radius:12px;padding:10px 14px}button:focus-visible{outline:2px solid #ffdd91;outline-offset:2px}@media(prefers-reduced-motion:reduce){.screen.enter{animation:none}}
+</style><main><header><h1>GymWorld</h1><p>Drei Menüideen zum Antippen und Vergleichen.</p><button class="play" id="play">Menüwechsel abspielen</button></header><div class="grid" id="grid"></div></main><script>
+const variants=[['A · Tagesübersicht',['Heute','Listen','Essen','Gym','Insel']],['B · Haushalt und Einkauf',['Heute','Einkauf','Haushalt','Essen','Insel']],['C · Insel als Startseite',['Insel','Heute','Listen','Essen','Gym']]];
+const icons={Heute:'☀',Listen:'☷',Einkauf:'🛒',Haushalt:'⌂',Essen:'♨',Gym:'🏋',Insel:'🏝'};
+const pages={Heute:[['Küche putzen · +15 Coins','Haushalt'],['4 offene Einkaufsartikel','Einkauf'],['Abendessen · Chili','Essen'],['Nächstes Training','Gym']],Listen:[['Einkaufsliste','Einkauf'],['Haushaltsaufgaben','Haushalt'],['Allgemeine To-dos','To-dos']],Essen:[['Wochenplan','Wochenplan'],['Rezeptideen','Rezeptideen']],Gym:[['Nächstes Training · Ganzkörper']],Insel:[['Zum Gym','Gym']],Einkauf:[['☐ Bohnen'],['☐ Tomaten'],['☐ Hafermilch'],['☐ Brot']],Haushalt:[['☐ Küche putzen · +15 Coins'],['☐ Bettwäsche wechseln']], 'To-dos':[['☐ Paket abholen']],Wochenplan:[['Montag · Gemüsepfanne'],['Donnerstag · Chili']],Rezeptideen:[['Chili'],['Pasta mit Ofengemüse']]};
+const grid=document.querySelector('#grid'), play=document.querySelector('#play');
+let timer;
+function stop(){clearInterval(timer);timer=null;play.textContent='Menüwechsel abspielen'}
+const demos=variants.map(([title,tabs])=>{
+ const article=document.createElement('article');
+ article.innerHTML='<h2>'+title+'</h2><div class="phone"><div class="bar"><span>GYMWORLD</span><span class="coins"></span></div><section class="screen"></section><nav aria-label="'+title+'"></nav></div>';
+ grid.append(article);
+ let active=0, page=tabs[0];
+ const checked=new Set(), screen=article.querySelector('.screen'), nav=article.querySelector('nav');
+ const buttons=tabs.map((tab,i)=>{const b=document.createElement('button');b.innerHTML='<span aria-hidden="true">'+icons[tab]+'</span>'+tab;b.onclick=()=>{stop();open(i)};nav.append(b);return b});
+ function render(animate){
+  buttons.forEach((b,i)=>i===active?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  article.querySelector('.coins').textContent=(checked.has('☐ Küche putzen · +15 Coins')?255:240)+' Coins';
+  screen.innerHTML='<h3>'+page+'</h3>'+(page==='Insel'?'<div class="island" aria-label="Inselillustration">🌊 🌴 🏡 🌴</div>':'');
+  if(animate){screen.classList.remove('enter');void screen.offsetWidth;screen.classList.add('enter')}
+  for(const [label,target] of pages[page]){
+   const action=target||label.startsWith('☐');
+   const row=document.createElement(action?'button':'div');row.className='row';
+   row.textContent=checked.has(label)?label.replace('☐','✓'):label;
+   if(target){row.onclick=()=>{stop();if(tabs.includes(target))open(tabs.indexOf(target));else{page=target;render(true)}}}
+   else if(action){row.setAttribute('aria-pressed',checked.has(label));row.onclick=()=>{stop();checked.has(label)?checked.delete(label):checked.add(label);render(false);screen.querySelectorAll('.row')[pages[page].findIndex(([item])=>item===label)].focus()}}
+   screen.append(row);
+  }
+ }
+ function open(i){active=i;page=tabs[i];render(true)}
+ render(false);
+ return {open,next:()=>open((active+1)%tabs.length)};
+});
+play.onclick=()=>{if(timer){stop();return}demos.forEach(d=>d.open(0));play.textContent='Animation anhalten';timer=setInterval(()=>demos.forEach(d=>d.next()),1600)};
+</script></html>
