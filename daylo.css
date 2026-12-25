@@ -75,3 +75,17 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 .day-sheet[open] {animation:slide-sheet .18s ease-out}
 @keyframes slide-sheet {from {transform:translateY(25px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.day-sheet[open] {animation:none}}
+
+.daybar {display:grid;grid-template-columns:1fr 46px minmax(0,1fr);column-gap:0}
+.daybar .island-link {display:grid;place-items:center;grid-column:2;grid-row:1;width:46px;height:46px;border-radius:50%;color:var(--green);border:1px solid color-mix(in srgb,var(--green) 36%,transparent);background:color-mix(in srgb,var(--green) 7%,var(--bg));transition:transform .15s}
+.daybar .island-link:active {transform:scale(.92)}
+.daybar .balance,.daybar [data-screen=settings] {grid-area:1/3;justify-self:end}
+.daybar .balance {margin-right:36px;font-size:13px;white-space:nowrap;max-width:calc(100% - 36px);overflow:hidden;text-overflow:ellipsis}
+.daily-checks {display:flex;gap:10px;margin:18px 0}
+.daily-checks button {flex:1;display:flex;align-items:center;gap:7px;min-height:46px;padding:0 12px;border-radius:15px;background:var(--panel);color:var(--muted);font-size:14px;font-weight:500}
+.daily-checks svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.daily-checks span {display:flex;gap:5px;margin-left:auto}
+.daily-checks i {width:17px;height:17px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);font:700 12px/17px system-ui}
+.daily-checks i:not(:empty) {background:var(--green);color:var(--on);border:0}
+.daily-checks button:disabled {opacity:1;color:var(--green);cursor:default}
+@media(max-width:360px){.daily-checks button{padding:0 8px;gap:5px}}

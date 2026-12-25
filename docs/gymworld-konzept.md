@@ -122,3 +122,7 @@ Home, Wochenleiste, Aufgaben, manuelle Listen, Rezeptlinks, Arbeit und Gym sind 
 Als Nächstes folgen Einkauf mit automatischer Gruppierung und Einkaufsmodus, Haushalt und Erinnerungen. Automatische Sicherungen, Android mit Widgets und Teilen-Menü sowie das neue Belohnungssystem sind noch offen. Das aktuelle Insel- und Trainingssystem bleibt in dieser Vorschau erhalten.
 
 Lokal im Projektordner mit `python3 -m http.server 8327 --bind 127.0.0.1` starten und in einem separaten Testprofil http://127.0.0.1:8327/ öffnen.
+
+### Alpha 2
+
+Der runde Inselknopf sitzt mittig in der Kopfzeile. Die große Vorschau in Gym entfällt. Home zeigt für heute unter den Aufgaben zwei Häkchen für Obst und eines für den Shake. Dieselben Tagesstände sind in Gym erreichbar. Jede Erfassung läuft über das vorhandene Belohnungssystem der Insel.

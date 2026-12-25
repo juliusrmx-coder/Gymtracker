@@ -45,7 +45,13 @@ function dayloPage() {
   const links = [tabs[1],tabs[2],tabs[0],tabs[3],tabs[4]].map(([id,icon,label])=>
     `<button data-action="navigate" data-screen="${id}" ${active===id?'aria-current="page"':''}>${ic(icon)}${label}</button>`).join('');
   return `<header class="daybar"><strong>Daylo</strong>
-    <button onclick="showIsland()" aria-label="Insel öffnen">🏝️</button>
+    <button class="island-link" onclick="showIsland()" aria-label="Insel öffnen">
+      <svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true">
+        <path d="M5 24Q14 15 27 24Z" fill="#dbb36d"/>
+        <path d="M15 21Q18 15 15 9M4 26q3 2 6 0t6 0t6 0t6 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        <path fill="currentColor" d="M15 9Q9 3 4 11Q10 9 13 10Q7 11 8 17Q11 13 15 11Q20 12 22 17Q23 12 18 10Q23 9 27 12Q25 5 17 8Q18 5 22 4Q16 2 15 7Q11 2 7 5Q12 5 15 9"/>
+      </svg>
+    </button>
     <button onclick="showIsland()" class="balance">🪙 <span id="balance"></span></button>
     <button data-action="navigate" data-screen="settings" aria-label="Einstellungen">${ic('settings')}</button></header>
     ${views[screen]()}<nav class="dock" aria-label="Hauptmenü">${links}</nav>`;
@@ -105,6 +111,7 @@ function todayPage() {
     ${panelTitle(key===today()?'Heute':shortDate(key),`<small>${done.length} von ${focus.length}</small>`)}
     ${taskRows(focus.filter(t=>!t.done),'Für diesen Tag ist alles frei.')}
     ${done.length?`<details><summary>${done.length} erledigt</summary>${taskRows(done)}</details>`:''}
+    ${key===today()?dailyChecks():''}
     ${panelTitle('Anstehend')}
     ${taskRows(later,'Keine weiteren Fristen.')}
     <button aria-label="Hinzufügen" class="fab" data-do="quick">${ic('plus')}</button>
@@ -318,3 +325,49 @@ document.addEventListener('change',e=>{
     render();
   }
 });
+
+const dailyGoals = [
+  ['fruit','Apfel',2,'<path d="M12 8C1 3 3 18 8 21c2 1 3-1 4-1s2 2 4 1c5-3 7-18-4-13Zm0 0q-1-4-3-5m4 3q0-4 5-4-1 4-5 4Z"/>'],
+  ['shake','Shake',1,'<path d="M5 8h14l-2 13H7L5 8Zm-1 0V5h16v3M9 5V2h6v3m-4 7h3m-3 4h2"/>']
+];
+
+function dailyChecks(){
+  return `<div class="daily-checks" role="group" aria-label="Heute">
+    ${dailyGoals.map(([type,label,max,icon])=>`
+      <button data-goal="${type}" onclick="islandQuick('${type}')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${label}
+        <span aria-hidden="true">${'<i></i>'.repeat(max)}</span>
+      </button>`).join('')}
+  </div>`;
+}
+
+function refreshDailyChecks(){
+  showBalance();
+  if(!document.querySelector('.daily-checks'))return;
+  let events;
+  try { events=JSON.parse(localStorage.getItem('gymV06Ueconomy'))?.events||[]; }
+  catch { return; }
+  const day=today();
+  for(const [type,label,max] of dailyGoals){
+    const button=document.querySelector('[data-goal="'+type+'"]');
+    const count=Math.min(max,events.filter(e=>e.day===day && e.type===type).length);
+    button.disabled=count>=max;
+    button.setAttribute('aria-label',`${label} heute, ${count} von ${max}`);
+    button.querySelectorAll('i').forEach((el,i)=>el.textContent=i<count?'✓':'');
+  }
+}
+
+// The embedded island remains the sole writer of the reward log.
+window.addEventListener('storage',e=>{
+  if(e.key==='gymV06Ueconomy'||e.key==='gymV06Tshop')refreshDailyChecks();
+});
+let displayedDate;
+document.addEventListener("DOMContentLoaded",()=>{displayedDate=today()});
+function checkDate(){
+  if(!displayedDate||displayedDate===today()||!data)return;
+  displayedDate=today();
+  if(screen==='today'){chosenDay='';render()}
+  else refreshDailyChecks();
+}
+document.addEventListener('visibilitychange',checkDate);
+setInterval(checkDate,30000);

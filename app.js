@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha1';
+const APP_VERSION = '1.0.0-alpha2';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -150,8 +150,7 @@ function pageHead(title,sub='',action=''){return `<header class="page-head"><div
 function panelTitle(name,right=''){return `<div class="section-title"><h2>${name}</h2>${right}</div>`}
 function render(){
   appNode.innerHTML=dayloPage();
-  showBalance();
-  renderModal();updateTimer();updateSaveStatus();paintIslandMini();
+  renderModal();updateTimer();updateSaveStatus();refreshDailyChecks();
 }
 function go(next){if(next==='today')chosenDay='';if(next!=='today' && history.state?.gymPage==='home')history.pushState({gymPage:'sub'},'');screen=next;modal=null;window.scrollTo(0,0);render();}
 function homeHTML(){
@@ -168,7 +167,7 @@ function homeHTML(){
       ${homeTile('body','scale','Körpergewicht',body?`${fmt(body.weight)} kg · Verlauf & Ziel`:'Verlauf & Zielgewicht')}
       ${homeTile('plans','edit','Pläne bearbeiten','Übungen & Alternativen')}
    </div>
-   <div class="island-launch"><button aria-label="Obst erfassen" onclick="islandQuick('fruit')"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#80502d" d="M15 8V3h3v5z"/><path fill="#60a84c" d="M18 5h7V2h-4v1h-3z"/><path fill="#d84343" d="M7 9h6v2h6V9h6v3h3v11h-3v5h-6v-2h-6v2H7v-3H4V13h3z"/><path fill="#ff9290" d="M7 13h3v8H7z"/><path fill="#a52930" d="M23 13h3v10h-3v3h-4v-3h4z"/></svg><small id="fruitMini" hidden></small></button><button aria-label="Insel öffnen" onclick="showIsland()"><img id="islandMini" alt="Inselvorschau" hidden></button><button aria-label="Shake erfassen" onclick="islandQuick('shake')"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#87949e" d="M9 3h14v3h3v4H6V6h3z"/><path fill="#c2cbd1" d="M7 11h18v6h-2v12H9V17H7z"/><path fill="#9a6948" d="M9 17h14v9H9z"/><path fill="#e7e1d8" d="M10 12h3v13h-3z"/><path fill="#596670" d="M7 9h18v3H7z"/></svg><small id="shakeMini" hidden></small></button></div>
+   ${dailyChecks()}
    <div class="footer-note">${ic('check','sm')} <span data-save-status>Lokale Speicherung</span> · Offlinefähig<br>Version ${APP_VERSION}</div>`;
 }
 function homeTile(next,icon,title,sub){return `<button class="tile" data-action="navigate" data-screen="${next}">${ic(icon,'lg')}<strong>${esc(title)}</strong><span>${esc(sub)}</span></button>`}
@@ -385,7 +384,7 @@ async function importBackup(file){if(!file)return;
    if(!confirm(`Backup vom ${dateTime(new Date(parsed.exportedAt).getTime()||Date.now())} importieren?\n\n${imported.sessions.length} Trainings · ${imported.daylo?.tasks?.length||0} Aufgabeneinträge\n${summary}\n\nDie enthaltenen Bereiche werden auf diesem Gerät ersetzt. Erstelle bei Bedarf vorher ein Backup.`))return;
    clearTimeout(saveTimer);const before=data;currentList='Einkauf';data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;islandFrame.src='./island.html?v=1.0.0-alpha1';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;islandFrame.src='./island.html?v=1.0.0-alpha2';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}
 }
@@ -514,15 +513,14 @@ window.addEventListener('pagehide',()=>{if(data&&saveTimer)persist()});
 window.GymTracker={version:APP_VERSION,getSnapshot:()=>structuredClone(data),storage:()=>storageMethod};
 initialize();
 
-let islandState=null;const islandFrame=document.getElementById('islandFrame');let islandReady=false;
+const islandFrame=document.getElementById('islandFrame');let islandReady=false;
 function islandSend(m){if(islandReady)islandFrame.contentWindow.postMessage(m,location.origin)}
-function paintIslandMini(){showBalance();if(!islandState)return;let im=document.getElementById('islandMini');if(im&&islandState.image){im.src=islandState.image;im.hidden=false;}for(const [id,n,max,coins] of [['fruitMini',islandState.fruit,2,15],['shakeMini',islandState.shake,1,30]]){let el=document.getElementById(id);if(el){el.hidden=!n;el.innerHTML=n?`+${n*coins} 🪙 <span class="mini-xp">+${n*(id==='fruitMini'?10:20)} XP</span>`:""}}}
 function showIsland(){if(history.state?.gymPage!=='island')history.pushState({gymPage:'island'},'');islandFrame.style.display='block';islandSend({kind:'island-open'})}
 function islandQuick(type){if(!islandReady){toast('Insel lädt noch.');return}islandSend({kind:'island-quick',type})}
 function queueIslandReward(id,payload){try{let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');if(!q.some(x=>(typeof x==='string'?x:x.id)===id))q.push(payload?{id,...payload}:id);localStorage.setItem('gym-island-pending',JSON.stringify(q));flushIslandRewards()}catch(e){toast('Inselbelohnung konnte nicht vorgemerkt werden.')}}
 function sendTrainingFacts(){if(!data?.sessions)return;let best={},facts=[];for(let s of [...data.sessions].sort((a,b)=>a.startTime-b.startTime)){if(s.status!=='completed')continue;let d=new Date(s.endTime||s.startTime),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),f={day,plan:s.planId==='lower'||/unter|lower/i.test(s.planName)?'lower':s.planId==='upper'||/ober|upper/i.test(s.planName)?'upper':'other',pr:[],weight:[],progress:[]};for(let e of s.entries||[]){if(!e.completed||e.weight==null)continue;let id=e.exerciseId,w=Number(e.weight),r=Math.max(0,...e.reps.map(Number)),score=w*(1+r/30),b=best[id];if(b){if(score>b.score)f.pr.push(id);if(w>b.w)f.weight.push(id);if(w>b.w||w===b.w&&r>b.r)f.progress.push(id);}best[id]={w:Math.max(w,b?.w||0),r:w>=(b?.w||0)?Math.max(r,w===b?.w?b.r:0):b.r,score:Math.max(score,b?.score||0)};}facts.push(f);}islandSend({kind:'island-facts',facts});}
 function flushIslandRewards(){try{if(!islandReady||!data)return;sendTrainingFacts();const pending=JSON.parse(localStorage.getItem('gym-island-pending')||'[]'),economy=JSON.parse(localStorage.getItem('gymV06Ueconomy')||'null'),ids=new Set((economy?.events||[]).map(e=>e.sessionId));if(economy&&Array.isArray(economy.events))reconcileWeight(pending,economy.events);for(const s of sortedSessions()){if(s.reward&&!ids.has(s.id)&&!pending.some(x=>(typeof x==='string'?x:x.id)===s.id))pending.push({id:s.id,type:'gym',coins:s.reward.coins,xp:s.reward.xp,day:dateKey(s.endTime||s.startTime)})}localStorage.setItem('gym-island-pending',JSON.stringify(pending));for(const x of pending)islandSend(typeof x==='string'?{kind:'island-gym',id:x}:{kind:'island-credit',...x})}catch(e){}}
-window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='island-state'){islandState=m;paintIslandMini()}if(m.kind==='island-close'){islandFrame.style.display='none';if(history.state?.gymPage==='island')history.back();}if(m.kind==='island-ack'&&m.accepted){
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='island-state'){refreshDailyChecks()}if(m.kind==='island-close'){if(history.state?.gymPage==='island')history.back();else islandFrame.style.display='none';}if(m.kind==='island-ack'&&m.accepted){
  if(/^weight-[0-9]+$/.test(m.id)&&weightPaid(weightLog().find(e=>e.sessionId===m.id))){
   toast(m.id.slice(7)+' kg · 50 Münzen und 40 XP gutgeschrieben')
   const node=document.querySelector('[data-weight-slot]')
@@ -532,4 +530,4 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==
 islandFrame.addEventListener('load',()=>{islandReady=true;islandSend({kind:'island-state-request'});flushIslandRewards()});
 
 history.replaceState({gymPage:'home'},'');
-window.addEventListener('popstate',()=>{if(!data)return;if(islandFrame.style.display==='block'){islandSend({kind:'island-hide'});islandFrame.style.display='none';}screen='today';chosenDay='';modal=null;window.scrollTo(0,0);render();});
+window.addEventListener('popstate',()=>{if(!data)return;if(islandFrame.style.display==='block'){islandSend({kind:'island-hide'});islandFrame.style.display='none';refreshDailyChecks();return;}screen='today';chosenDay='';modal=null;window.scrollTo(0,0);render();});
