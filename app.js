@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha13';
+const APP_VERSION = '1.0.0-alpha14';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -189,6 +189,7 @@ function dayloBack(fromHistory=false){
     if(!fromHistory&&history.state?.gymPage==='market')return history.back();
     return switchMarket(false);
   }
+  if(screen==='lists'&&currentList){currentList='';render();return}
   if(screen==='notes'){
     if(sharing){sharing=false;hiddenParts.clear();return render()}
     if(editingNote&&currentNote())return switchNoteMode(false);
@@ -447,9 +448,9 @@ async function importBackup(file){
    clearTimeout(backupTimer);
    if(!await updateArchive('before'))throw Error('Vorheriger Stand konnte nicht gesichert werden. Import abgebrochen.');
    if(!imported.daylo)imported.daylo=structuredClone(data.daylo);
-   clearTimeout(saveTimer);const before=data;currentList='Einkauf';data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
+   clearTimeout(saveTimer);const before=data;currentList='';noteHistory=null;data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha13';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha14';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}finally{restoring=false;scheduleBackup()}
 }
@@ -459,7 +460,19 @@ async function handleClick(e){const t=e.target.closest('[data-action]');if(!t)re
  const a=t.dataset.action;
  if(a==='close-modal-background'){if(e.target===t){modal=null;renderModal()}return;}
  if(a==='home'){go('home');return}
- if(a==='navigate'){go(t.dataset.screen);return}
+ if(a==='navigate'){
+   const next=t.dataset.screen;
+   if(t.closest('.dock')){
+     if(next==='notes'){noteId='';activeFolder='';noteTrash=false;searching=false;editingNote=false;sharing=false;hiddenParts.clear()}
+     if(next==='lists')currentList='';
+     if(t.getAttribute('aria-current')==='page'){
+       while(dayloTrail.length&&dayloTrail.at(-1).screen===next)dayloTrail.pop();
+       if(next==='today')chosenDay='';
+       return go(next,true);
+     }
+   }
+   go(next);return
+ }
  if(a==='start'){startSession(t.dataset.plan);return}
  if(a==='pause'){
    const s=data.activeSession;if(!s)return;

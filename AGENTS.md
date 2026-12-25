@@ -22,3 +22,5 @@ Alpha 11 ist für main freigegeben. Undatierte offene Aufgaben auf Home zeigen, 
 Alpha 12 für main freigegeben. In Notizen rechts vom Ordner das bearbeitbare Reisedatum anzeigen. Den Zeitraum aus den datierten Abschnitten ableiten. Keine automatischen Erstellungszeitstempel im Editor oder in der Übersicht zeigen. Beim Verschieben und Kürzen alle Inhalte erhalten.
 
 Alpha 13 für main freigegeben. Gespeicherte Notizen im Lesemodus öffnen, neue direkt im Editor. Darstellung und Aufklappen dürfen niemals Inhalte umschreiben. Linkziele beim Teilen nur nach Privat- und Abschnittsfilter ausgeben. Wochenleiste zeigt geplante Aufgaben, Fristen und datierte Notizen aus Daylo. Die native Zurück-Taste verwendet ab APK 13 dayloBack().
+
+Alpha 14 für main freigegeben. Dock-Reiter öffnen ihre Hauptübersicht. listTab ist optional. Nur benutzerdefinierte Listen löschen und bestätigen, beim Entfernen von Ordnern Notizen behalten. Notizverlauf nur im Arbeitsspeicher, private Markierung bei Checklisten-Enter übernehmen. Linkblöcke beim Teilen ausschließlich im Links-Abschnitt.

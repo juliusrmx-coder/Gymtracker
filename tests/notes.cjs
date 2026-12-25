@@ -55,3 +55,14 @@ test('Links erscheinen gesammelt, private und abgewählte URLs fehlen',()=>{
   assert.doesNotMatch(text,/Geheim|privat|intern|Ausgelassen/);
   assert.equal(JSON.stringify(n),before);
 });
+test('Linktitel erscheinen genau einmal am Ende, normaler Text bleibt im Tagesabschnitt',()=>{
+  const n={title:'Plan',parts:[{title:'Tag',blocks:[
+    {...ctx.noteBlock('text'),text:'Ausflug'},
+    {...ctx.noteBlock('link'),text:'Zum Programm',url:'https://example.org/program'}]}]};
+  for(const wa of [false,true]){
+    const text=ctx.noteMessage(n,'plain',new Set(),wa);
+    assert.equal(text.split('Zum Programm').length,2);
+    assert.ok(text.indexOf('Zum Programm')>text.indexOf('Links'));
+    assert.ok(text.indexOf('Ausflug')<text.indexOf('Links'));
+  }
+});

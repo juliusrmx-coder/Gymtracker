@@ -42,7 +42,7 @@ function noteMessage(n,style,skip,whatsapp=false){
       if(url){
         const label=linkLabel(url,b.kind==='link'?text:'');
         links.push(label+'\n'+url);
-        if(!line||text===url)line=[b.stamp,b.time&&bold(b.time),label].filter(Boolean).join(' · ');
+        if(b.kind==='link'||text===url)continue;
       }
       if(line)rows.push(line);
     }
@@ -168,7 +168,7 @@ function editTravelDates(n){
 }
 // Read mode is a projection. Never rewrite a saved plan to format it.
 function noteToolbar(n){
-  return `<div class="note-row note-tools">${nb('back','‹ Notizen')}
+  return `<div class="note-row note-tools">${editingNote?historyButtons(n):nb('back','‹ Notizen')}
     <span style="flex:1"></span>${nb('share','Teilen')}
     ${editingNote?nb('finish','Fertig','mode-switch'):nb('modify','Bearbeiten','mode-switch')}
     ${editingNote?menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+nb('remove','In Papierkorb')):''}</div>`;
@@ -292,6 +292,7 @@ async function sendNote(n,action){
   }catch(e){if(e.name!=='AbortError')toast(action==='clip'?'Bitte Vorschau markieren und kopieren.':e.message)}
 }
 function openNote(n,editing=false){
+  if(noteHistory?.note!==n)noteHistory=null;
   editingNote=editing;
   searching=false;
   noteId=n?.id||'';sharing=false;hiddenParts.clear();
@@ -316,7 +317,77 @@ function locateNote(el){
   const p=n?.parts[i],b=p?.blocks[j];
   return {n,p,b,index:Number(j??i),rows:b?p.blocks:n?.parts};
 }
-function touchNote(n){n.updated=Date.now();save()}
+// Session-only history. Nothing is added to the note schema or to exports.
+let noteHistory=null;
+function beginHistory(n){
+  if(noteHistory?.note!==n)noteHistory={note:n,states:[JSON.stringify(n)],index:0};
+  return noteHistory;
+}
+function historyButtons(n){
+  const h=beginHistory(n);
+  return ['undo','redo'].map((a,i)=>`<button type="button" class="note-history" data-note="${a}" aria-label="${i?'Wiederholen':'Rückgängig'}" ${(i?h.index===h.states.length-1:h.index===0)?'disabled':''}><svg viewBox="0 0 24 24" class="ic sm" aria-hidden="true"><path d="M9 5 3 11l6 6M4 11h10q7 0 7 8"/></svg></button>`).join('');
+}
+function touchNote(n,input=null){
+  n.updated=Date.now();
+  const h=noteHistory;
+  if(h?.note===n){
+    const now=Date.now(),state=JSON.stringify(n);
+    h.states.length=h.index+1;
+    if(input&&h.last===input&&now-h.time<750&&h.index>0)h.states[h.index]=state;
+    else{
+      h.states.push(state);
+      if(h.states.length>51)h.states.shift();
+      h.index=h.states.length-1;
+    }
+    h.last=input;h.time=now;
+    const undo=document.querySelector('[data-note=undo]');
+    const redo=document.querySelector('[data-note=redo]');
+    if(undo)undo.disabled=false;
+    if(redo)redo.disabled=true;
+  }
+  save();
+}
+function stepNote(n,delta){
+  const h=beginHistory(n),index=h.index+delta;
+  if(!h.states[index])return;
+  const snapshot=JSON.parse(h.states[index]);
+  h.index=index;h.last=null;
+  for(const key of Object.keys(n))if(!Object.hasOwn(snapshot,key))delete n[key];
+  Object.assign(n,snapshot,{updated:Date.now()});
+  save();render();
+}
+function checklistEnter(e){
+  const el=e.target;
+  if(!el.matches('.notes textarea[data-nfield=text]')||e.isComposing||e.shiftKey||e.defaultPrevented)return;
+  const {n,p,b,index}=locateNote(el);
+  if(b?.kind!=='check')return;
+  e.preventDefault();
+  const empty=!el.value.trim();
+  if(empty){
+    b.kind='text';b.done=false;b.text='';
+  }else{
+    const next={...noteBlock('check'),private:b.private,text:el.value.slice(el.selectionEnd)};
+    b.text=el.value.slice(0,el.selectionStart);
+    p.blocks.splice(index+1,0,next);
+  }
+  const i=n.parts.indexOf(p);
+  touchNote(n);render();
+  const field=document.querySelector(`[data-part="${i}"] [data-block="${index+(empty?0:1)}"] textarea`);
+  field.focus();field.setSelectionRange(0,0);
+}
+let literalNewline=null;
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  if(e.shiftKey){
+    literalNewline=e.target;
+    setTimeout(()=>{literalNewline=null},0);
+  }else if(e.keyCode!==229)checklistEnter(e);
+});
+document.addEventListener('beforeinput',e=>{
+  if(e.target===literalNewline||!e.cancelable)return;
+  if(['insertLineBreak','insertParagraph'].includes(e.inputType)||(e.inputType==='insertText'&&e.data==='\n'))checklistEnter(e);
+});
+
 document.addEventListener('input',e=>{
   const el=e.target;
   if(!el.closest('.notes'))return;
@@ -344,7 +415,7 @@ document.addEventListener('input',e=>{
     link.hidden=!validLink(el.value);
     link.href=link.hidden?'#':el.value;
   }
-  touchNote(n);
+  touchNote(n,el.matches('textarea,input:not([type=checkbox])')?el:null);
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='note-sort'){data.daylo.noteSort=e.target.value;save();render();return}
@@ -372,6 +443,7 @@ document.addEventListener('click',e=>{
   if(!el)return;
   const a=el.dataset.note;
   const {n,p,b,index,rows}=locateNote(el);
+  if(a==='undo'||a==='redo')return stepNote(n,a==='undo'?-1:1);
   if(a==='modify'||a==='finish')return switchNoteMode(a==='modify');
   if(a==='dates')return editTravelDates(n);
   if(a==='folder')return addFolder();

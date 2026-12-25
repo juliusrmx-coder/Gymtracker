@@ -88,3 +88,6 @@ Acht Node-Testdateien bestanden. Lokaler Chromium-Test mit erfundener München-N
 
 ## Alpha 13
 Acht Node-Testdateien bestanden. Synthetischen Plan auf localhost unter Alpha 12 gespeichert und nach Wechsel auf 13 einschließlich Offline-Neustart als JSON vollständig verglichen. Lesemodus, direktes Bearbeiten, private Links, Zurück-Funktion per JavaScript, Wischen über Jahreswechsel, Fristmarker und Reisetag geprüft. 236 PNGs unverändert. APK mit Code 13 gebaut, Webdateien und Update-Schlüssel im Paket geprüft, identische Signatur zu APK 10. Nativer Tastendruck auf einem realen Android-Gerät bleibt zu prüfen.
+
+## Alpha 14
+Neun Node-Testdateien bestanden. Synthetisches Profil in Chromium auf localhost von 13 auf 14 umgestellt. Geteilten Text und Zwischenablage auf private Links und einmalige Linktitel geprüft. Langdruck für Liste, Aufgabe, Notiz und Ordner, Löschen einer Liste mit Erhalt der restlichen Daten, Enter, Shift+Enter, leeren Punkt beenden, Rückgängig und Wiederholen geprüft. Dock-Navigation mit aktivem Training und gemerkter Aufgabenauswahl nach Offline-Neustart. Vorhandener Reiseplan nach Neustart als JSON identisch. 236 PNGs unverändert. Java-Update mit signiertem Paket und erneutem Start geprüft. Keine echte Handytastatur getestet.

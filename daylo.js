@@ -5,7 +5,7 @@ const tabs = [
   ['home','dumbbell','Gym'], ['more','grid','Mehr']
 ];
 let chosenDay = '';
-let currentList = 'Einkauf';
+let currentList = '';
 const expandedExercises = new WeakSet();
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
@@ -147,19 +147,141 @@ function todayPage() {
   </main>`;
 }
 
-function listsPage() {
-  const tasks=data.daylo.tasks;
-  const items=tasks.filter(t=>t.list===currentList);
-  return `<main class="daily"><h1>Listen</h1>
-    ${panelTitle('Aufgaben','<button data-do="task">+ Aufgabe</button>')}
-    ${taskRows(sortedTasks().filter(t=>!t.done),'Deine offenen Aufgaben erscheinen hier.')}
-    <details><summary>Erledigt</summary>${taskRows(sortedTasks().filter(t=>t.done),'Noch keine Einträge.')}</details>
-    ${panelTitle('Meine Listen','<button data-do="list">+ Liste</button>')}
-    <div class="chips">${data.daylo.lists.map(l=>`<button data-do="select" data-list="${esc(l)}" aria-pressed="${l===currentList}">${l==='Einkauf'?'Einkaufsliste':esc(l)}</button>`).join('')}</div>
-    ${currentList==='Einkauf'?basket():`<button class="btn full" data-do="item">+ Eintrag hinzufügen</button>
-    ${taskRows(items.filter(t=>!t.done),'Liste leer')}
-    <details><summary>Abgehakt</summary>${taskRows(items.filter(t=>t.done),'Noch keine Einträge.')}</details>`}
-  </main>`;
+function taskGroups(tasks,day){
+  const groups={today:[],undated:[],later:[],done:[]};
+  for(const t of tasks){
+    if(t.list)continue;
+    if(t.done)groups.done.push(t);
+    else if(!t.due&&!t.plan)groups.undated.push(t);
+    else if(t.plan===day||t.due===day||(t.due||t.plan)<day)groups.today.push(t);
+    else groups.later.push(t);
+  }
+  groups.undated.sort((a,b)=>b.priority-a.priority);
+  groups.later.sort((a,b)=>(a.due||a.plan).localeCompare(b.due||b.plan));
+  return groups;
+}
+function listsPage(){
+  const s=data.daylo;
+  if(currentList&&s.lists.includes(currentList)){
+    const items=s.tasks.filter(t=>t.list===currentList);
+    const shopping=currentList==='Einkauf';
+    return `<main class="daily"><div class="list-head"><button data-do="list-back" aria-label="Alle Listen">${ic('arrow-left')}</button>
+      <h1>${shopping?'Einkaufsliste':esc(currentList)}</h1>
+      ${shopping?'':`<button data-do="manage-list" aria-label="Listenoptionen">•••</button>`}</div>
+      ${shopping?basket():`<button class="btn full" data-do="item">+ Eintrag hinzufügen</button>
+        ${taskRows(items.filter(t=>!t.done),'Liste leer')}
+        <details><summary>Abgehakt</summary>${taskRows(items.filter(t=>t.done),'Noch keine Einträge.')}</details>`}</main>`;
+  }
+  const tasks=s.listTab==='tasks';
+  const tabs=`<div class="list-tabs"><button data-do="lists-tab" aria-pressed="${!tasks}">Listen</button>
+    <button data-do="tasks-tab" aria-pressed="${tasks}">Aufgaben</button></div>`;
+  if(tasks){
+    const g=taskGroups(sortedTasks(),today());
+    return `<main class="daily">${tabs}
+      ${panelTitle('Heute','<button data-do="task">+ Aufgabe</button>')}
+      ${taskRows(g.today,'Heute ist nichts offen.')}
+      ${g.undated.length?panelTitle('Ohne Frist')+taskRows(g.undated):''}
+      ${g.later.length?panelTitle('Anstehend')+taskRows(g.later):''}
+      <details><summary>Erledigt · ${g.done.length}</summary>${taskRows(g.done,'Noch keine Einträge.')}</details></main>`;
+  }
+  return `<main class="daily">${tabs}${panelTitle('Meine Listen','<button data-do="list">+ Liste</button>')}
+    <div class="list-index">${s.lists.map(l=>{
+      const items=s.tasks.filter(t=>t.list===l);
+      return `<button data-do="select" data-list="${esc(l)}">${ic(l==='Einkauf'?'basket':'list')}
+        <span>${l==='Einkauf'?'Einkaufsliste':esc(l)}<small>${items.length?items.filter(t=>!t.done).length+' offen':'Noch keine Einträge'}</small></span>
+        ${ic('chevron-right','sm')}</button>`;
+    }).join('')}</div></main>`;
+}
+function chooseListTab(tab){
+  currentList='';
+  data.daylo.listTab=tab;
+  save();render();window.scrollTo(0,0);
+}
+function optionsSheet(title,options){
+  const dialog=sheet(title,options.map(([label],i)=>`<button type="button" class="option-row" data-option="${i}">${esc(label)}</button>`).join(''));
+  dialog.addEventListener('click',e=>{
+    const button=e.target.closest('[data-option]');
+    if(!button)return;
+    dialog.close();
+    options[Number(button.dataset.option)][1]();
+  });
+}
+function listNameDialog(name,copy=false){
+  const s=data.daylo;
+  sheet(copy?'Liste duplizieren':'Liste umbenennen',field('Name','name',copy?name+' (Kopie)':name,'required'),v=>{
+    const title=v.name.trim();
+    if(!title||s.lists.some(l=>(copy||l!==name)&&l.toLowerCase()===title.toLowerCase())){
+      toast('Bitte einen freien Namen wählen.');return false;
+    }
+    const items=s.tasks.filter(t=>t.list===name);
+    if(copy){
+      s.lists.push(title);
+      for(const item of items)s.tasks.push({title:item.title,list:title,priority:item.priority,done:''});
+    }else{
+      s.lists[s.lists.indexOf(name)]=title;
+      for(const item of items)item.list=title;
+      if(currentList===name)currentList=title;
+    }
+  });
+}
+function manageList(name){
+  const s=data.daylo;
+  if(!s.lists.includes(name))return;
+  if(name==='Einkauf')return optionsSheet('Einkaufsliste',[
+    ['Artikel hinzufügen',()=>dayAction({do:'shopping'})],['Einstellungen',editRoute]]);
+  optionsSheet(name,[
+    ['Umbenennen',()=>listNameDialog(name)],
+    ['Duplizieren',()=>listNameDialog(name,true)],
+    ['Löschen',()=>{
+      const count=s.tasks.filter(t=>t.list===name).length;
+      if(!confirm(`Liste „${name}“ und alle zugehörigen Einträge (${count}) löschen?`))return;
+      s.lists=s.lists.filter(l=>l!==name);
+      s.tasks=s.tasks.filter(t=>t.list!==name);
+      currentList='';save();render();
+    }]
+  ]);
+}
+function folderOptions(name){
+  const s=data.daylo;
+  function change(title){
+    s.noteFolders=(s.noteFolders||[]).filter(f=>f!==name);
+    if(title)s.noteFolders.push(title);
+    for(const n of s.notes||[])if(n.folder===name)n.folder=title;
+    if(activeFolder===name)activeFolder=title;
+    if(noteHistory?.note.folder===title)noteHistory=null;
+  }
+  optionsSheet(name,[
+    ['Umbenennen',()=>sheet('Ordner umbenennen',field('Name','name',name,'required'),v=>{
+      const title=v.name.trim();
+      if(!title||foldersFor(s).some(f=>f!==name&&f.toLowerCase()===title.toLowerCase()))return false;
+      change(title);
+    })],
+    ['Ordner löschen',()=>{
+      if(!confirm(`Ordner „${name}“ löschen? Die Notizen bleiben ohne Ordner erhalten.`))return;
+      change('');save();render();
+    }]
+  ]);
+}
+function noteOptions(id){
+  const s=data.daylo,n=s.notes.find(x=>x.id===id);
+  if(!n||n.deleted)return;
+  optionsSheet(noteName(n),[
+    ['Bearbeiten',()=>openNote(n,true)],
+    ['Duplizieren',()=>{
+      const copy=structuredClone(n),now=Date.now();
+      Object.assign(copy,{id:uid(),title:noteName(n)+' (Kopie)',created:now,updated:now,pin:false});
+      s.notes.push(copy);save();render();
+    }],
+    ['In den Papierkorb',()=>{n.deleted=true;save();render();toast('In den Papierkorb verschoben.')}]
+  ]);
+}
+const holdSelector='[data-do="select"],[data-do="task"][data-index],.note-card,.folder-grid [data-folder],.cookbook article,[data-do="shift"][data-index]';
+function heldOptions(target){
+  if(target.matches('.note-card'))return noteOptions(target.dataset.nid);
+  if(target.dataset.folder)return folderOptions(target.dataset.folder);
+  if(target.dataset.list)return manageList(target.dataset.list);
+  const control=target.querySelector('[data-do="recipe"]')||target;
+  dayAction(control.dataset);
 }
 
 function validLink(value) {
@@ -281,18 +403,23 @@ function dayAction({do:action,index,day,list}) {
     case 'route': return editRoute();
     case 'buy': return purchase(i);
     case 'undo': return purchase();
-    case 'select': currentList=list;return render();
+    case 'select': currentList=list;window.scrollTo(0,0);return render();
+    case 'manage-list': return manageList(currentList);
+    case 'list-back':
+    case 'lists-tab': return chooseListTab('lists');
+    case 'tasks-tab': return chooseListTab('tasks');
     case 'list':
       return sheet('Neue Liste',field('Name','name','','required'),f=>{
         const title=f.name.trim();
         if(!title||state.lists.includes(title)){alert('Bitte einen neuen Listennamen wählen.');return false}
-        currentList=title;
+        currentList=title;state.listTab='lists';
         state.lists.push(title);
         go('lists');
       });
     case 'shopping':
     case 'item': {
       const target=action==='shopping'?'Einkauf':currentList;
+      if(!target)return;
       const prompt=target==='Einkauf'?'2 Äpfel, 1,5 l Milch, Brot':'Ein Eintrag pro Zeile';
       return sheet(target==='Einkauf'?'Artikel hinzufügen':target,`<textarea class="field" autofocus name="items" rows="4" placeholder="${prompt}" required></textarea>`,f=>{
         const items=target==='Einkauf'?splitBasket(f.items):f.items.split(/\n/).map(x=>x.trim()).filter(Boolean);
@@ -341,11 +468,21 @@ function foldedExercise(entry,index) {
     <small>${esc(entry.weight)} kg · ${entry.reps.map(v=>esc(v||'–')).join(' / ')}</small>${ic('chevron-down')}</button>`;
 }
 
-let pressTimer, pressX, pressY;
+let pressTimer, pressX, pressY, heldTarget;
 function cancelPress(){clearTimeout(pressTimer)}
 document.addEventListener('pointerdown',e=>{
   cancelPress();
   if(e.target.closest('[data-goal]'))delete e.target.closest('[data-goal]').dataset.held;
+  heldTarget=null;
+  const target=e.target.closest(holdSelector);
+  if(target&&e.isPrimary&&e.button===0&&!(noteTrash&&target.matches('.note-card'))){
+    pressX=e.clientX;pressY=e.clientY;
+    pressTimer=setTimeout(()=>{
+      if(!target.isConnected)return;
+      heldTarget=target;heldOptions(target);
+    },520);
+    return;
+  }
   const goal=e.target.closest('[data-goal]');
   if(goal&&goal.dataset.count!=='0'&&e.isPrimary&&e.button===0){
     pressX=e.clientX;pressY=e.clientY;
@@ -367,7 +504,13 @@ for(const event of ['pointerup','pointercancel','scroll'])document.addEventListe
 document.addEventListener('pointermove',e=>{
   if(Math.hypot(e.clientX-pressX,e.clientY-pressY)>10)cancelPress();
 });
+document.addEventListener('click',e=>{
+  if(heldTarget&&heldTarget.contains(e.target)){
+    e.preventDefault();e.stopImmediatePropagation();heldTarget=null;
+  }
+},true);
 document.addEventListener('contextmenu',e=>{
+  if(e.target.closest(holdSelector))e.preventDefault();
   if(e.target.closest('[data-goal]')||e.target.closest('.exercise-card')&&!e.target.closest('input'))e.preventDefault();
 });
 document.addEventListener('click',e=>{
