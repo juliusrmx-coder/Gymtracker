@@ -8,3 +8,5 @@ Haushalt nutzt eindeutige Belege in daylo.household.pending bis zur Inselbestät
 Aufgaben verwenden pro Wiederholung eine eigene taskId. pendingTasks zusammen mit der Erledigung speichern und erst bei bestätigter Inselgutschrift entfernen. Listenartikel bleiben ohne Belohnung. Wiederholungstests mit node tests/tasks.cjs ausführen.
 Album nutzt vorhandene Inselgrafiken. primaryUid bezeichnet genau ein Exemplar. Ohne Auswahl alte Verteilung verwenden, mit Auswahl 100 % für dieses Exemplar und je 25 % für alle übrigen einschließlich Reserve. Viertel-XP erhalten. Tests mit node tests/album.cjs.
 Alpha 7: collection.curveVersion 2 nicht erneut umrechnen. Level, vorherige XP, relative Fortschritte und mögliche Altentwicklungen erhalten. Gebäudestufen liegen in shop.upgrades. ID 12 wegen abweichender Grafik ausgeblendet lassen. node tests/economy.cjs prüft Migration und Kaufgrenzen.
+
+Insel-Redesign bis nach dem ersten Android-Release pausiert. Alpha 7 als Inselstand behalten. Offene Designentscheidungen stehen in docs/insel-nach-release.md.
