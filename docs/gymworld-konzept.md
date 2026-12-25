@@ -40,3 +40,11 @@ Nur der Titel ist Pflicht. Geplanter Tag und Fälligkeitsdatum sind unabhängig.
 Mit Frist zählt das Datum. Wichtig und Dringend werden zusätzlich durch Symbole hervorgehoben. Ohne Frist werden Aufgaben nach Dringend, Wichtig und Normal sortiert.
 
 Auch selbst erstellte Aufgaben bringen eine kleine einheitliche Belohnung. Vorschlag zur Abstimmung: 1 Coin pro abgeschlossener Aufgabe, unabhängig von Priorität und Aufwand. Pro Wiederholung zählt der Abschluss einmal, auch beim erneuten Abhaken über App oder Widget.
+
+## Gym
+
+- Auf der Gym-Startseite steht „Ganzkörper starten“ im Mittelpunkt. Upper und Lower bleiben über kleinere Schaltflächen erreichbar.
+- Zu Beginn sind alle Übungen aufgeklappt. Sie lassen sich in beliebiger Reihenfolge bearbeiten. Ist ein Gerät belegt, kann die Übung offen bleiben. Alle Eingaben bleiben beim Wechsel erhalten.
+- Beim Abhaken klappt nur die erledigte Übung an ihrem bisherigen Platz zusammen. Die kompakte Zeile zeigt Haken, Namen, Gewicht und Wiederholungen. Über den Pfeil lässt sich die Übung zur Korrektur wieder öffnen. Aufklappen und Erledigt-Status sind unabhängig.
+- Langes Drücken auf den Übungsnamen öffnet die Bearbeitung des Wiederholungsziels. Änderungen gelten sofort und für künftige Einheiten dieses Plans. Erfasste Werte und frühere Einheiten bleiben erhalten.
+- Nach dem Training sind Coins, XP, Begleiter und „Fertig“ direkt sichtbar. Die Kraftentwicklung und weitere Auswertungen stehen unter „Details anzeigen“.
