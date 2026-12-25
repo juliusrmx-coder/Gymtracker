@@ -7,7 +7,7 @@ GymWorld wächst im bestehenden Gymtracker-Repository zur App für die Alltagsor
 - **Listen und To-dos.** Eigene Listen anlegen, Aufgaben und Einkaufsartikel abhaken und Mengen für Einkäufe erfassen.
 - **Haushalt.** Aufgaben bei Bedarf wiederholen lassen und pro erledigtem Termin einmal Coins vergeben.
 - **Rezepte.** Der Reiter öffnet direkt die Rezeptsammlung. Instagram-Reels und Beiträge über das Android-Teilen-Menü oder per Link speichern, Titel selbst vergeben und optional ein eigenes Bild wählen. Wenn verfügbar, verwendet Daylo das Vorschaubild der Quelle. Ein Tipp auf die Karte öffnet den Originalbeitrag. Der Entwurf zeigt zwei Karten pro Zeile und eine Titelsuche.
-- **Android-Homescreen.** Aufgaben und Einkaufsartikel direkt außerhalb der App abhaken. Eine spätere Inselansicht kann ein aktuelles Standbild und den Coinstand zeigen.
+- **Android-Homescreen.** Ein anpassbares Aufgaben-Widget und zwei kleine Widgets für Gym und Insel haben Vorrang. Der Einkauf bleibt in der App.
 
 ## Reihenfolge
 
@@ -43,8 +43,17 @@ Auch selbst erstellte Aufgaben bringen eine kleine einheitliche Belohnung. Vorsc
 
 ## Gym
 
+- Die Überarbeitung erhält alle bisherigen Funktionen, insbesondere die schnelle Eingabe von Dropsätzen und Gewichtssteigerungen. Das laufende Training zeigt weder Fortschrittsbalken noch Pflichtzähler. Einzelne Übungen wie Crunches dürfen beim Abschluss offen bleiben.
+
 - Auf der Gym-Startseite steht „Ganzkörper starten“ im Mittelpunkt. Upper und Lower bleiben über kleinere Schaltflächen erreichbar.
 - Zu Beginn sind alle Übungen aufgeklappt. Sie lassen sich in beliebiger Reihenfolge bearbeiten. Ist ein Gerät belegt, kann die Übung offen bleiben. Alle Eingaben bleiben beim Wechsel erhalten.
 - Beim Abhaken klappt nur die erledigte Übung an ihrem bisherigen Platz zusammen. Die kompakte Zeile zeigt Haken, Namen, Gewicht und Wiederholungen. Über den Pfeil lässt sich die Übung zur Korrektur wieder öffnen. Aufklappen und Erledigt-Status sind unabhängig.
-- Langes Drücken auf den Übungsnamen öffnet die Bearbeitung des Wiederholungsziels. Änderungen gelten sofort und für künftige Einheiten dieses Plans. Erfasste Werte und frühere Einheiten bleiben erhalten.
+- Nur langes Drücken auf die Übung öffnet im Training ohne sichtbaren Bearbeitungsstift die Bearbeitung des Wiederholungsziels. Änderungen gelten sofort und für künftige Einheiten dieses Plans. Erfasste Werte und frühere Einheiten bleiben erhalten.
 - Nach dem Training sind Coins, XP, Begleiter und „Fertig“ direkt sichtbar. Die Kraftentwicklung und weitere Auswertungen stehen unter „Details anzeigen“.
+
+## Android-Widgets
+
+- Aufgaben lassen sich auf dem Homescreen direkt abhaken. Das Widget ist im Raster des Android-Launchers in Höhe und Breite veränderbar, bis hin zu einer halben Bildschirmseite oder mehr. Die große Ansicht zeigt Heute und Anstehend mit Fristen. Die Liste lässt sich bei Bedarf scrollen.
+- Gym (1×1) startet Ganzkörpertraining oder öffnet die laufende Einheit.
+- Insel (1×1) öffnet über eine Pixelinsel die Inselansicht.
+- Haushalt und kombinierte Tagesübersicht sind optionale spätere Ergänzungen.
