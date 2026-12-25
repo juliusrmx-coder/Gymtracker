@@ -107,7 +107,8 @@ function todayPage() {
   const weekdays=Array.from({length:7},(_,i)=>dateKey(dayAt(key,start+i)));
   const weekly=tasks.filter(t=>t.done?weekdays.includes(t.done):weekdays.includes(t.plan||t.due));
   const finished=weekly.filter(t=>t.done).length;
-  const focus=tasks.filter(t=>t.done?t.done===key:t.plan===key||t.due===key||(key===today() && t.due && t.due<key));
+  const focus=tasks.filter(t=>t.done?t.done===key:t.plan===key||t.due===key||(key===today() && (t.due||t.plan) && (t.due||t.plan)<key));
+  const undated=tasks.filter(t=>!t.done&&!t.due&&!t.plan);
   const later=tasks.filter(t=>!t.done && (t.due||t.plan)>today() && !focus.includes(t));
   const done=focus.filter(t=>t.done);
   const cleaning=key===today()?choresForDay(key):[];
@@ -126,6 +127,7 @@ function todayPage() {
       ${cleaned.map(x=>`<button class="job" data-do="household">${ic('check')}${chores[x.key].label}</button>`).join('')}
       ${done.length?taskRows(done):''}</details>`:''}
     <div class="home-cards">${homeCards(key,weekly,finished,key===today()?householdSummary(key,[]):'')}</div>
+    ${undated.length?panelTitle('Ohne Frist')+taskRows(undated):''}
     ${panelTitle('Anstehend')}
     ${taskRows(later,'Keine weiteren Fristen.')}
     <button aria-label="Hinzufügen" class="fab" data-do="quick">${ic('plus')}</button>
@@ -140,7 +142,7 @@ function listsPage() {
     ${taskRows(sortedTasks().filter(t=>!t.done),'Deine offenen Aufgaben erscheinen hier.')}
     <details><summary>Erledigt</summary>${taskRows(sortedTasks().filter(t=>t.done),'Noch keine Einträge.')}</details>
     ${panelTitle('Meine Listen','<button data-do="list">+ Liste</button>')}
-    <div class="chips">${data.daylo.lists.map(l=>`<button data-do="select" data-list="${esc(l)}" aria-pressed="${l===currentList}">${esc(l)}</button>`).join('')}</div>
+    <div class="chips">${data.daylo.lists.map(l=>`<button data-do="select" data-list="${esc(l)}" aria-pressed="${l===currentList}">${l==='Einkauf'?'Einkaufsliste':esc(l)}</button>`).join('')}</div>
     ${currentList==='Einkauf'?basket():`<button class="btn full" data-do="item">+ Eintrag hinzufügen</button>
     ${taskRows(items.filter(t=>!t.done),'Liste leer')}
     <details><summary>Abgehakt</summary>${taskRows(items.filter(t=>t.done),'Noch keine Einträge.')}</details>`}
@@ -255,6 +257,7 @@ function dayAction({do:action,index,day,list}) {
       history.pushState({gymPage:'market'},'');
       return switchMarket(true);
     case 'exit': return history.back();
+    case 'finish-shop': return finishShopping();
     case 'route': return editRoute();
     case 'buy': return purchase(i);
     case 'undo': return purchase();
@@ -271,7 +274,7 @@ function dayAction({do:action,index,day,list}) {
     case 'item': {
       const target=action==='shopping'?'Einkauf':currentList;
       const prompt=target==='Einkauf'?'2 Äpfel, 1,5 l Milch, Brot':'Ein Eintrag pro Zeile';
-      return sheet(target,`<textarea class="field" autofocus name="items" rows="4" placeholder="${prompt}" required></textarea>`,f=>{
+      return sheet(target==='Einkauf'?'Artikel hinzufügen':target,`<textarea class="field" autofocus name="items" rows="4" placeholder="${prompt}" required></textarea>`,f=>{
         const items=target==='Einkauf'?splitBasket(f.items):f.items.split(/\n/).map(x=>x.trim()).filter(Boolean);
         if(!items.length)return false;
         for(const title of items)state.tasks.push({title,list:target,priority:0});
@@ -288,7 +291,7 @@ function dayAction({do:action,index,day,list}) {
       const s=rows[i]||{};
       return editRecord(rows,i,'Einsatz',field('Datum','day',s.day||today(),'type="date" required')+
         field('Stunden','hours',s.hours??2,'type="number" step="0.25" min="0.25" max="24" required')+
-        field('Euro pro Stunde','rate',s.rate??rows.at(-1)?.rate,'type="number" min="0" step="0.01" required')+
+        field('Euro pro Stunde','rate',s.rate??30,'type="number" min="0" step="0.01" required')+
         `<label><input type="checkbox" name="submitted" ${s.submitted?'checked':''}> Eingereicht</label>`,
         f=>({day:f.day,hours:Number(f.hours),rate:Number(f.rate),submitted:!!f.submitted}));
     }
@@ -322,6 +325,17 @@ let pressTimer, pressX, pressY;
 function cancelPress(){clearTimeout(pressTimer)}
 document.addEventListener('pointerdown',e=>{
   cancelPress();
+  if(e.target.closest('[data-goal]'))delete e.target.closest('[data-goal]').dataset.held;
+  const goal=e.target.closest('[data-goal]');
+  if(goal&&goal.dataset.count!=='0'&&e.isPrimary&&e.button===0){
+    pressX=e.clientX;pressY=e.clientY;
+    pressTimer=setTimeout(()=>{
+      if(!goal.isConnected)return;
+      goal.dataset.held='1';
+      undoDaily(goal.dataset.goal);
+    },550);
+    return;
+  }
   const card=e.target.closest('.exercise-card');
   if(!card||e.target.closest('input,.up-btn,.drop-btn'))return;
   pressX=e.clientX;pressY=e.clientY;
@@ -334,7 +348,7 @@ document.addEventListener('pointermove',e=>{
   if(Math.hypot(e.clientX-pressX,e.clientY-pressY)>10)cancelPress();
 });
 document.addEventListener('contextmenu',e=>{
-  if(e.target.closest('.exercise-card')&&!e.target.closest('input'))e.preventDefault();
+  if(e.target.closest('[data-goal]')||e.target.closest('.exercise-card')&&!e.target.closest('input'))e.preventDefault();
 });
 document.addEventListener('click',e=>{
   const button=e.target.closest('#app [data-do]');
@@ -362,7 +376,7 @@ const dailyGoals = [
 function dailyChecks(){
   return `<div class="daily-checks" role="group" aria-label="Heute">
     ${dailyGoals.map(([type,label,max,icon])=>`
-      <button data-goal="${type}" onclick="islandQuick('${type}')">
+      <button data-goal="${type}" title="Gedrückt halten zum Widerrufen" onclick="tapDaily(this)">
         <svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${label}
         <span aria-hidden="true">${'<i></i>'.repeat(max)}</span>
       </button>`).join('')}
@@ -379,8 +393,9 @@ function refreshDailyChecks(){
   for(const [type,label,max] of dailyGoals){
     const button=document.querySelector('[data-goal="'+type+'"]');
     const count=Math.min(max,events.filter(e=>e.day===day && e.type===type).length);
-    button.disabled=count>=max;
-    button.setAttribute('aria-label',`${label} heute, ${count} von ${max}`);
+    button.dataset.count=count;
+    button.dataset.full=String(count>=max);
+    button.setAttribute('aria-label',`${label} heute, ${count} von ${max}${count?', zum Widerrufen gedrückt halten':''}`);
     button.querySelectorAll('i').forEach((el,i)=>el.textContent=i<count?'✓':'');
   }
 }
@@ -419,4 +434,27 @@ function paintCompanion(){
       }
     }
   }
+}
+
+function gymStreak(){
+  const week=weekStart(today());
+  const thisWeek=sortedSessions().filter(s=>weekStart(dateKey(s.endTime||s.startTime))===week).length;
+  const multiplier=streakMultiplier();
+  const weeks=Math.round((multiplier-1)*10)+(thisWeek>=2?1:0);
+  return `<span class="gym-streak" title="Mindestens zwei Trainings pro Woche">${ic('chart','sm')} ${weeks} ${weeks===1?'Woche':'Wochen'} · ×${fmt(multiplier,1)}</span>`;
+}
+function tapDaily(button){
+  if(button.dataset.held){delete button.dataset.held;return}
+  if(button.dataset.full==='true')return toast('Zum Widerrufen gedrückt halten.');
+  islandQuick(button.dataset.goal);
+}
+function undoDaily(type){
+  const label=type==='fruit'?'Letzten Apfel':'Shake';
+  const dialog=sheet(label+' widerrufen?',
+    `<small>Der heutige Eintrag und seine Belohnung werden zurückgenommen.</small>
+    <button type="button" class="btn full" data-revoke>Widerrufen</button>`);
+  dialog.querySelector('[data-revoke]').onclick=()=>{
+    dialog.close();
+    islandSend({kind:'undo-daily',type,day:today()});
+  };
 }

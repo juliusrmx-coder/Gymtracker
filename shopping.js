@@ -85,12 +85,13 @@ function basket(full=false){
     </section>`).join('');
   return `<div class="basket">
     ${full?`<header><div><h1>Einkauf</h1><small aria-live="polite">${count} offen</small></div>
-        <button data-do="exit">Fertig ${ic('check')}</button></header>`:
+        <button data-do="exit">Zurück</button></header>`:
       `<div class="basket-tools"><button data-do="item">${ic('plus')} Artikel</button>
        <button data-do="market">Einkaufsmodus</button>
        <button data-do="route" aria-label="Einkauf einstellen">${ic('settings')}</button></div>`}
-    ${body||`<p>${done.length?'Alles abgehakt.':'Deine Einkaufsliste ist leer.'}</p>`}
+    ${body||`<p>${done.length?'Alles abgehakt.':'Tippe auf „+ Artikel“ und gib mehrere Produkte mit Komma oder Zeilenumbruch ein.'}</p>`}
     ${done.length?`<details><summary>Abgehakt · ${done.length}</summary>${taskRows(done)}</details>`:''}
+    ${done.length?'<button class="btn secondary full finish-shop" data-do="finish-shop">Einkauf abschließen</button>':''}
     ${full&&lastPurchase?.done?`<div class="undo"><span>✓ ${esc(lastPurchase.title)}</span><button data-do="undo">Rückgängig</button></div>`:''}
   </div>`;
 }
@@ -161,4 +162,24 @@ function purchase(index){
   save();
   render();
   if(t.done&&marketPrefs().buzz)navigator.vibrate?.(25);
+}
+
+function finishShopping(){
+  const state=data.daylo;
+  const purchased=state.tasks.filter(t=>t.list==='Einkauf'&&t.done);
+  if(!purchased.length)return;
+  const dialog=sheet('Einkauf abschließen',
+    `<p>${purchased.length} abgehakte Artikel entfernen? Offene Artikel bleiben auf der Einkaufsliste.</p>
+     <button type="button" class="btn full" data-finish>Abgehakte entfernen</button>
+     <button type="button" data-keep>Liste behalten</button>`);
+  function close(){
+    dialog.close();
+    if(screen==='market')history.back();
+  }
+  dialog.querySelector('[data-keep]').onclick=close;
+  dialog.querySelector('[data-finish]').onclick=()=>{
+    state.tasks=state.tasks.filter(t=>!purchased.includes(t)||!t.done);
+    lastPurchase=null;
+    save();render();close();
+  };
 }

@@ -170,7 +170,7 @@ async function toggleAlerts(){
 let checkingAlerts=false;
 async function checkReminders(){
   if(!data?.daylo)return;
-  const reminders=data.daylo.tasks.filter(t=>!t.list&&!t.done&&t.remind&&!t.dismissed&&Date.parse(t.remind)<=Date.now())
+  const reminders=data.daylo.tasks.filter(t=>!t.list&&!t.done&&t.remind&&!t.dismissed&&t.remind<=berlinClock())
     .sort((a,b)=>a.remind.localeCompare(b.remind));
   const box=document.getElementById('task-alerts');
   if(box){

@@ -7,6 +7,7 @@ const noteBlock=(kind='text')=>({kind,text:'',url:'',time:'',price:'',done:false
   stamp:kind==='stamp'?dateTime(Date.now()):''});
 function validNotes(s){
   if(s.noteStyle!==undefined&&!['plain','soft'].includes(s.noteStyle))return false;
+  if(s.noteFolders!==undefined&&(!Array.isArray(s.noteFolders)||!s.noteFolders.every(f=>typeof f==='string')))return false;
   if(s.notes===undefined)return true;
   const str=v=>typeof v==='string';
   return Array.isArray(s.notes)&&s.notes.every(n=>n&&str(n.id)&&n.id&&str(n.title)&&str(n.folder)
@@ -52,54 +53,87 @@ function morePage(){
     `<button class="job panel" data-action="navigate" data-screen="${id}">${ic(icon)}<strong>${label}</strong>${ic('chevron-right','sm')}</button>`).join('')}</main>`;
 }
 const nb=(action,label,cls='')=>`<button type="button" class="${cls}" data-note="${action}">${label}</button>`;
+let activeFolder='',searching=false;
+const foldersFor=s=>[...new Set([...(s.noteFolders||[]),...(s.notes||[]).map(x=>x.folder)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
+const folderGlyph=(i)=>`<svg viewBox="0 0 24 22" width="25" height="23" aria-hidden="true" style="color:var(--folder${i%6})"><path fill="currentColor" opacity=".54" d="M1 5q0-3 3-3h5l3 3h8q3 0 3 3v9H1Z"/><rect x="1" y="7" width="22" height="13" rx="3" fill="currentColor"/></svg>`;
+const sorts={updated:'Bearbeitet',created:'Erstellt',az:'A–Z'};
+function visibleNotes(s,folder,trash){
+  return (s.notes||[]).filter(n=>!!n.deleted===trash&&(!folder||folder===n.folder))
+    .sort((a,b)=>Number(!!b.pin)-Number(!!a.pin)||(s.noteSort==='az'?noteName(a).localeCompare(noteName(b),'de',{numeric:true}):
+      s.noteSort==='created'?b.created-a.created:b.updated-a.updated));
+}
+const noteName=n=>n.title.trim()||n.parts.flatMap(p=>p.blocks).find(b=>!b.private&&b.text.trim())?.text.trim().split('\n')[0].slice(0,75)||'Ohne Titel';
+function addFolder(n){
+  sheet('Neuer Ordner',field('Name','name','','required maxlength="45"'),({name})=>{
+    const folder=name.trim();
+    if(!folder)return false;
+    const s=data.daylo;
+    const label=foldersFor(s).find(f=>f.toLowerCase()===folder.toLowerCase())||folder;
+    if(!s.noteFolders?.includes(label))(s.noteFolders??=[]).push(label);
+    if(n){n.folder=label;touchNote(n)}else activeFolder=label;
+  });
+}
 function notesPage(){
-  const notes=data.daylo.notes||[],n=currentNote();
-  let body;
-  if(n)body=sharing?sharePage(n):noteEditor(n,notes);
-  else{
-    const list=notes.filter(x=>!!x.deleted===noteTrash).sort((a,b)=>Number(!!b.pin)-Number(!!a.pin)||b.updated-a.updated);
-    body=`<div class="section-title"><h1>${noteTrash?'Papierkorb':'Notizen'}</h1>${nb('trash',noteTrash?'Zurück':'Papierkorb')}</div>
-    ${noteTrash?'':`<div class="note-row">${nb('new','+ Notiz','btn')}${nb('trip','+ Reise planen','btn secondary')}</div>
+  const s=data.daylo,n=currentNote();
+  if(n)return `<main class="daily notes">${sharing?sharePage(n):noteEditor(n,s)}</main>`;
+  const folders=foldersFor(s);
+  if(!folders.includes(activeFolder))activeFolder='';
+  const list=visibleNotes(s,activeFolder,noteTrash);
+  const title=noteTrash?'Papierkorb':activeFolder||'Notizen';
+  return `<main class="daily notes">
+    <div class="note-row">${activeFolder||noteTrash?nb('all',ic('arrow-left')):''}<h1>${esc(title)}</h1>
+    <button data-note="search" aria-label="Suchen"><svg class="ic" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></div>
+    ${searching?'<input id="note-search" class="field" placeholder="Notizen durchsuchen">':''}
+    ${noteTrash?'':`<div class="note-row">${nb('new',ic('plus','sm')+' Neue Notiz','btn')}${nb('trip',ic('calendar','sm')+' Reise','btn secondary')}</div>
     <form id="new-trip" class="panel" hidden><h2>Reise planen</h2>
       <input class="field" placeholder="Reiseziel" name="destination" required>
       <div class="note-row"><label>Von<input class="field" type="date" name="from" required></label>
       <label>Bis<input class="field" type="date" name="until" required></label></div>
-      <button class="btn full">Tagesabschnitte erstellen</button></form>`}
-    ${list.length?`<input class="field" id="note-search" placeholder="Notizen und Ordner suchen">
-    ${list.map(x=>`<div class="panel note-card" data-nid="${esc(x.id)}">
-    <button data-note="open"><small>${esc(x.folder||'Notizen')} · ${dateTime(x.updated)}</small>
-    <h2>${x.pin?'★ ':''}${esc(x.title||'Ohne Titel')}</h2>
-    <small>${esc(x.parts.map(partName).filter(Boolean)[0]||x.parts.flatMap(p=>p.blocks).find(b=>!b.private&&b.text)?.text.slice(0,90)||'')}</small></button>
-    ${noteTrash?nb('restore','Wiederherstellen'):''}</div>`).join('')}`:`<p class="helper">${noteTrash?'Der Papierkorb ist leer.':'Halte eine Idee fest oder starte mit einem Abschnitt für jeden Reisetag.'}</p>`}`;
-  }
-  return `<main class="daily notes">${body}</main>`;
+      <button class="btn full">Tagesabschnitte erstellen</button></form>
+    ${activeFolder||searching?'':`<div class="note-row"><h2>Ordner</h2>${nb('folder','+ Ordner')}</div>
+      <div class="folder-grid">${folders.map((f,i)=>`<button data-note="filter" data-folder="${esc(f)}">${folderGlyph(i)}<span>${esc(f)}</span><small>${list.filter(x=>x.folder===f).length}</small></button>`).join('')}</div>`}`}
+    <div class="note-row"><h2>${activeFolder||noteTrash?'Einträge':'Alle Notizen'}</h2><select id="note-sort" aria-label="Sortieren nach">${Object.entries(sorts).map(([v,t])=>`<option value="${v}" ${s.noteSort===v?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="note-list">${list.map(x=>`<div class="note-card" data-nid="${esc(x.id)}">
+      <button data-note="open"><strong>${x.pin?'★ ':''}${esc(noteName(x))}</strong>
+      <small>${esc(x.folder||'Notizen')} · ${dateFmt(dateKey(s.noteSort==='created'?x.created:x.updated))}</small></button>
+      ${noteTrash?nb('restore','Wiederherstellen'):ic('chevron-right','sm')}</div>`).join('')||'<p>Noch keine Notizen.</p>'}</div>
+    ${noteTrash||activeFolder?'':nb('trash','Papierkorb','muted')}</main>`;
 }
-function noteEditor(n,notes){
-  return `<div class="note-row">${nb('back','‹ Notizen') }${nb('pin',n.pin?'★ Angeheftet':'Anheften')}${nb('share','Teilen','btn')}</div>
+const menu=(title,body)=>`<details class="nmenu"><summary aria-label="${title}">•••</summary><div>${body}</div></details>`;
+const moveOptions=()=>nb('up','Nach oben')+nb('down','Nach unten')+nb('delete','Löschen');
+function noteEditor(n,s){
+  return `<div class="note-row">${nb('back','‹ Notizen')}<span style="flex:1"></span>${nb('share','Teilen')}
+    ${menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+nb('remove','In Papierkorb'))}</div>
     <input class="ntitle" placeholder="Titel" data-nfield="title" value="${esc(n.title)}">
-    <small>Erstellt am ${dateTime(n.created)}</small>
-    <input class="field" data-nfield="folder" list="folders" value="${esc(n.folder)}" placeholder="Ordner">
-    <datalist id="folders">${[...new Set(notes.map(x=>x.folder).filter(Boolean))].map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>
-    ${n.parts.map((p,i)=>`<section class="panel" data-part="${i}">
-      <div class="note-row"><input data-nfield="title" value="${esc(p.title)}" placeholder="Abschnitt" class="nhead">
-      ${nb('fold',p.fold?'Öffnen':'Schließen')}</div>
-      ${p.fold?esc(partName(p)):`<input aria-label="Datum" type="date" data-nfield="day" value="${esc(p.day)}">
-      ${p.blocks.map(blockEditor).join('')}
-      <div class="note-row"><select class="field" aria-label="Block hinzufügen"><option value="">+ Block hinzufügen</option>
-      ${Object.entries(noteKinds).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
-      <details><summary>Abschnitt</summary>${nb('up','Hoch') }${nb('down','Runter') }${nb('delete','Löschen')}</details></div>`}</section>`).join('')}
-    <div class="note-row">${nb('part','+ Abschnitt','btn secondary')}${nb('remove','In Papierkorb')}</div>`;
+    <div class="note-row"><select aria-label="Ordner" id="note-folder"><option value="">Ohne Ordner</option>
+    ${foldersFor(s).map(f=>`<option value="${esc(f)}" ${f===n.folder?'selected':''}>${esc(f)}</option>`).join('')}
+    <option data-add>+ Neuer Ordner</option></select><small>${dateTime(n.created)}</small></div>
+    ${n.parts.map((p,i)=>`<section class="paper" data-part="${i}">
+      ${n.parts.length>1||p.day||p.title||p.fold?`<div class="note-row">
+      ${p.day?`<input aria-label="Datum" type="date" data-nfield="day" value="${esc(p.day)}">`:''}
+      ${p.day&&!p.title?'':`<input data-nfield="title" value="${esc(p.title)}" placeholder="Abschnitt" class="nhead">`}
+      ${nb('fold',ic(p.fold?'chevron-right':'chevron-down','sm'))}
+      ${menu('Abschnitt',nb('section','Bearbeiten')+moveOptions())}</div>`:''}
+      ${p.fold?'':`${p.blocks.map(blockEditor).join('')}
+      <select class="add-block" aria-label="Hinzufügen"><option value="">＋ Hinzufügen</option>
+      ${Object.entries(noteKinds).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+      <option value="part">Neuer Abschnitt</option><option value="section">Abschnitt bearbeiten</option></select>`}</section>`).join('')}
+      ${n.parts.length?'':nb('part','+ Abschnitt')}`;
 }
 function blockEditor(b,j){
   const field=(k,type,label)=>`<input type="${type}" aria-label="${label}" placeholder="${label}" data-nfield="${k}" value="${esc(b[k])}" ${type==='number'?'step="0.01"':''}>`;
-  return `<div class="nblock" data-block="${j}"><div class="note-row">
-    <small>${b.stamp||''?esc(b.stamp):noteKinds[b.kind]}</small>
-    <label><input type="checkbox" data-nfield="private" ${b.private?'checked':''}> Privat</label>
-    <details><summary>Optionen</summary>${nb('up','Hoch')}${nb('down','Runter')}${nb('copy','Duplizieren')}${nb('delete','Löschen')}</details></div>
-    ${b.kind==='event'?field('time','time','Uhrzeit'):b.kind==='cost'?field('price','number','Betrag in €'):''}
-    <div class="note-row">${b.kind==='check'?`<input type="checkbox" data-nfield="done" aria-label="Erledigt" ${b.done?'checked':''}>`:''}
-    <textarea data-nfield="text" rows="2" placeholder="${b.kind==='link'?'Linktitel':'Schreib etwas …'}">${esc(b.text)}</textarea></div>
-    ${b.kind==='link'?`${field('url','url','https://…')}<a target="_blank" rel="noopener noreferrer" ${validLink(b.url)?`href="${esc(b.url)}"`:'hidden'}>Link öffnen ↗</a>`:''}</div>`;
+  return `<div class="nblock" data-block="${j}">
+    ${b.private?'<small>Privat</small>':''}${b.stamp?`<small>${esc(b.stamp)}</small>`:''}
+    <div class="note-row">
+    ${b.kind==='event'?field('time','time','Uhrzeit'):b.kind==='cost'?field('price','number','Betrag in €'):b.kind==='check'?`<input type="checkbox" data-nfield="done" aria-label="Erledigt" ${b.done?'checked':''}>`:b.kind==='idea'?'💡':''}
+    <textarea data-nfield="text" rows="1" placeholder="${b.kind==='link'?'Linktitel':b.kind==='event'?'Programmpunkt':'Schreib etwas …'}">${esc(b.text)}</textarea>
+    ${menu('Blockoptionen',`<label><input type="checkbox" data-nfield="private" ${b.private?'checked':''}> Privat</label>`+nb('copy','Duplizieren')+moveOptions())}</div>
+    ${b.kind==='link'?`${field('url','url','https://…')}<a target="_blank" rel="noopener noreferrer" ${validLink(b.url)?`href="${esc(b.url)}"`:'hidden'}>Link öffnen</a>`:''}</div>`;
+}
+function editPart(n,p){
+  sheet('Abschnitt',field('Überschrift','title',p.title)+field('Datum','day',p.day,'type="date"'),v=>{
+    Object.assign(p,v);touchNote(n);
+  });
 }
 function sharePage(n){
   const soft=data.daylo.noteStyle==='soft';
@@ -128,13 +162,14 @@ async function sendNote(n,action){
   }catch(e){if(e.name!=='AbortError')toast(action==='clip'?'Bitte Vorschau markieren und kopieren.':e.message)}
 }
 function openNote(n){
+  searching=false;
   noteId=n?.id||'';sharing=false;hiddenParts.clear();
   window.scrollTo(0,0);render();
 }
-function createNote(title,parts,folder=''){
+function createNote(title,parts,folder=activeFolder){
   const n={id:uid(),title,folder,created:Date.now(),updated:Date.now(),parts};
   (data.daylo.notes??=[]).push(n);save();openNote(n);
-  document.querySelector('.notes .ntitle').focus();
+  document.querySelector('.notes textarea')?.focus();
 }
 document.addEventListener('submit',e=>{
   if(e.target.id!=='new-trip')return;
@@ -145,7 +180,7 @@ document.addEventListener('submit',e=>{
   for(let i=0;i<366;i++){
     const day=dateKey(dayAt(from,i));
     const part=noteSection('',day);part.blocks.push(noteBlock('event'));parts.push(part);
-    if(day===until)return createNote(destination,parts,'Reisen');
+    if(day===until)return createNote(destination,parts,activeFolder||'Reisen');
   }
   toast('Bitte höchstens 366 Tage auswählen.');
 });
@@ -175,6 +210,7 @@ document.addEventListener('input',e=>{
   if(!key)return;
   const {n,p,b}=locateNote(el);
   (b||p||n)[key]=el.type==='checkbox'?el.checked:el.value;
+  if(key==='private'){touchNote(n);render();return}
   if(key==='url'){
     const link=el.nextElementSibling;
     link.hidden=!validLink(el.value);
@@ -183,16 +219,33 @@ document.addEventListener('input',e=>{
   touchNote(n);
 });
 document.addEventListener('change',e=>{
-  if(!e.target.matches('.notes select')||!e.target.value)return;
+  if(e.target.id==='note-sort'){data.daylo.noteSort=e.target.value;save();render();return}
+  if(e.target.id==='note-folder'){
+    const n=currentNote();
+    if(e.target.selectedOptions[0].hasAttribute('data-add')){e.target.value=n.folder;return addFolder(n)}
+    n.folder=e.target.value;touchNote(n);return;
+  }
+  if(!e.target.matches('.add-block')||!e.target.value)return;
   const {n,p}=locateNote(e.target);
+  if(e.target.value==='part')return newPart(n);
+  if(e.target.value==='section'){e.target.selectedIndex=0;return editPart(n,p)}
   p.blocks.push(noteBlock(e.target.value));touchNote(n);render();
   document.querySelectorAll('.notes [data-part]')[n.parts.indexOf(p)].querySelectorAll('textarea')[p.blocks.length-1].focus();
 });
+function newPart(n){
+  n.parts.push({...noteSection(),blocks:[noteBlock()]});touchNote(n);render();
+  document.querySelector('.notes section:last-of-type .nhead').focus();
+}
 document.addEventListener('click',e=>{
+  for(const d of document.querySelectorAll('.nmenu[open]'))if(!d.contains(e.target))d.open=false;
   const el=e.target.closest('[data-note]');
   if(!el)return;
   const a=el.dataset.note;
   const {n,p,b,index,rows}=locateNote(el);
+  if(a==='folder')return addFolder();
+  if(a==='all'||a==='filter'){activeFolder=el.dataset.folder||'';noteTrash=false;return openNote()}
+  if(a==='search'){searching=!searching;render();document.getElementById('note-search')?.focus();return}
+  if(a==='section')return editPart(n,p);
   if(a==='new')return createNote('',[{...noteSection(),blocks:[noteBlock()]}]);
   if(a==='trip'){const form=document.querySelector('#new-trip');form.hidden=!form.hidden;return}
   if(a==='trash'){noteTrash=!noteTrash;return openNote()}
@@ -207,7 +260,7 @@ document.addEventListener('click',e=>{
   if(a==='share'||a==='edit'){sharing=a==='share';hiddenParts.clear();window.scrollTo(0,0);return render()}
   if(a==='soft'||a==='plain'){data.daylo.noteStyle=a;save();return render()}
   if(['clip','wa','send'].includes(a))return sendNote(n,a);
-  if(a==='part')n.parts.push(noteSection());
+  if(a==='part')return newPart(n);
   if(a==='pin')n.pin=!n.pin;
   if(a==='fold')p.fold=!p.fold;
   if(a==='delete'){
@@ -221,5 +274,5 @@ document.addEventListener('click',e=>{
     rows.splice(to,0,rows.splice(index,1)[0]);
   }
   touchNote(n);render();
-  if(a==='part')document.querySelector('.notes section:last-of-type .nhead').focus();
+
 });

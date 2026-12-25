@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha10';
+const APP_VERSION = '1.0.0-alpha11';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -11,7 +11,8 @@ const appNode = document.getElementById('app');
 const modalRoot = document.getElementById('modal-root');
 let data, db = null, storageMethod = 'indexeddb';
 let screen = 'today', selectedPlan = 'full', selectedExercise = '', statsPeriod = 'all';
-let currentMonth = firstMonth(new Date()), selectedCalendarDay = '';
+let berlinFormat;
+let currentMonth = firstMonth(new Date(berlinClock().slice(0,10)+'T12:00:00')), selectedCalendarDay = '';
 let detailSessionId = '', modal = null, saveTimer = null, ticker = null, toastTimer = null;
 let lastSaved = false;
 const uid = () => 'id_'+Math.random().toString(36).slice(2,9)+'_'+Date.now().toString(36);
@@ -19,12 +20,16 @@ const ic = (name,small='') => `<svg class="ic ${small}" aria-hidden="true"><use 
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = x => {if(x===null||x===undefined||String(x).trim()==='')return null;let n=Number(String(x).trim().replace(',','.'));return Number.isFinite(n)?n:null;};
 const fmt = (n,d=1) => Number(n).toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0});
-const dateKey = d => {const x=new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+function berlinClock(value=Date.now()){
+  const dt=berlinFormat??=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  return dt.format(value).replace(' ','T');
+}
+const dateKey = d => {if(typeof d==='number')return berlinClock(d).slice(0,10);const x=new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
 const today = () => dateKey(Date.now());
 const isoDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(new Date(s+'T12:00:00').getTime())&&dateKey(new Date(s+'T12:00:00'))===s;
 const dateFmt = s => {try{return new Date(s+'T12:00:00').toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}catch{return s}};
 const shortDate = s => {try{return new Date(s+'T12:00:00').toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}catch{return s}};
-const dateTime = ms => new Date(ms).toLocaleDateString('de-DE',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const dateTime = ms => new Date(ms).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin',hourCycle:'h23'});
 function firstMonth(d){return new Date(d.getFullYear(),d.getMonth(),1);}
 const timeFmt = sec => {sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`};
 function weekStart(day){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)}
@@ -163,7 +168,7 @@ function homeHTML(){
   return `<h1>Gym</h1>
    ${current?`<button class="active-alert" style="width:100%;text-align:left" data-action="navigate" data-screen="training"><div><strong>Training fortsetzen</strong><div><span>${esc(data.plans[current.planId]?.name||'Training')} · <span data-live-time>00:00</span></span></div></div>${ic('chevron-right')}</button>`:''}
    ${current?'':`<section><div class="plan-pills">${Object.values(data.plans).map(p=>`<button class="plan-pill" data-action="start" data-plan="${esc(p.id)}">${esc(p.name)}${p.id==='full'?' starten':''}</button>`).join('')}</div></section>`}
-   ${panelTitle('Deine Übersicht',`<strong class="flame-bonus" aria-label="Trainingsbonus"><span>🔥</span><em>× ${streakMultiplier().toFixed(1).replace('.',',')}</em></strong>`)}
+   ${panelTitle('Deine Übersicht',gymStreak())}
    <div class="home-grid">
       ${homeTile('stats','chart','Statistiken','Gewichte & Bestleistungen')}
       ${homeTile('calendar','calendar','Kalender',`${allComplete.length} Trainings dokumentiert`)}
@@ -392,7 +397,7 @@ async function importBackup(file){
    if(!imported.daylo)imported.daylo=structuredClone(data.daylo);
    clearTimeout(saveTimer);const before=data;currentList='Einkauf';data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha10';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha11';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}finally{restoring=false;scheduleBackup()}
 }
@@ -528,7 +533,7 @@ function islandQuick(type){if(!islandReady){toast('Insel lädt noch.');return}is
 function queueIslandReward(id,payload){try{let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');if(!q.some(x=>(typeof x==='string'?x:x.id)===id))q.push(payload?{id,...payload}:id);localStorage.setItem('gym-island-pending',JSON.stringify(q));flushIslandRewards()}catch(e){toast('Inselbelohnung konnte nicht vorgemerkt werden.')}}
 function sendTrainingFacts(){if(!data?.sessions)return;let best={},facts=[];for(let s of [...data.sessions].sort((a,b)=>a.startTime-b.startTime)){if(s.status!=='completed')continue;let d=new Date(s.endTime||s.startTime),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),f={day,plan:s.planId==='lower'||/unter|lower/i.test(s.planName)?'lower':s.planId==='upper'||/ober|upper/i.test(s.planName)?'upper':'other',pr:[],weight:[],progress:[]};for(let e of s.entries||[]){if(!e.completed||e.weight==null)continue;let id=e.exerciseId,w=Number(e.weight),r=Math.max(0,...e.reps.map(Number)),score=w*(1+r/30),b=best[id];if(b){if(score>b.score)f.pr.push(id);if(w>b.w)f.weight.push(id);if(w>b.w||w===b.w&&r>b.r)f.progress.push(id);}best[id]={w:Math.max(w,b?.w||0),r:w>=(b?.w||0)?Math.max(r,w===b?.w?b.r:0):b.r,score:Math.max(score,b?.score||0)};}facts.push(f);}islandSend({kind:'island-facts',facts});}
 function flushIslandRewards(){try{if(!islandReady||!data)return;sendChores();sendTaskRewards();sendTrainingFacts();const pending=JSON.parse(localStorage.getItem('gym-island-pending')||'[]'),economy=JSON.parse(localStorage.getItem('gymV06Ueconomy')||'null'),ids=new Set((economy?.events||[]).map(e=>e.sessionId));if(economy&&Array.isArray(economy.events))reconcileWeight(pending,economy.events);for(const s of sortedSessions()){if(s.reward&&!ids.has(s.id)&&!pending.some(x=>(typeof x==='string'?x:x.id)===s.id))pending.push({id:s.id,type:'gym',coins:s.reward.coins,xp:s.reward.xp,day:dateKey(s.endTime||s.startTime)})}localStorage.setItem('gym-island-pending',JSON.stringify(pending));for(const x of pending)islandSend(typeof x==='string'?{kind:'island-gym',id:x}:{kind:'island-credit',...x})}catch(e){}}
-window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='daylo-companion'){companionState=m;paintCompanion();return}if(m.kind==='island-state'){refreshDailyChecks()}if(m.kind==='island-close'){if(history.state?.gymPage==='island')history.back();else islandFrame.style.display='none';}if(m.kind==='island-ack'&&m.accepted){
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='daylo-companion'){companionState=m;paintCompanion();return}if(m.kind==='island-state'){refreshDailyChecks()}if(m.kind==='daily-undone'){refreshDailyChecks();toast(m.message)}if(m.kind==='island-close'){if(history.state?.gymPage==='island')history.back();else islandFrame.style.display='none';}if(m.kind==='island-ack'&&m.accepted){
  if(String(m.id).startsWith('task-')){confirmTaskReward(m.id);return}
  if(String(m.id).startsWith('house-')){confirmChore(m.id);return}
  if(/^weight-[0-9]+$/.test(m.id)&&weightPaid(weightLog().find(e=>e.sessionId===m.id))){
@@ -587,3 +592,27 @@ function startUpdateChecks(){
   window.addEventListener('online',()=>checkDayloUpdate());
   checkDayloUpdate();
 }
+
+// Keep ISO values and the native picker, display German wall time in the form.
+function formatPicker(input){
+  const [day,time]=input.value.split('T');
+  const label=input.type==='time'?(day||'––:––'):day?dateFmt(day)+(time?' · '+time.slice(0,5):''):'TT.MM.JJJJ';
+  const dated=day&&input.type==='date'&&input.closest('.paper');
+  input.parentElement.dataset.display=dated?dayAt(day).toLocaleDateString('de-DE',{weekday:'short'})+', '+label:label;
+}
+function decorateDates(root){
+  for(const input of root.querySelectorAll('input[type=date],input[type=time],input[type=datetime-local]')){
+    if(input.closest('.local-picker'))continue;
+    const wrap=document.createElement('span');
+    wrap.className='local-picker '+input.type;
+    input.before(wrap);wrap.append(input);formatPicker(input);
+    input.addEventListener('input',()=>formatPicker(input));
+    input.addEventListener('change',()=>formatPicker(input));
+    input.addEventListener('click',()=>{try{input.showPicker?.()}catch{}});
+  }
+}
+new MutationObserver(records=>{
+  for(const record of records)for(const node of record.addedNodes)
+    if(node.nodeType===1)decorateDates(node);
+}).observe(document.body,{childList:true,subtree:true});
+decorateDates(document);

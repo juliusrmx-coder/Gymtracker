@@ -134,3 +134,56 @@ function drawTier(ctx,kind,x,y,next){
   }
   ctx.restore();
 }
+
+// Keep per-member deltas only for reversible daily events. Team selection can change.
+function awardEvent(event){
+  const {type,day,xp}=event;
+  if(type==='fruit'||type==='shake'){
+    const carry=economy.legacyDaily?.[type];
+    if(carry?.day===day && carry.count>0){
+      carry.count--;
+      return;
+    }
+    const before=collection.members.map(m=>m.xp);
+    distributeXP(xp);
+    event.shares=collection.members.map((m,i)=>[m.uid,m.xp-before[i]]);
+  }else distributeXP(xp);
+}
+
+function undoDailyReward(type,day){
+  if(!['fruit','shake'].includes(type)||day!==localDay())return 'Kein heutiger Eintrag.';
+  const {events}=economy;
+  let index=events.length-1;
+  while(index>=0&&(events[index].day!==day||events[index].type!==type))index--;
+  if(index<0)return 'Kein heutiger Eintrag.';
+  const event=events[index];
+  if(shop.coins<event.coins||economy.xp<event.xp)return 'Die Belohnung wurde bereits ausgegeben.';
+  const changes=[];
+  if(Array.isArray(event.shares)){
+    for(const [uid,delta] of event.shares){
+      const member=collection.members.find(m=>m.uid===uid);
+      if(member&&Number.isFinite(delta)&&delta>=0)changes.push([member,delta]);
+    }
+  }else{
+    // Older backups have no allocation history. Never guess which member received XP.
+    economy.legacyDaily??={};
+    const old=economy.legacyDaily[type];
+    economy.legacyDaily[type]={day,count:1+(old?.day===day?old.count:0)};
+  }
+  for(const [member,delta] of changes)member.xp=Math.max(0,member.xp-delta);
+  events.splice(index,1);
+  shop.coins-=event.coins;
+  economy.xp-=event.xp;
+  document.querySelector('#rewardDate').value=day;
+  for(const d of challengeDefs.filter(d=>d[3]===type)){
+    const state=challengeState(d);
+    if(state.n<state.target)delete economy.pendingGoals[state.key];
+  }
+  for(const d of [...legendMonthly,...legendMilestones]){
+    const key=legendKey(d,legendMonthly.includes(d));
+    if(economy.pendingGoals[key]&&legendProgress(d)<d[2])delete economy.pendingGoals[key];
+  }
+  commitReward();
+  updateHome();refresh();renderPetMarket();renderRewards();redraw19();
+  return type==='fruit'?'Apfel widerrufen.':'Shake widerrufen.';
+}

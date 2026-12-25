@@ -21,3 +21,13 @@ test('Privates und abgewählte Abschnitte beeinflussen auch die Summe nicht',()=
   assert.doesNotMatch(text,/Geheim|Intern|111|500|▪/);
   assert.match(ctx.noteMessage(n,'soft',new Set([1]),true),/▪️ \*Tag\*/);
 });
+test('Ordner, Sortierung und Altdaten ohne Ordnerliste',()=>{
+  const notes=['Wien','Berlin','Köln'].map((title,i)=>({title,folder:i===2?'Ideen':'Reisen',created:i,updated:3-i}));
+  const state={notes};
+  assert.equal(ctx.visibleNotes(state,'Reisen',false)[0].title,'Wien');
+  state.noteSort='created';
+  assert.equal(ctx.visibleNotes(state,'Reisen',false)[0].title,'Berlin');
+  state.noteSort='az';
+  assert.equal(ctx.visibleNotes(state,'',false).map(x=>x.title).join(','),'Berlin,Köln,Wien');
+  assert.equal(ctx.validNotes({noteFolders:[null]}),false);
+});
