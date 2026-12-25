@@ -6,15 +6,14 @@ GymWorld wächst im bestehenden Gymtracker-Repository zur App für die Alltagsor
 
 - **Listen und To-dos.** Eigene Listen anlegen, Aufgaben und Einkaufsartikel abhaken und Mengen für Einkäufe erfassen.
 - **Haushalt.** Aufgaben bei Bedarf wiederholen lassen und pro erledigtem Termin einmal Coins vergeben.
-- **Essensplaner.** Gerichte für einzelne Tage planen und fehlende Zutaten auf die Einkaufsliste übernehmen.
-- **Rezeptideen.** Ideen mit Titel, Link oder Notiz speichern, später Zutaten ergänzen und Gerichte in den Essensplan übernehmen.
+- **Rezepte.** Der Reiter öffnet direkt die Rezeptsammlung. Instagram-Reels und Beiträge über das Android-Teilen-Menü oder per Link speichern, Titel selbst vergeben und optional ein eigenes Bild wählen. Wenn verfügbar, verwendet Daylo das Vorschaubild der Quelle. Ein Tipp auf die Karte öffnet den Originalbeitrag. Der Entwurf zeigt zwei Karten pro Zeile und eine Titelsuche.
 - **Android-Homescreen.** Aufgaben und Einkaufsartikel direkt außerhalb der App abhaken. Eine spätere Inselansicht kann ein aktuelles Standbild und den Coinstand zeigen.
 
 ## Reihenfolge
 
 1. In der bestehenden Web-App eine Einkaufsliste und eine Haushaltsaufgabe mit Coin-Belohnung umsetzen.
 2. Früh eine installierbare Android-Version mit Capacitor und einem ersten nativen Widget testen. Einen bestehenden Backup-Export importieren und prüfen, ob Trainingsdaten und Inselstand erhalten bleiben.
-3. Essensplaner, Rezeptideen und Zutatenübernahme ergänzen.
+3. Die Rezeptsammlung ergänzen. Ein Wochenplan bleibt eine Option für ein späteres Update.
 
 ## Updates mit Codex
 
@@ -26,7 +25,7 @@ Die genaue Höhe der Haushaltsbelohnungen ist offen. Der aktuelle Vorschlag sieh
 
 ## Home und Schnellzugriff
 
-Die feste Navigation zeigt Listen, Essen, Home, Gym und Insel. Home ist mittig hervorgehoben. Oben stehen App-Name, Coinstand und Einstellungen. Die Akzentfarbe ist wählbar, standardmäßig Mint. Hell- und Dunkelmodus können nachts automatisch wechseln.
+Die feste Navigation zeigt Listen, Rezepte, Home, Gym und Arbeit. Home ist mittig hervorgehoben. Oben stehen App-Name Daylo, Insel-Button, Coinstand und Einstellungen. Die Akzentfarbe ist wählbar, standardmäßig Mint. Hell- und Dunkelmodus können nachts automatisch wechseln.
 
 - Die Wochenleiste zeigt die Aufgaben des ausgewählten Tages. Termine bleiben in Google Kalender.
 - Heute zeigt fällige und eingeplante Aufgaben einschließlich Haushalt, überfällige zuerst. Erledigte Einträge lassen sich einklappen. Ein Balken zeigt den Tagesfortschritt.
