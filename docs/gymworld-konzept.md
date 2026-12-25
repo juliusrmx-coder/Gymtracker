@@ -68,3 +68,7 @@ Unter **Einstellungen → Datensicherung** zeigt Daylo den letzten erfolgreichen
 
 - **Backup exportieren** erstellt eine einzelne Datei mit dem aktuellen Stand aller Module einschließlich Trainingsverlauf, Insel, Aufgaben, Listen, Haushalt, Arbeit, Rezeptlinks, lokal gespeicherten Bildern und Einstellungen. Der Android-Dateidialog erlaubt die Wahl eines lokalen Ordners oder eines angeschlossenen USB-Sticks.
 - **Backup importieren** öffnet die Datei auf dem neuen Gerät. Daylo prüft die Datei vor dem Ersetzen vorhandener Daten und unterstützt weiterhin bestehende GymTracker-Exporte.
+
+## App-Symbol
+
+Gewählt ist Variante A oben links aus der Viererübersicht. Auf dunkelgrünem Grund steht mittig das große mintgrüne D mit Haken. Unten rechts sitzt eine kleine, dezent abgesetzte Insel mit zwei unterschiedlich hohen Palmen und kurzen Wellen darunter. Die Hantel entfällt.
