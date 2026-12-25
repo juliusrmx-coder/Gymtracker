@@ -14,6 +14,19 @@ import java.nio.charset.StandardCharsets;
 
 @CapacitorPlugin(name = "DayloExport")
 public class DayloExport extends Plugin {
+    @PluginMethod public void shareText(PluginCall call) {
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, call.getString("text", ""));
+        boolean whatsapp = call.getBoolean("whatsapp", false);
+        if (whatsapp) send.setPackage("com.whatsapp");
+        try {
+            getActivity().startActivity(whatsapp ? send : Intent.createChooser(send, "Notiz teilen"));
+            call.resolve();
+        } catch (android.content.ActivityNotFoundException e) {
+            call.reject("WhatsApp nicht verfügbar. Bitte über Teilen eine andere App wählen.");
+        }
+    }
+
     @PluginMethod public void write(PluginCall call) {
         if (call.getString("json") == null) {
             call.reject("Sicherung fehlt.");

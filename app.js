@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha8';
+const APP_VERSION = '1.0.0-alpha9';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -391,7 +391,7 @@ async function importBackup(file){
    if(!imported.daylo)imported.daylo=structuredClone(data.daylo);
    clearTimeout(saveTimer);const before=data;currentList='Einkauf';data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha8';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha9';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}finally{restoring=false;scheduleBackup()}
 }

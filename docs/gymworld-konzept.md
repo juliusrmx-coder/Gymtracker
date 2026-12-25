@@ -182,3 +182,6 @@ cd android
 Die Testdatei liegt unter android/app/build/outputs/apk/debug/app-debug.apk. Vor jedem Neubau nach Webänderungen npm run android ausführen. Die Test-App verwendet de.juliusrmx.daylo.test. Nur bei gleicher Signatur und Paketkennung sind Updates über eine bestehende Installation möglich. Für die spätere Produktivversion einen eigenen dauerhaften Signaturschlüssel sicher außerhalb des Projekts aufbewahren und DAYLO_VERSION_CODE erhöhen.
 
 Der Stand liegt lokal auf dem Gerät. Sieben Tagesstände bei Änderungen und ein separater Stand vor dem Import schützen vor Fehlbedienung. Sie gehen bei Deinstallation verloren. Für den Wechsel aus GymWorld, aus der Testversion oder auf ein neues Gerät die JSON-Datei außerhalb der App speichern, in den Einstellungen der neuen App importieren und den Stand vor dem Entfernen der alten App überprüfen. Die Datei enthält persönliche Daten im Klartext.
+
+## Alpha 9 – Notizen und Reisen
+Notizen sind über die zweite Registerkarte erreichbar. Mehr bündelt Arbeit, Rezepte, Haushalt und Einstellungen. Leere Notizen und Reisen mit bis zu 366 Tagesabschnitten, Ordnernamen, Suche, Papierkorb und Textfreigabe. Die Einstellung Privat betrifft ausschließlich den jeweiligen Block im geteilten Text. Titel und ausgewählte Abschnittsüberschriften sind öffentlich, Sicherungen enthalten alle Daten. Links werden manuell eingefügt.

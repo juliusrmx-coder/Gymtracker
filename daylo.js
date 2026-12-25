@@ -1,8 +1,8 @@
 'use strict';
 
 const tabs = [
-  ['today','home','Home'], ['lists','list','Listen'], ['recipes','book','Rezepte'],
-  ['home','dumbbell','Gym'], ['work','case','Arbeit']
+  ['today','home','Home'], ['lists','list','Listen'], ['notes','file','Notizen'],
+  ['home','dumbbell','Gym'], ['more','grid','Mehr']
 ];
 let chosenDay = '';
 let currentList = 'Einkauf';
@@ -14,7 +14,7 @@ function initialDaylo() {
 }
 
 function validateDaylo(state) {
-  const valid = state?.version === 1 && validMarket(state.market) && validHousehold(state.household) && ['auto','light','dark'].includes(state.theme)
+  const valid = state?.version === 1 && validNotes(state) && validMarket(state.market) && validHousehold(state.household) && ['auto','light','dark'].includes(state.theme)
     && Array.isArray(state.lists) && state.lists.every(v=>typeof v==='string')
     && state.lists.includes('Einkauf')
     && Array.isArray(state.tasks) && state.tasks.every(t=>typeof t?.title==='string'
@@ -40,10 +40,10 @@ function dayloPage() {
   data.daylo ??= initialDaylo();
   applyTheme();
   if(screen==="market")return `<main class="daily market">${basket(true)}</main>`;
-  const views = {today:todayPage,household:householdPage,lists:listsPage,recipes:recipePage,work:workPage,
+  const views = {notes:notesPage,more:morePage,today:todayPage,household:householdPage,lists:listsPage,recipes:recipePage,work:workPage,
     home:homeHTML,training:trainingHTML,plans:plansHTML,stats:statsHTML,
     calendar:calendarHTML,body:bodyHTML,settings:settingsHTML,detail:detailHTML};
-  const active = tabs.some(([id])=>id===screen)?screen:screen==='household'?'today':'home';
+  const active = tabs.some(([id])=>id===screen)?screen:['household','recipes','work'].includes(screen)?'more':'home';
   const links = [tabs[1],tabs[2],tabs[0],tabs[3],tabs[4]].map(([id,icon,label])=>
     `<button data-action="navigate" data-screen="${id}" ${active===id?'aria-current="page"':''}>${ic(icon)}${label}</button>`).join('');
   return `<header class="daybar"><strong>Daylo</strong>

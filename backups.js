@@ -82,7 +82,7 @@ function importSummary(parsed,d){
   const parts=[`${d.sessions.length} Trainings · ${d.bodyEntries.length} Gewichtseinträge`];
   if(d.daylo){
     const s=d.daylo;
-    parts.push(`${s.tasks.filter(t=>!t.list).length} Aufgaben · ${s.lists.length} Listen · ${s.recipes.length} Rezepte · ${s.shifts.length} Einsätze`);
+    parts.push(`${s.tasks.filter(t=>!t.list).length} Aufgaben · ${s.lists.length} Listen · ${s.notes?.length||0} Notizen · ${s.recipes.length} Rezepte · ${s.shifts.length} Einsätze`);
   }else parts.push('GymWorld-Import · Deine Daylo-Listen und Alltagsdaten bleiben erhalten.');
   if(parsed.backupVersion===2){
     parts.push(`${collection?.members.length||0} Begleiter · ${world?.coins??0} Coins · ${economy?.xp??0} Insel-XP`);
