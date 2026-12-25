@@ -23,3 +23,21 @@ Web- und Android-Code bleiben im selben GitHub-Repository. Für Fehlerkorrekture
 GitHub Actions soll nach dem Zusammenführen eine aktualisierte APK bauen. Für persönlich installierte APKs erfolgt das Update auf dem Handy manuell. Dieselbe App-ID und Signatur ermöglichen eine Installation über die bisherige Version.
 
 Die genaue Höhe der Haushaltsbelohnungen ist offen. Der aktuelle Vorschlag sieht für das Abhaken einzelner Einkaufsartikel keine Coins vor.
+
+## Home und Schnellzugriff
+
+Die feste Navigation zeigt Listen, Essen, Home, Gym und Insel. Home ist mittig hervorgehoben. Oben stehen App-Name, Coinstand und Einstellungen. Die Akzentfarbe ist wählbar, standardmäßig Mint. Hell- und Dunkelmodus können nachts automatisch wechseln.
+
+- Die Wochenleiste zeigt die Aufgaben des ausgewählten Tages. Termine bleiben in Google Kalender.
+- Heute zeigt fällige und eingeplante Aufgaben einschließlich Haushalt, überfällige zuerst. Erledigte Einträge lassen sich einklappen. Ein Balken zeigt den Tagesfortschritt.
+- Anstehend zeigt alle weiteren offenen Fristen chronologisch bis zur letzten, ohne Zeit- oder Mengenbegrenzung. Doppelte Einträge vermeiden.
+- Haushalt und Wochenfortschritt erhalten zwei kleine, ausblendbare und verschiebbare Karten.
+- Das schwebende Plus unten rechts öffnet von unten eine Auswahl mit Aufgabe, Einkaufsartikel und Neue Liste. Eine Liste wie „Geburtstagsgeschenke“ lässt sich direkt benennen und anschließend befüllen.
+
+## Aufgaben und Fristen
+
+Nur der Titel ist Pflicht. Geplanter Tag und Fälligkeitsdatum sind unabhängig. Eigene Kategorien mit Farbe und Symbol sowie optionale lokale Android-Erinnerungen vor der Frist sind vorgesehen.
+
+Mit Frist zählt das Datum. Wichtig und Dringend werden zusätzlich durch Symbole hervorgehoben. Ohne Frist werden Aufgaben nach Dringend, Wichtig und Normal sortiert.
+
+Auch selbst erstellte Aufgaben bringen eine kleine einheitliche Belohnung. Vorschlag zur Abstimmung: 1 Coin pro abgeschlossener Aufgabe, unabhängig von Priorität und Aufwand. Pro Wiederholung zählt der Abschluss einmal, auch beim erneuten Abhaken über App oder Widget.
