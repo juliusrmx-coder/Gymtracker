@@ -14,3 +14,5 @@ Insel-Redesign bis nach dem ersten Android-Release pausiert. Alpha 7 als Inselst
 Alpha 8 verwendet Capacitor 8. Das Android-Projekt wird aus scripts/android.mjs und native/ erzeugt. Keine Schlüssel oder generierten Projekte einchecken. Testpaket de.juliusrmx.daylo.test vom späteren Release trennen. Lokale Tagesstände liegen außerhalb der exportierten Nutzdaten. Alte GymWorld-Importe ohne Daylo-Block müssen bestehende Alltagsdaten erhalten.
 
 Alpha 9 ist zur Veröffentlichung auf der bisherigen GymWorld-Adresse freigegeben. Notizen in daylo.notes sind optional. Freigaben nur als explizite Textauswahl erzeugen, private Blöcke vor jeder Summierung und Ausgabe auslassen. Persönliche Backups bleiben vollständig. Keine Testnachrichten versenden.
+
+Alpha 10 mit signiertem Android-Updatekanal für main freigegeben. Bei künftigen Web-Releases Alpha-Nummer strikt erhöhen, Cache und Ressourcen versionieren, npm run release:web mit vorhandenem privatem Schlüssel ausführen und daylo-update.txt mit allen Webdateien atomar veröffentlichen. Niemals den privaten Schlüssel ins Repository übernehmen oder ersetzen. Siehe docs/android-updates.md.

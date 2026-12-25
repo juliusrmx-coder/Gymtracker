@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha9';
+const APP_VERSION = '1.0.0-alpha10';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -356,6 +356,7 @@ function bodyHTML(){const entries=data.bodyEntries.slice().sort((a,b)=>a.date.lo
  <section class="panel" style="padding:6px 12px">${entries.length?entries.slice().reverse().map(e=>`<div class="list-row"><div class="list-main"><strong>${dateFmt(e.date)}</strong></div><strong style="font-size:13px">${fmt(e.weight)} kg</strong><button class="icon-btn tiny" data-action="edit-body" data-id="${esc(e.id)}" aria-label="Eintrag bearbeiten">${ic('edit','sm')}</button><button class="icon-btn tiny red" data-action="delete-body" data-id="${esc(e.id)}" aria-label="Eintrag löschen">${ic('trash','sm')}</button></div>`).join(''):'<div class="empty">Noch keine Gewichtseinträge.</div>'}</section>`;
 }
 function settingsHTML(){return `${pageHead('Einstellungen','Datensicherung & Updates')}
+ ${updatePanel()}
  ${taskSettings()}
  ${localBackupsPanel()}
  <section class="panel"><label>Darstellung<select id="theme" class="field">
@@ -391,7 +392,7 @@ async function importBackup(file){
    if(!imported.daylo)imported.daylo=structuredClone(data.daylo);
    clearTimeout(saveTimer);const before=data;currentList='Einkauf';data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha9';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha10';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}finally{restoring=false;scheduleBackup()}
 }
@@ -518,7 +519,7 @@ window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='h
 window.addEventListener('pagehide',()=>{if(data&&saveTimer)persist()});
 // Exposes a read-only snapshot for integration diagnostics; no network requests are made.
 window.GymTracker={version:APP_VERSION,getSnapshot:()=>structuredClone(data),storage:()=>storageMethod};
-initialize();
+initialize().then(startUpdateChecks);
 
 const islandFrame=document.getElementById('islandFrame');let islandReady=false;
 function islandSend(m){if(islandReady)islandFrame.contentWindow.postMessage(m,location.origin)}
@@ -540,3 +541,49 @@ islandFrame.addEventListener('load',()=>{islandReady=true;scheduleBackup();islan
 
 history.replaceState({gymPage:'home'},'');
 window.addEventListener('popstate',()=>{if(!data)return;if(screen==='market'){switchMarket(false);return}if(islandFrame.style.display==='block'){islandSend({kind:'island-hide'});islandFrame.style.display='none';refreshDailyChecks();return;}screen='today';chosenDay='';modal=null;window.scrollTo(0,0);render();});
+
+let updateMessage='Automatische Prüfung beim Öffnen',updateBusy=false,lastUpdateCheck=0;
+function updatePanel(){
+  if(!window.Capacitor?.Plugins?.DayloExport?.checkUpdates)return '';
+  return `<section class="panel"><h2>App-Updates</h2><p class="helper">Daylo ${esc(APP_VERSION)}</p>
+    <p class="helper" role="status" id="update-message">${esc(updateMessage)}</p>
+    <button class="btn secondary full" id="check-update" ${updateBusy?'disabled':''}>Jetzt prüfen</button></section>`;
+}
+function showUpdateMessage(text){
+  updateMessage=text;
+  const slot=document.getElementById('update-message');
+  if(slot)slot.textContent=text;
+  const button=document.getElementById('check-update');
+  if(button)button.disabled=updateBusy;
+}
+async function checkDayloUpdate(manual=false){
+  if(updateBusy||(!manual&&Date.now()-lastUpdateCheck<15*60*1000))return;
+  updateBusy=true;
+  lastUpdateCheck=Date.now();
+  showUpdateMessage('Suche nach Updates …');
+  let message;
+  try{
+    const result=await window.Capacitor.Plugins.DayloExport.checkUpdates();
+    message=result.message;
+  }catch{
+    lastUpdateCheck=0;
+    message='Prüfung fehlgeschlagen. Die aktuelle Version bleibt aktiv.';
+  }
+  updateBusy=false;
+  showUpdateMessage(message);
+}
+function startUpdateChecks(){
+  const updater=window.Capacitor?.Plugins?.DayloExport;
+  if(!updater?.checkUpdates)return;
+  document.addEventListener('click',e=>{if(e.target.id==='check-update')checkDayloUpdate(true)});
+  function confirm(e){
+    if(e.origin!==location.origin||e.source!==islandFrame.contentWindow||e.data?.kind!=='island-state')return;
+    window.removeEventListener('message',confirm);
+    if(document.querySelector('.dock')&&storageMethod!=='memory')updater.ready().catch(()=>{});
+  }
+  window.addEventListener('message',confirm);
+  islandSend({kind:'island-state-request'});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDayloUpdate()});
+  window.addEventListener('online',()=>checkDayloUpdate());
+  checkDayloUpdate();
+}

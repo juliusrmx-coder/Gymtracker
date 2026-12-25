@@ -5,3 +5,4 @@ android/
 *.keystore
 *.apk
 .env
+*.pem

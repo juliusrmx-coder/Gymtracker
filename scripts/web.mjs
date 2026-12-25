@@ -1,5 +1,5 @@
 import {mkdir,copyFile} from 'node:fs/promises';
-const assets = [
+export const assets = [
   'index.html','manifest.webmanifest','styles.css','daylo.css','album.css',
   'daylo.svg','icon-192.png','icon-512.png','app.js','daylo.js','sw.js',
   'shopping.js','tasks.js','household.js','album.js','economy.js',

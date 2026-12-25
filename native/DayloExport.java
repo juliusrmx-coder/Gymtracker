@@ -14,6 +14,15 @@ import java.nio.charset.StandardCharsets;
 
 @CapacitorPlugin(name = "DayloExport")
 public class DayloExport extends Plugin {
+    @PluginMethod public void ready(PluginCall call) {
+        ((MainActivity)getActivity()).confirmStart();
+        call.resolve();
+    }
+
+    @PluginMethod public void checkUpdates(PluginCall call) {
+        ((MainActivity)getActivity()).checkUpdates(call);
+    }
+
     @PluginMethod public void shareText(PluginCall call) {
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT, call.getString("text", ""));

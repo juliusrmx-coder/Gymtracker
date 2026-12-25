@@ -76,3 +76,6 @@ Auf Android ausstehend sind ein Kaltstart ohne Internet, Export und Abbruch im S
 
 ## Daylo 1.0.0-alpha9
 Alle sieben Node-Testdateien bestanden. 236 PNGs verifiziert. In frischem Chromium auf localhost von GymWorld RC11a mit synthetischem Plan und 15 Coins auf Daylo gewechselt. Beide Werte blieben erhalten. Zweitägigen Trip mit Link, Uhrzeit und privaten Kosten erstellt, einen Tag ausgeblendet und Zwischenablage sowie abgefangenen WhatsApp-Text mit der Vorschau verglichen. Offline erneut geöffnet. Keine Nachrichten gesendet. APK mit Versionscode 9 und gleichem Signaturzertifikat wie Alpha 8 verifiziert. Installation und Android-Teilen auf realem Gerät noch offen.
+
+## Alpha 10
+Sieben Node-Testdateien und 236 eingebettete PNGs geprüft. Java-Test mit temporärem Signaturschlüssel simuliert unterbrochenen Download, falsche Signatur, abweichenden Hash, verspätete Aktivierung, Neustart ohne Bestätigung sowie beschädigten lokalen Stand. Chromium auf localhost mit simulierter Android-Brücke prüft automatischen und manuellen Abruf sowie die Startbestätigung. Offline-Notizen und Teilen mit abgefangener Nachricht erneut geprüft. Android-Build erfolgreich, Paketkennung, alle Webdateien, öffentlicher Schlüssel und Android-Signatur gegen Alpha 9 bzw. Quellen geprüft. Reales Gerät und echter Wechsel auf eine künftige signierte Version stehen aus.

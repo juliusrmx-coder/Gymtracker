@@ -1,8 +1,9 @@
 {
   "name":"daylo",
   "private":true,
-  "version":"1.0.0-alpha9",
+  "version":"1.0.0-alpha10",
   "scripts":{
+    "release:web":"node scripts/release.mjs",
     "test":"node --test tests/*.cjs",
     "build":"node scripts/web.mjs",
     "android":"npm run build && node scripts/android.mjs"
