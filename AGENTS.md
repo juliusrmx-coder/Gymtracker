@@ -3,3 +3,4 @@ Lies PROJECT.md, BUGS.md und die technischen Anforderungen in ANFORDERUNGEN.md. 
 ## Daylo
 Für die Entwicklung auf daylo/entwicklung gilt docs/gymworld-konzept.md. Daylo-Daten als optionalen Block daylo (Version 1) erhalten. Der Web-Prototyp verwendet die unveränderten GymWorld-Belohnungen. Keine persönlichen Daten, Backups oder lokalen Stundensätze ins Repository übernehmen.
 Die Insel verbucht Obst und Shake zentral. Home und Gym zeigen dieselben Ereignisse an und führen keine eigenen Zähler.
+Einkaufslogik bleibt lokal in shopping.js. Freie Listen nicht kategorisieren. Wörterbuch und Mengenerkennung mit node tests/shopping.cjs testen.

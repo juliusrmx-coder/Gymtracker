@@ -1,0 +1,18 @@
+// Run from the repository root with node tests/shopping.cjs.
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const shop={document:{addEventListener(){}}};
+vm.runInNewContext(fs.readFileSync('shopping.js','utf8'),shop);
+for(const title of ['Tomtaen','500 g Tomatn','Bananna','Brokoli','Äpfel','2 Aepfel','Papirka','1 kg Kartoffeln','Möhren','Gurke','Gemuese']){
+  assert.equal(shop.aisleFor(title),'Obst & Gemüse',title);
+}
+for(const [title,group] of [
+  ['1,5 l Michl','Kühlregal & Eier'],['Käse','Kühlregal & Eier'],['Kaese','Kühlregal & Eier'],
+  ['TK Beeren','Tiefkühlung'],['Apfelsaft','Getränke'],['Tomatenmark','Vorrat'],
+  ['Brötchen','Backwaren'],['Kiwano','Sonstiges'],['','Sonstiges']
+])assert.equal(shop.aisleFor(title),group,title);
+assert.equal(shop.aisleFor('3 Kiwano',{kiwano:'Obst & Gemüse'}),'Obst & Gemüse');
+assert.deepEqual([...shop.splitBasket('2 Äpfel, 1,5 l Milch\nBrot; 0,5 kg Reis,,')],['2 Äpfel','1,5 l Milch','Brot','0,5 kg Reis']);
+assert.equal(shop.validMarket(undefined),true);
+assert.equal(shop.validMarket({route:[]}),false);

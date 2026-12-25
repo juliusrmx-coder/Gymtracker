@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha2';
+const APP_VERSION = '1.0.0-alpha3';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -149,7 +149,9 @@ function toast(message){const el=document.getElementById('toast');el.textContent
 function pageHead(title,sub='',action=''){return `<header class="page-head"><div class="head-left"><button class="icon-btn" data-action="home" aria-label="Zurück zum Hauptmenü">${ic('arrow-left')}</button><div style="min-width:0"><div class="head-title">${esc(title)}</div>${sub?`<div class="subhead">${esc(sub)}</div>`:''}</div></div>${action}</header>`}
 function panelTitle(name,right=''){return `<div class="section-title"><h2>${name}</h2>${right}</div>`}
 function render(){
+  const marketScroll=appNode.querySelector(".market")?.scrollTop;
   appNode.innerHTML=dayloPage();
+  if(marketScroll&&screen==="market")appNode.querySelector(".market").scrollTop=marketScroll;
   renderModal();updateTimer();updateSaveStatus();refreshDailyChecks();
 }
 function go(next){if(next==='today')chosenDay='';if(next!=='today' && history.state?.gymPage==='home')history.pushState({gymPage:'sub'},'');screen=next;modal=null;window.scrollTo(0,0);render();}
@@ -384,7 +386,7 @@ async function importBackup(file){if(!file)return;
    if(!confirm(`Backup vom ${dateTime(new Date(parsed.exportedAt).getTime()||Date.now())} importieren?\n\n${imported.sessions.length} Trainings · ${imported.daylo?.tasks?.length||0} Aufgabeneinträge\n${summary}\n\nDie enthaltenen Bereiche werden auf diesem Gerät ersetzt. Erstelle bei Bedarf vorher ein Backup.`))return;
    clearTimeout(saveTimer);const before=data;currentList='Einkauf';data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;islandFrame.src='./island.html?v=1.0.0-alpha2';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;islandFrame.src='./island.html?v=1.0.0-alpha3';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}
 }
@@ -530,4 +532,4 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==
 islandFrame.addEventListener('load',()=>{islandReady=true;islandSend({kind:'island-state-request'});flushIslandRewards()});
 
 history.replaceState({gymPage:'home'},'');
-window.addEventListener('popstate',()=>{if(!data)return;if(islandFrame.style.display==='block'){islandSend({kind:'island-hide'});islandFrame.style.display='none';refreshDailyChecks();return;}screen='today';chosenDay='';modal=null;window.scrollTo(0,0);render();});
+window.addEventListener('popstate',()=>{if(!data)return;if(screen==='market'){switchMarket(false);return}if(islandFrame.style.display==='block'){islandSend({kind:'island-hide'});islandFrame.style.display='none';refreshDailyChecks();return;}screen='today';chosenDay='';modal=null;window.scrollTo(0,0);render();});

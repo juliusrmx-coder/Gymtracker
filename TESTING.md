@@ -38,3 +38,9 @@ Offen bleiben Tests auf einem echten Android-Gerät und mit historischen Backups
 ## Daylo 1.0.0-alpha2
 
 Frisches Chromium-Profil auf localhost, synthetische Daten. Home dunkel und hell sowie Gym hell geprüft. Bei 320, 390 und 430 Pixeln mittiger Inselknopf und kein horizontaler Überlauf. Insel aus Gym geöffnet und per Zurück zu Gym zurückgekehrt. Je einen Apfel auf Home vor und nach dem Shake in Gym erfasst. Nach Neuladen alle drei Häkchen sichtbar, beide Tageslimits gesperrt und 60 Coins vorhanden. Datumsprüfung mit veraltetem Anzeigedatum aufgerufen. Keine JavaScript-Fehler im abschließenden Lauf. Alle 236 Insel-PNGs verifiziert.
+
+## Daylo 1.0.0-alpha3
+
+- node tests/shopping.cjs prüft Mengen, Tippfehler, Umlaute, Abteilungen und manuelle Regeln.
+- Chromium mit frischem Profil auf localhost, synthetische Liste mit neun Artikeln. Abteilung für Kiwano festlegen, Reihenfolge ändern, Einkauf starten, Artikel abhaken und zurückholen. Über Fertig und Zurück verlassen. Freie Liste mit Komma im Titel eines Eintrags prüfen. Offline neu laden und Zuordnung sowie Haken kontrollieren.
+- Einkaufsmodus bei 320, 390 und 430 Pixeln auf horizontalen Überlauf geprüft. Alle 236 eingebetteten Insel-PNGs verifiziert. Vibration und dauerhaft aktives Display auf Android noch am Gerät testen.

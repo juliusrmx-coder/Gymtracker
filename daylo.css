@@ -89,3 +89,27 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 .daily-checks i:not(:empty) {background:var(--green);color:var(--on);border:0}
 .daily-checks button:disabled {opacity:1;color:var(--green);cursor:default}
 @media(max-width:360px){.daily-checks button{padding:0 8px;gap:5px}}
+
+.basket-tools,.basket-tools button,.aisle h3,.market header,.market header button,.undo,.route>div {display:flex;align-items:center;gap:6px}
+.basket-tools {margin:14px 0}
+.basket-tools button,.market header button {justify-content:center;min-height:44px;background:var(--panel2);color:var(--green);border-radius:14px;padding:0 12px;font-size:14px;font-weight:600}
+.basket-tools [data-do=item] {flex:1;background:var(--green);color:var(--on)}
+.basket-tools .ic,.market header .ic {width:18px;height:18px}
+.aisle h3 {margin:20px 2px 9px;color:var(--muted);font-size:14px;font-weight:600;justify-content:space-between}
+.aisle h3 span {font-weight:400;font-variant-numeric:tabular-nums}
+.market header {position:sticky;top:0;padding:calc(16px + env(safe-area-inset-top)) 0 15px;justify-content:space-between;background:var(--bg);z-index:1;border-bottom:1px solid var(--line)}
+.market h1 {margin-bottom:4px}
+.market .buy {display:flex;width:100%;align-items:center;gap:16px;min-height:62px;padding:15px 18px;font-size:18px;font-weight:500;overflow-wrap:anywhere;text-align:left;background:var(--panel);border-radius:16px;margin:6px 0}
+.buy i {width:23px;height:23px;flex:none;border-radius:50%;border:2px solid color-mix(in srgb,var(--muted) 55%,transparent)}
+.buy:active {background:var(--panel2)}
+.undo {position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92%,460px);background:var(--panel2);padding:5px 15px;border-radius:16px;box-shadow:0 4px 20px #0002}
+.undo span {flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.undo button {color:var(--green);font-weight:700;min-height:46px}
+.route span {flex:1}
+.route button {width:40px;height:42px;font-size:20px;color:var(--green)}
+.route button:disabled {opacity:.25}
+@media(max-width:360px){.basket-tools button{padding:0 8px;font-size:13px}}
+.market {height:100dvh;overflow-y:auto;scroll-padding-top:102px;scroll-padding-bottom:84px;scrollbar-width:none}
+.app:has(.market) {padding-bottom:0}
+.market:has(.undo) {height:calc(100dvh - 82px - env(safe-area-inset-bottom))}
+.market .basket {padding-bottom:12px}

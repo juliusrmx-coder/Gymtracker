@@ -119,10 +119,16 @@ Beim Wechsel zu Android zuerst ein aktuelles Backup der bisherigen Web-App expor
 
 Home, Wochenleiste, Aufgaben, manuelle Listen, Rezeptlinks, Arbeit und Gym sind lokal nutzbar. Die automatische Darstellung folgt dem System. Beim ersten Einsatz den Stundensatz eingeben. Die nächste Eingabe übernimmt den zuletzt gespeicherten Satz. Der manuelle Export umfasst auch Daylo.
 
-Als Nächstes folgen Einkauf mit automatischer Gruppierung und Einkaufsmodus, Haushalt und Erinnerungen. Automatische Sicherungen, Android mit Widgets und Teilen-Menü sowie das neue Belohnungssystem sind noch offen. Das aktuelle Insel- und Trainingssystem bleibt in dieser Vorschau erhalten.
+Als Nächstes folgen Haushalt und Erinnerungen. Automatische Sicherungen, Android mit Widgets und Teilen-Menü sowie das neue Belohnungssystem sind noch offen. Das aktuelle Insel- und Trainingssystem bleibt in dieser Vorschau erhalten.
 
 Lokal im Projektordner mit `python3 -m http.server 8327 --bind 127.0.0.1` starten und in einem separaten Testprofil http://127.0.0.1:8327/ öffnen.
 
 ### Alpha 2
 
 Der runde Inselknopf sitzt mittig in der Kopfzeile. Die große Vorschau in Gym entfällt. Home zeigt für heute unter den Aufgaben zwei Häkchen für Obst und eines für den Shake. Dieselben Tagesstände sind in Gym erreichbar. Jede Erfassung läuft über das vorhandene Belohnungssystem der Insel.
+
+### Alpha 3
+
+Unter Listen → Einkauf Artikel per Komma, Semikolon oder Zeilenumbruch eingeben. Das Dezimalkomma zwischen Ziffern bleibt erhalten. Diktat über die Systemtastatur ist möglich. Der Text bleibt unverändert. Ein lokales Wörterbuch prüft Wörter und einzelne Tippfehler, einschließlich vertauschter Buchstaben. Unklare Treffer bleiben unter Sonstiges. Ein Tipp auf den Artikelnamen öffnet die Abteilungsauswahl. Automatisch entfernt die gespeicherte Zuordnung für den eingegebenen Produktnamen.
+
+Das Zahnrad im Einkauf öffnet die Reihenfolge der Abteilungen und die optionale Vibration. Im Einkaufsmodus hakt ein Tipp auf die Zeile den Artikel ab. Rückgängig holt den zuletzt abgehakten Artikel zurück. Weitere Einträge lassen sich unter Abgehakt wieder öffnen. Daylo versucht, das Display im Einkaufsmodus wach zu halten. Vibration und Bildschirmsteuerung hängen vom Gerät und Browser ab. Die Einstellungen sind Bestandteil des lokalen Backups.

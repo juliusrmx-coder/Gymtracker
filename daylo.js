@@ -14,7 +14,7 @@ function initialDaylo() {
 }
 
 function validateDaylo(state) {
-  const valid = state?.version === 1 && ['auto','light','dark'].includes(state.theme)
+  const valid = state?.version === 1 && validMarket(state.market) && ['auto','light','dark'].includes(state.theme)
     && Array.isArray(state.lists) && state.lists.every(v=>typeof v==='string')
     && state.lists.includes('Einkauf')
     && Array.isArray(state.tasks) && state.tasks.every(t=>typeof t?.title==='string'
@@ -38,6 +38,7 @@ systemTheme.addEventListener('change',applyTheme);
 function dayloPage() {
   data.daylo ??= initialDaylo();
   applyTheme();
+  if(screen==="market")return `<main class="daily market">${basket(true)}</main>`;
   const views = {today:todayPage,lists:listsPage,recipes:recipePage,work:workPage,
     home:homeHTML,training:trainingHTML,plans:plansHTML,stats:statsHTML,
     calendar:calendarHTML,body:bodyHTML,settings:settingsHTML,detail:detailHTML};
@@ -127,9 +128,9 @@ function listsPage() {
     <details><summary>Erledigt</summary>${taskRows(sortedTasks().filter(t=>t.done),'Noch keine Einträge.')}</details>
     ${panelTitle('Meine Listen','<button data-do="list">+ Liste</button>')}
     <div class="chips">${data.daylo.lists.map(l=>`<button data-do="select" data-list="${esc(l)}" aria-pressed="${l===currentList}">${esc(l)}</button>`).join('')}</div>
-    <button class="btn full" data-do="item">+ Eintrag hinzufügen</button>
+    ${currentList==='Einkauf'?basket():`<button class="btn full" data-do="item">+ Eintrag hinzufügen</button>
     ${taskRows(items.filter(t=>!t.done),'Liste leer')}
-    <details><summary>Abgehakt</summary>${taskRows(items.filter(t=>t.done),'Noch keine Einträge.')}</details>
+    <details><summary>Abgehakt</summary>${taskRows(items.filter(t=>t.done),'Noch keine Einträge.')}</details>`}
   </main>`;
 }
 
@@ -228,7 +229,14 @@ function dayAction({do:action,index,day,list}) {
   switch(action) {
     case 'quick': return quickMenu();
     case 'date': chosenDay=day; return render();
-    case 'task': return editTask(i);
+    case 'task': return state.tasks[i]?.list==='Einkauf'?editProduct(i):editTask(i);
+    case 'market':
+      history.pushState({gymPage:'market'},'');
+      return switchMarket(true);
+    case 'exit': return history.back();
+    case 'route': return editRoute();
+    case 'buy': return purchase(i);
+    case 'undo': return purchase();
     case 'select': currentList=list;return render();
     case 'list':
       return sheet('Neue Liste',field('Name','name','','required'),f=>{
@@ -241,8 +249,9 @@ function dayAction({do:action,index,day,list}) {
     case 'shopping':
     case 'item': {
       const target=action==='shopping'?'Einkauf':currentList;
-      return sheet(target,'<textarea class="field" name="items" rows="4" placeholder="Ein Eintrag pro Zeile" required></textarea>',f=>{
-        const items=f.items.split(target==='Einkauf'?/[,\n]/:/\n/).map(x=>x.trim()).filter(Boolean);
+      const prompt=target==='Einkauf'?'2 Äpfel, 1,5 l Milch, Brot':'Ein Eintrag pro Zeile';
+      return sheet(target,`<textarea class="field" autofocus name="items" rows="4" placeholder="${prompt}" required></textarea>`,f=>{
+        const items=target==='Einkauf'?splitBasket(f.items):f.items.split(/\n/).map(x=>x.trim()).filter(Boolean);
         if(!items.length)return false;
         for(const title of items)state.tasks.push({title,list:target,priority:0});
         toast('Gespeichert');
