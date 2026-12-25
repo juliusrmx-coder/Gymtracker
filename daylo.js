@@ -14,7 +14,7 @@ function initialDaylo() {
 }
 
 function validateDaylo(state) {
-  const valid = state?.version === 1 && validMarket(state.market) && ['auto','light','dark'].includes(state.theme)
+  const valid = state?.version === 1 && validMarket(state.market) && validHousehold(state.household) && ['auto','light','dark'].includes(state.theme)
     && Array.isArray(state.lists) && state.lists.every(v=>typeof v==='string')
     && state.lists.includes('Einkauf')
     && Array.isArray(state.tasks) && state.tasks.every(t=>typeof t?.title==='string'
@@ -39,10 +39,10 @@ function dayloPage() {
   data.daylo ??= initialDaylo();
   applyTheme();
   if(screen==="market")return `<main class="daily market">${basket(true)}</main>`;
-  const views = {today:todayPage,lists:listsPage,recipes:recipePage,work:workPage,
+  const views = {today:todayPage,household:householdPage,lists:listsPage,recipes:recipePage,work:workPage,
     home:homeHTML,training:trainingHTML,plans:plansHTML,stats:statsHTML,
     calendar:calendarHTML,body:bodyHTML,settings:settingsHTML,detail:detailHTML};
-  const active = tabs.some(([id])=>id===screen)?screen:'home';
+  const active = tabs.some(([id])=>id===screen)?screen:screen==='household'?'today':'home';
   const links = [tabs[1],tabs[2],tabs[0],tabs[3],tabs[4]].map(([id,icon,label])=>
     `<button data-action="navigate" data-screen="${id}" ${active===id?'aria-current="page"':''}>${ic(icon)}${label}</button>`).join('');
   return `<header class="daybar"><strong>Daylo</strong>
@@ -103,16 +103,25 @@ function todayPage() {
   const focus=tasks.filter(t=>t.done?t.done===key:t.plan===key||t.due===key||(key===today() && t.due && t.due<key));
   const later=tasks.filter(t=>!t.done && t.due && t.due>today() && !focus.includes(t));
   const done=focus.filter(t=>t.done);
+  const cleaning=key===today()?choresForDay(key):[];
+  const cleaned=cleaning.filter(x=>x.done);
+  const due=cleaning.length>cleaned.length;
+  const completed=done.length+cleaned.length;
+  const summary=key===today()?householdSummary(key,cleaning):'';
   return `<main class="daily">
     <h1>${date.toLocaleDateString('de-DE',{weekday:'long'})}</h1>
     <p>${date.toLocaleDateString('de-DE',{dateStyle:'long'})}</p>
     <div class="week">${week}</div>
     ${weekly.length?`<div class="weekly"><small>Woche · ${finished} von ${weekly.length}</small>
       <progress aria-label="Wochenfortschritt" max="${weekly.length}" value="${finished}"></progress></div>`:''}
-    ${panelTitle(key===today()?'Heute':shortDate(key),`<small>${done.length} von ${focus.length}</small>`)}
-    ${taskRows(focus.filter(t=>!t.done),'Für diesen Tag ist alles frei.')}
-    ${done.length?`<details><summary>${done.length} erledigt</summary>${taskRows(done)}</details>`:''}
+    ${panelTitle(key===today()?'Heute':shortDate(key),`<small>${completed} von ${focus.length+cleaning.length}</small>`)}
+    ${due?summary:''}
+    ${focus.length>done.length||(!due&&!completed)?taskRows(focus.filter(t=>!t.done),'Für diesen Tag ist alles frei.'):''}
+    ${completed?`<details><summary>${completed} erledigt</summary>
+      ${cleaned.map(x=>`<button class="job" data-do="household">${ic('check')}${chores[x.key].label}</button>`).join('')}
+      ${done.length?taskRows(done):''}</details>`:''}
     ${key===today()?dailyChecks():''}
+    ${due?'':summary}
     ${panelTitle('Anstehend')}
     ${taskRows(later,'Keine weiteren Fristen.')}
     <button aria-label="Hinzufügen" class="fab" data-do="quick">${ic('plus')}</button>
@@ -227,6 +236,10 @@ function dayAction({do:action,index,day,list}) {
   const state=data.daylo;
   const i=Number(index);
   switch(action) {
+    case 'household': return go('household');
+    case 'house-back': return go('today');
+    case 'interval': return changeInterval(list);
+    case 'clean': return completeChore(list);
     case 'quick': return quickMenu();
     case 'date': chosenDay=day; return render();
     case 'task': return state.tasks[i]?.list==='Einkauf'?editProduct(i):editTask(i);
@@ -376,6 +389,7 @@ function checkDate(){
   if(!displayedDate||displayedDate===today()||!data)return;
   displayedDate=today();
   if(screen==='today'){chosenDay='';render()}
+  else if(screen==='household')render();
   else refreshDailyChecks();
 }
 document.addEventListener('visibilitychange',checkDate);

@@ -23,7 +23,7 @@ Web- und Android-Code bleiben im selben GitHub-Repository. Für Fehlerkorrekture
 - **Android-Updates.** Für native Änderungen wie Widgets erstellt GitHub Actions eine APK mit derselben App-ID, passender Signatur und höherem Versionscode. Android installiert sie nach Bestätigung direkt über die vorhandene App. Bei Installationsproblemen die App installiert lassen und die Ursache prüfen.
 - **Daten erhalten.** Vor Änderungen am Datenformat erstellt Daylo eine lokale Sicherung und prüft die Migration. Beim ersten Wechsel von GymWorld im Browser zu Daylo für Android die Sicherung exportieren, importieren und den übernommenen Stand prüfen. Vor einer Deinstallation ein aktuelles Backup außerhalb des App-Speichers ablegen, da Android beim Entfernen auch die internen Sicherungen löscht.
 
-Die genaue Höhe der Haushaltsbelohnungen ist offen. Der aktuelle Vorschlag sieht für das Abhaken einzelner Einkaufsartikel keine Coins vor.
+Die Haushaltswerte stehen unter Alpha 4. Der aktuelle Vorschlag sieht für das Abhaken einzelner Einkaufsartikel keine Coins vor.
 
 ## Home und Schnellzugriff
 
@@ -119,7 +119,7 @@ Beim Wechsel zu Android zuerst ein aktuelles Backup der bisherigen Web-App expor
 
 Home, Wochenleiste, Aufgaben, manuelle Listen, Rezeptlinks, Arbeit und Gym sind lokal nutzbar. Die automatische Darstellung folgt dem System. Beim ersten Einsatz den Stundensatz eingeben. Die nächste Eingabe übernimmt den zuletzt gespeicherten Satz. Der manuelle Export umfasst auch Daylo.
 
-Als Nächstes folgen Haushalt und Erinnerungen. Automatische Sicherungen, Android mit Widgets und Teilen-Menü sowie das neue Belohnungssystem sind noch offen. Das aktuelle Insel- und Trainingssystem bleibt in dieser Vorschau erhalten.
+Als Nächstes folgen Erinnerungen. Automatische Sicherungen, Android mit Widgets und Teilen-Menü sowie das neue Belohnungssystem sind noch offen. Das aktuelle Insel- und Trainingssystem bleibt in dieser Vorschau erhalten.
 
 Lokal im Projektordner mit `python3 -m http.server 8327 --bind 127.0.0.1` starten und in einem separaten Testprofil http://127.0.0.1:8327/ öffnen.
 
@@ -132,3 +132,9 @@ Der runde Inselknopf sitzt mittig in der Kopfzeile. Die große Vorschau in Gym e
 Unter Listen → Einkauf Artikel per Komma, Semikolon oder Zeilenumbruch eingeben. Das Dezimalkomma zwischen Ziffern bleibt erhalten. Diktat über die Systemtastatur ist möglich. Der Text bleibt unverändert. Ein lokales Wörterbuch prüft Wörter und einzelne Tippfehler, einschließlich vertauschter Buchstaben. Unklare Treffer bleiben unter Sonstiges. Ein Tipp auf den Artikelnamen öffnet die Abteilungsauswahl. Automatisch entfernt die gespeicherte Zuordnung für den eingegebenen Produktnamen.
 
 Das Zahnrad im Einkauf öffnet die Reihenfolge der Abteilungen und die optionale Vibration. Im Einkaufsmodus hakt ein Tipp auf die Zeile den Artikel ab. Rückgängig holt den zuletzt abgehakten Artikel zurück. Weitere Einträge lassen sich unter Abgehakt wieder öffnen. Daylo versucht, das Display im Einkaufsmodus wach zu halten. Vibration und Bildschirmsteuerung hängen vom Gerät und Browser ab. Die Einstellungen sind Bestandteil des lokalen Backups.
+
+### Alpha 4
+
+Home öffnet den Haushalt. Fälliges und Überfälliges zählt unter Heute. Der Balken zeigt den zeitlichen Verlauf seit der letzten Erledigung. Vor der ersten Erfassung bleibt er ohne Prozentwert und Frist. Die Intervalle von Zimmer und Bad starten bei sieben Tagen und sind unabhängig über das Zahnrad zwischen einem und 365 Tagen einstellbar. Vorzeitiges Erledigen startet ab heute das volle Intervall neu.
+
+Je Raum ist eine Erledigung pro lokalem Kalendertag möglich. Zimmer gibt 30 Coins und 30 XP, Bad 40 Coins und 40 XP. Müll bleibt ohne Termin beliebig oft erfassbar, mit einer Sekunde Schutz vor Doppeltippen und jeweils 3 Coins und 3 XP. Die Insel verteilt diese XP wie bisher auf die Sammlung. Die Umstellung auf Hauptbegleiter und passive XP bleibt offen.

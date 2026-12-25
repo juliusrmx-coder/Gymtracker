@@ -44,3 +44,9 @@ Frisches Chromium-Profil auf localhost, synthetische Daten. Home dunkel und hell
 - node tests/shopping.cjs prüft Mengen, Tippfehler, Umlaute, Abteilungen und manuelle Regeln.
 - Chromium mit frischem Profil auf localhost, synthetische Liste mit neun Artikeln. Abteilung für Kiwano festlegen, Reihenfolge ändern, Einkauf starten, Artikel abhaken und zurückholen. Über Fertig und Zurück verlassen. Freie Liste mit Komma im Titel eines Eintrags prüfen. Offline neu laden und Zuordnung sowie Haken kontrollieren.
 - Einkaufsmodus bei 320, 390 und 430 Pixeln auf horizontalen Überlauf geprüft. Alle 236 eingebetteten Insel-PNGs verifiziert. Vibration und dauerhaft aktives Display auf Android noch am Gerät testen.
+
+## Daylo 1.0.0-alpha4
+
+node tests/household.cjs und node tests/shopping.cjs bestanden. JavaScript-Syntax geprüft. Alle 236 eingebetteten Insel-PNGs gegenüber Alpha 3 bytegleich und mit Pillow verifiziert.
+
+Frisches Chromium-Profil auf localhost, synthetische Daten. Zimmer und Bad, Doppeltipp beim Müll und ein weiterer Müllgang ergaben 76 Coins und 76 Insel-XP. Home mit einem fälligen Bad und 29 Prozent Zimmer geprüft. Vorzeitiges Aufräumen am simulierten Folgetag ergab 106 Coins und eine neue Sieben-Tage-Frist. Wiederholte Zustellung desselben Belegs, zweimaliger Import und Offline-Neustart beließen den Kontostand bei 106. Badintervall von zehn Tagen blieb erhalten. Kein horizontaler Überlauf bei 320, 390 und 430 Pixeln. Android-Gerätetest offen.
