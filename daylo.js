@@ -115,7 +115,8 @@ function todayPage() {
   const due=cleaning.length>cleaned.length;
   const completed=done.length+cleaned.length;
   return `<main class="daily today-view">
-    <h1>${date.toLocaleDateString('de-DE',{weekday:'long'})}</h1>
+    <div class="row between"><h1>${date.toLocaleDateString('de-DE',{weekday:'long'})}</h1>
+      <button class="companion-link" onclick="showIsland(true)" hidden></button></div>
     <p>${date.toLocaleDateString('de-DE',{dateStyle:'long'})}</p>
     <div class="week">${week}</div>
     ${panelTitle(key===today()?'Heute':shortDate(key),`<small>${completed} von ${focus.length+cleaning.length}</small>`)}
@@ -398,3 +399,23 @@ function checkDate(){
 }
 document.addEventListener('visibilitychange',checkDate);
 setInterval(checkDate,30000);
+
+let companionState=null;
+function paintCompanion(){
+  const {info,ready}=companionState||{};
+  const island=document.querySelector('.island-link');
+  if(island){
+    island.classList.toggle('has-evolution',!!ready);
+    island.setAttribute('aria-label',ready?'Insel öffnen · Entwicklung möglich':'Insel öffnen');
+  }
+  for(const button of document.querySelectorAll('.companion-link')){
+    button.hidden=!info;
+    if(info){
+      button.textContent=`${info.name} · Lv. ${info.level}`;
+      if(info.icon?.startsWith('data:image/png;base64,')){
+        const icon=new Image();
+        icon.alt='';icon.src=info.icon;button.prepend(icon);
+      }
+    }
+  }
+}

@@ -56,3 +56,8 @@ Frisches Chromium-Profil auf localhost, synthetische Daten. Zimmer und Bad, Dopp
 node tests/tasks.cjs, node tests/shopping.cjs und node tests/household.cjs bestanden. Unter anderem Monatsende, Schaltjahr, verpasste Wiederholungen, relative Erinnerung und Altformat geprüft. JavaScript-Syntax geprüft. Alle 236 Insel-PNGs verifiziert und bytegleich zu Alpha 4.
 
 Frisches Chromium-Profil auf localhost, synthetische Eingaben. Systemmeldungen im Testprofil erlaubt. Fällige Erinnerung als Hinweis in Daylo und einmal über die Service-Worker-Registrierung geprüft. Aufgabe abgehakt, zurückgenommen und erneut abgehakt. Genau eine Folgeaufgabe und eine Gutschrift. Einkauf ohne Gutschrift. Karten verschoben und ausgeblendet. Export, Import und Offline-Neustart mit gespeicherten Einstellungen und unverändertem Guthaben. Weiterer Abschluss offline verbucht. Home bei 320, 390 und 430 Pixeln ohne horizontalen Überlauf. Android-Gerät und Hintergrundzustellung offen.
+
+## Daylo 1.0.0-alpha6
+
+Alle vier Node-Tests unter tests/ bestanden. Alle 236 Insel-PNGs bytegleich zu Alpha 5 und mit Pillow verifiziert.
+Im frischen Chromium-Profil auf localhost mit synthetischen Daten drei Exemplare derselben Form getestet. Bei doppelter Zustellung einer Aufgabe einmalig 2 XP für das Hauptmitglied und je 0,5 XP für die übrigen inklusive Reserve. Album mit allen 76 Formen und Silhouetten geprüft. Nur eines der Exemplare manuell entwickelt, bisherige Entdeckung erhalten. Auf Reserve-Mitglied gewechselt. Offline-Neustart mit Auswahl und XP-Bruchteilen, Album offline erreichbar. Android-Gerätetest offen.

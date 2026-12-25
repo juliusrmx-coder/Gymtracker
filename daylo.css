@@ -158,3 +158,11 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 .today-view .task {padding-right:44px}
 .today-view {padding-bottom:56px}
 .day-sheet:has([name=repeat]) form {gap:11px}
+
+.island-link {position:relative}
+.island-link.has-evolution::after {content:"!";position:absolute;right:-4px;top:-3px;background:#ffca72;color:#33210a;font-size:13px;font-weight:bold;border-radius:50%;width:18px;line-height:18px}
+.companion-link {font-size:12px;padding:9px 10px;color:var(--green);border-radius:16px;background:var(--panel2);max-width:49%;overflow-wrap:anywhere}
+.panel .companion-link {max-width:100%;margin-top:10px}
+.today-view h1 {font-size:clamp(25px,7vw,32px)}
+.companion-link:not([hidden]) {display:flex;align-items:center;padding:1px 9px 1px 0;min-height:36px;font-weight:600}
+.companion-link img {width:40px;height:37px;image-rendering:pixelated}

@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha5';
+const APP_VERSION = '1.0.0-alpha6';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -151,7 +151,7 @@ function panelTitle(name,right=''){return `<div class="section-title"><h2>${name
 function render(){
   const marketScroll=appNode.querySelector(".market")?.scrollTop;
   appNode.innerHTML=dayloPage();
-  checkReminders();
+  checkReminders();paintCompanion();
   if(marketScroll&&screen==="market")appNode.querySelector(".market").scrollTop=marketScroll;
   renderModal();updateTimer();updateSaveStatus();refreshDailyChecks();
 }
@@ -314,7 +314,7 @@ function detailHTML(){const s=data.sessions.find(s=>s.id===detailSessionId);if(!
  return `${pageHead('Trainingsübersicht','Gut gemacht! 💪')}
  <div class="panel"><div class="row between"><div><div class="kicker">ABGESCHLOSSEN</div><h2 style="margin-top:6px">${esc(s.planName||data.plans[s.planId]?.name||'Training')}</h2><div class="subhead">${dateTime(s.startTime)}</div></div><span style="color:#f6c06b">${ic('trophy','lg')}</span></div>
  <div class="stat-hero" style="margin-top:14px"><div class="stat-card"><div class="caption">Dauer</div><div class="value">${timeFmt(s.durationSec||0)}</div><button class="btn secondary sm" data-action="edit-duration" data-id="${esc(s.id)}">${ic('edit','sm')} Bearbeiten</button></div><div class="stat-card"><div class="caption">Übungen</div><div class="value">${completed.length}</div></div></div></div>
- ${s.reward?`<section class="panel"><h2>${rewardText(s.reward.coins,s.reward.xp)}</h2></section>`:''}
+ ${s.reward?`<section class="panel"><h2>${rewardText(s.reward.coins,s.reward.xp)}</h2><button class="companion-link" onclick="showIsland(true)" hidden></button></section>`:''}
  <button class="btn full" data-action="home">Fertig</button>
  <details><summary>Details anzeigen</summary>${rewardSummary(s)}${comparisonHTML(s)}
  ${panelTitle('Deine Übungen')}
@@ -382,13 +382,13 @@ async function importBackup(file){if(!file)return;
    const text=await file.text(),parsed=JSON.parse(text);
    if(parsed.backupFormat!=='GymTrackerBackup'||![1,2].includes(parsed.backupVersion))throw new Error('Keine unterstützte GymTracker-Backup-Datei.');
    const imported=migrate(parsed.data);
-   if(parsed.backupVersion===2){const b=parsed.island;if(!b||typeof b!=="object"||!islandKeys.every(k=>Object.hasOwn(b,k)))throw new Error("Inselsicherung fehlt.");const [c,h,e,q]=islandKeys.map(k=>b[k]);if(c!==null&&(!Array.isArray(c.members)||!Array.isArray(c.seen)||!Number.isInteger(c.next)||c.members.some(m=>!Number.isInteger(m.id)||!Number.isFinite(m.xp)||m.xp<0)))throw new Error("Pokémon-Daten ungültig.");if(h!==null&&(!Number.isFinite(h.coins)||h.coins<0||!Number.isInteger(h.stage)||h.stage<0||h.stage>3||!Array.isArray(h.owned)||!Array.isArray(h.active)||[...h.owned,...h.active].some(id=>!Number.isInteger(id)||id<0||id>24)))throw new Error("Inseldaten ungültig.");if(e!==null&&(!Array.isArray(e.events)||!Number.isFinite(e.xp)||e.xp<0||!e.weeks))throw new Error("Belohnungsdaten ungültig.");if(q!==null&&!Array.isArray(q))throw new Error("Belohnungswarteschlange ungültig.");}
+   if(parsed.backupVersion===2){const b=parsed.island;if(!b||typeof b!=="object"||!islandKeys.every(k=>Object.hasOwn(b,k)))throw new Error("Inselsicherung fehlt.");const [c,h,e,q]=islandKeys.map(k=>b[k]);if(c!==null&&(!Array.isArray(c.members)||!Array.isArray(c.seen)||!Number.isInteger(c.next)||c.members.some(m=>!Number.isSafeInteger(m.uid)||!Number.isInteger(m.id)||!Number.isFinite(m.xp)||m.xp<0)))throw new Error("Pokémon-Daten ungültig.");if(h!==null&&(!Number.isFinite(h.coins)||h.coins<0||!Number.isInteger(h.stage)||h.stage<0||h.stage>3||!Array.isArray(h.owned)||!Array.isArray(h.active)||[...h.owned,...h.active].some(id=>!Number.isInteger(id)||id<0||id>24)))throw new Error("Inseldaten ungültig.");if(e!==null&&(!Array.isArray(e.events)||!Number.isFinite(e.xp)||e.xp<0||!e.weeks))throw new Error("Belohnungsdaten ungültig.");if(q!==null&&!Array.isArray(q))throw new Error("Belohnungswarteschlange ungültig.");}
    const [collection,world]=islandKeys.map(k=>parsed.island?.[k]);
    const summary=parsed.backupVersion===2?`${collection?.members?.length||0} Begleiter · ${world?.coins||0} Coins · Inselstufe ${world?.stage??'–'}`:'Keine Inseldaten enthalten. Deine Insel bleibt unverändert.';
    if(!confirm(`Backup vom ${dateTime(new Date(parsed.exportedAt).getTime()||Date.now())} importieren?\n\n${imported.sessions.length} Trainings · ${imported.daylo?.tasks?.length||0} Aufgabeneinträge\n${summary}\n\nDie enthaltenen Bereiche werden auf diesem Gerät ersetzt. Erstelle bei Bedarf vorher ein Backup.`))return;
    clearTimeout(saveTimer);const before=data;currentList='Einkauf';data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;islandFrame.src='./island.html?v=1.0.0-alpha5';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha6';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}
 }
@@ -519,12 +519,12 @@ initialize();
 
 const islandFrame=document.getElementById('islandFrame');let islandReady=false;
 function islandSend(m){if(islandReady)islandFrame.contentWindow.postMessage(m,location.origin)}
-function showIsland(){if(history.state?.gymPage!=='island')history.pushState({gymPage:'island'},'');islandFrame.style.display='block';islandSend({kind:'island-open'})}
+function showIsland(team=false){if(history.state?.gymPage!=='island')history.pushState({gymPage:'island'},'');islandFrame.style.display='block';islandSend({kind:'island-open',team})}
 function islandQuick(type){if(!islandReady){toast('Insel lädt noch.');return}islandSend({kind:'island-quick',type})}
 function queueIslandReward(id,payload){try{let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');if(!q.some(x=>(typeof x==='string'?x:x.id)===id))q.push(payload?{id,...payload}:id);localStorage.setItem('gym-island-pending',JSON.stringify(q));flushIslandRewards()}catch(e){toast('Inselbelohnung konnte nicht vorgemerkt werden.')}}
 function sendTrainingFacts(){if(!data?.sessions)return;let best={},facts=[];for(let s of [...data.sessions].sort((a,b)=>a.startTime-b.startTime)){if(s.status!=='completed')continue;let d=new Date(s.endTime||s.startTime),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),f={day,plan:s.planId==='lower'||/unter|lower/i.test(s.planName)?'lower':s.planId==='upper'||/ober|upper/i.test(s.planName)?'upper':'other',pr:[],weight:[],progress:[]};for(let e of s.entries||[]){if(!e.completed||e.weight==null)continue;let id=e.exerciseId,w=Number(e.weight),r=Math.max(0,...e.reps.map(Number)),score=w*(1+r/30),b=best[id];if(b){if(score>b.score)f.pr.push(id);if(w>b.w)f.weight.push(id);if(w>b.w||w===b.w&&r>b.r)f.progress.push(id);}best[id]={w:Math.max(w,b?.w||0),r:w>=(b?.w||0)?Math.max(r,w===b?.w?b.r:0):b.r,score:Math.max(score,b?.score||0)};}facts.push(f);}islandSend({kind:'island-facts',facts});}
 function flushIslandRewards(){try{if(!islandReady||!data)return;sendChores();sendTaskRewards();sendTrainingFacts();const pending=JSON.parse(localStorage.getItem('gym-island-pending')||'[]'),economy=JSON.parse(localStorage.getItem('gymV06Ueconomy')||'null'),ids=new Set((economy?.events||[]).map(e=>e.sessionId));if(economy&&Array.isArray(economy.events))reconcileWeight(pending,economy.events);for(const s of sortedSessions()){if(s.reward&&!ids.has(s.id)&&!pending.some(x=>(typeof x==='string'?x:x.id)===s.id))pending.push({id:s.id,type:'gym',coins:s.reward.coins,xp:s.reward.xp,day:dateKey(s.endTime||s.startTime)})}localStorage.setItem('gym-island-pending',JSON.stringify(pending));for(const x of pending)islandSend(typeof x==='string'?{kind:'island-gym',id:x}:{kind:'island-credit',...x})}catch(e){}}
-window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='island-state'){refreshDailyChecks()}if(m.kind==='island-close'){if(history.state?.gymPage==='island')history.back();else islandFrame.style.display='none';}if(m.kind==='island-ack'&&m.accepted){
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==islandFrame.contentWindow)return;let m=e.data||{};if(m.kind==='daylo-companion'){companionState=m;paintCompanion();return}if(m.kind==='island-state'){refreshDailyChecks()}if(m.kind==='island-close'){if(history.state?.gymPage==='island')history.back();else islandFrame.style.display='none';}if(m.kind==='island-ack'&&m.accepted){
  if(String(m.id).startsWith('task-')){confirmTaskReward(m.id);return}
  if(String(m.id).startsWith('house-')){confirmChore(m.id);return}
  if(/^weight-[0-9]+$/.test(m.id)&&weightPaid(weightLog().find(e=>e.sessionId===m.id))){

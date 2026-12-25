@@ -148,3 +148,11 @@ Täglich, wöchentlich oder monatlich wird beim Abhaken der nächste zukünftige
 Erinnerungen mit lokalem Datum und Uhrzeit erscheinen in der App. Systemmeldungen lassen sich auf dem Gerät unter Einstellungen einschalten. Die Webversion prüft beim Öffnen, bei Rückkehr und im laufenden Betrieb alle 15 Sekunden. Geschlossene oder vom Betriebssystem pausierte Apps können keine pünktliche Zustellung garantieren. Native Android-Erinnerungen bleiben offen.
 
 Unter Einstellungen → Home anpassen können Wochenfortschritt, Apfel und Shake als gemeinsame Karte sowie Haushalt verschoben oder ausgeblendet werden. Fällige Haushaltsaufgaben bleiben unter Heute sichtbar. Der Haushalt ist auch über Einstellungen erreichbar.
+
+### Alpha 6
+
+Über Insel → Team lassen sich Hauptbegleiter und Sammelalbum aufrufen. Pro Exemplar bleiben Identität, XP, Aktivstatus und manuelle Entwicklung getrennt. Das Album zeigt die bestehenden 76 Formen mit Stückzahl, Silhouetten und Entwicklungsstufen. Ein Tipp auf eine eigene Form öffnet das zugehörige Teammitglied. Bereits entdeckte Formen bleiben sichtbar.
+
+Vor der ersten Auswahl bleibt die ursprüngliche XP-Verteilung erhalten. Danach erhält das gewählte Exemplar 100 Prozent und jedes weitere 25 Prozent der vergebenen XP. Viertel-XP werden gespeichert. Die Auswahl bleibt bei einer Entwicklung und einem Wechsel in die Reserve bestehen. Home und Trainingsübersicht zeigen den aktuell ausgewählten Begleiter. Das Ausrufezeichen am Inselknopf signalisiert mögliche Entwicklungen.
+
+Bestehende XP-Schwellen, Level, Belohnungsbeträge, Shop-Sortiment und Kapazitäten bleiben in dieser Version unverändert. Neue Shop-Inhalte und die Umstellung der Levelkurve stehen noch aus.
