@@ -1,6 +1,7 @@
 package de.juliusrmx.daylo;
 
 import android.os.Bundle;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
@@ -27,6 +28,14 @@ public class MainActivity extends BridgeActivity {
             }
         } catch (Exception unavailable) { updates=null; }
         super.onCreate(state);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (bridge != null) {
+                    bridge.getWebView().evaluateJavascript(
+                        "if(typeof dayloBack==='function'){dayloBack()}else if(history.length>1){history.back()}", null);
+                }
+            }
+        });
     }
 
     void confirmStart() {

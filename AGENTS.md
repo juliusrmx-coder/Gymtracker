@@ -20,3 +20,5 @@ Alpha 10 mit signiertem Android-Updatekanal für main freigegeben. Bei künftige
 Alpha 11 ist für main freigegeben. Undatierte offene Aufgaben auf Home zeigen, Listenartikel davon ausnehmen. Beim Abschließen eines Einkaufs ausschließlich bestätigte, abgehakte Einkaufsartikel entfernen. Tagesbelohnungen enthalten ab Alpha 11 die individuellen XP-Anteile für den Widerruf. Tests mit npm test. Notizordner und Sortierung sind optional im Daylo-Block.
 
 Alpha 12 für main freigegeben. In Notizen rechts vom Ordner das bearbeitbare Reisedatum anzeigen. Den Zeitraum aus den datierten Abschnitten ableiten. Keine automatischen Erstellungszeitstempel im Editor oder in der Übersicht zeigen. Beim Verschieben und Kürzen alle Inhalte erhalten.
+
+Alpha 13 für main freigegeben. Gespeicherte Notizen im Lesemodus öffnen, neue direkt im Editor. Darstellung und Aufklappen dürfen niemals Inhalte umschreiben. Linkziele beim Teilen nur nach Privat- und Abschnittsfilter ausgeben. Wochenleiste zeigt geplante Aufgaben, Fristen und datierte Notizen aus Daylo. Die native Zurück-Taste verwendet ab APK 13 dayloBack().

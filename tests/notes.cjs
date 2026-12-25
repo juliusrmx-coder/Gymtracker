@@ -44,3 +44,14 @@ test('Reisezeitraum aus vorhandenen Tagen, Verschieben und Kürzen ohne Textverl
   assert.equal(n.parts[1].day,'');
   assert.equal(n.parts[2].title,'Ideen');
 });
+test('Links erscheinen gesammelt, private und abgewählte URLs fehlen',()=>{
+  const link=(text,url)=>({...ctx.noteBlock('link'),text,url});
+  const n={title:'Test',parts:[{title:'Tag',blocks:[link('Plan','https://example.org/a?x=1&y=2'),
+    {...link('Geheim','https://example.org/privat'),private:true}]},
+    {title:'Ausgelassen',blocks:[link('Übersicht','https://example.org/intern')]}]};
+  const before=JSON.stringify(n);
+  const text=ctx.noteMessage(n,'plain',new Set([1]),true);
+  assert.match(text,/\*Links\*\nPlan\nhttps:\/\/example.org\/a\?x=1&y=2$/);
+  assert.doesNotMatch(text,/Geheim|privat|intern|Ausgelassen/);
+  assert.equal(JSON.stringify(n),before);
+});

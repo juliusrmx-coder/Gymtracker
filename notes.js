@@ -1,6 +1,6 @@
 'use strict';
 const noteKinds={text:'Text',event:'Uhrzeit',idea:'Idee',link:'Link',check:'Checkliste',cost:'Kosten',stamp:'Zeitstempel'};
-let noteId='',sharing=false,hiddenParts=new Set(),noteTrash=false;
+let noteId='',editingNote=false,sharing=false,hiddenParts=new Set(),noteTrash=false;
 const currentNote=()=>data.daylo.notes?.find(n=>n.id===noteId);
 const noteSection=(title='',day='')=>({title,day,blocks:[]});
 const noteBlock=(kind='text')=>({kind,text:'',url:'',time:'',price:'',done:false,private:false,
@@ -22,6 +22,7 @@ const euros=v=>Number(v).toLocaleString('de-DE',{style:'currency',currency:'EUR'
 function noteMessage(n,style,skip,whatsapp=false){
   const bold=v=>whatsapp&&v?'*'+v+'*':v;
   const lines=[bold(n.title.trim()||'Notiz')];
+  const links=[];
   let total=0,count=0;
   n.parts.forEach((p,i)=>{
     if(skip.has(i))return;
@@ -37,7 +38,12 @@ function noteMessage(n,style,skip,whatsapp=false){
       let line=items.join(' · ');
       if(line&&b.kind==='check')line=(b.done?'[x] ':'[ ] ')+line;
       if(line&&b.kind==='idea')line='– '+line;
-      if(validLink(b.url))line+=(line?'\n':'')+b.url.trim();
+      const url=validLink(b.url)?b.url.trim():/^https?:\/\/\S+$/i.test(text)&&validLink(text)?text:'';
+      if(url){
+        const label=linkLabel(url,b.kind==='link'?text:'');
+        links.push(label+'\n'+url);
+        if(!line||text===url)line=[b.stamp,b.time&&bold(b.time),label].filter(Boolean).join(' · ');
+      }
       if(line)rows.push(line);
     }
     if(!rows.length)return;
@@ -46,6 +52,7 @@ function noteMessage(n,style,skip,whatsapp=false){
     lines.push(rows.join('\n'));
   });
   if(count)lines.push(bold('Gesamt · '+euros(total/100)));
+  if(links.length)lines.push(bold('Links')+'\n'+links.join('\n\n'));
   return lines.join('\n\n');
 }
 function morePage(){
@@ -75,7 +82,7 @@ function addFolder(n){
 }
 function notesPage(){
   const s=data.daylo,n=currentNote();
-  if(n)return `<main class="daily notes">${sharing?sharePage(n):noteEditor(n,s)}</main>`;
+  if(n)return `<main class="daily notes">${sharing?sharePage(n):editingNote?noteEditor(n,s):noteReader(n)}</main>`;
   const folders=foldersFor(s);
   if(!folders.includes(activeFolder))activeFolder='';
   const list=visibleNotes(s,activeFolder,noteTrash);
@@ -159,9 +166,74 @@ function editTravelDates(n){
       reschedule(n,days);touchNote(n);
     });
 }
+// Read mode is a projection. Never rewrite a saved plan to format it.
+function noteToolbar(n){
+  return `<div class="note-row note-tools">${nb('back','‹ Notizen')}
+    <span style="flex:1"></span>${nb('share','Teilen')}
+    ${editingNote?nb('finish','Fertig','mode-switch'):nb('modify','Bearbeiten','mode-switch')}
+    ${editingNote?menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+nb('remove','In Papierkorb')):''}</div>`;
+}
+function linkLabel(url,title){
+  return title.trim()&&title.trim()!==url.trim()?title.trim():new URL(url).hostname.replace(/^www\./,'');
+}
+function readLink(url,title=''){
+  return `<a class="read-link" href="${esc(url.trim())}" target="_blank" rel="noopener noreferrer">${esc(linkLabel(url,title))}${ic('chevron-right','sm')}</a>`;
+}
+function readBlock(b,j){
+  const text=b.text.trim();
+  const link=validLink(b.url);
+  const inline=!link&&/^https?:\/\/\S+$/i.test(text)&&validLink(text);
+  const cost=b.kind==='cost'&&b.price!==''?euros(b.price):'';
+  if(!text&&!b.url&&!cost&&!b.time&&!b.stamp)return '';
+  const label=b.kind==='link'&&link?'' : text;
+  const body=[
+    b.private?'<small class="private-badge">Privat</small>':'',
+    b.stamp?`<small>${esc(b.stamp)}</small>`:'',
+    inline?readLink(text):label?`<span class="read-copy">${esc(label)}</span>`:'',
+    cost?`<strong>${esc(cost)}</strong>`:'',
+    link?readLink(b.url,b.kind==='link'?text:''):b.url?esc(b.url):''
+  ].join('');
+  const prefix=b.time?`<time>${esc(b.time)}</time>`:b.kind==='idea'?'<i class="idea-dot"></i>':
+    b.kind==='check'?`<span>${b.done?'☑':'☐'}</span>`:'';
+  return `<div class="read-entry ${b.time?'timed':''}" data-entry="${j}">${prefix}<div>${body}</div></div>`;
+}
+function noteReader(n){
+  const range=travelRange(n).label;
+  return `${noteToolbar(n)}
+    <div><h1>${esc(n.title.trim()||'Ohne Titel')}</h1>
+    <div class="note-row travel-meta"><small>${esc(n.folder||'Notizen')}</small>
+      ${range||n.folder==='Reisen'?dateButton(n):''}</div></div>
+    ${n.parts.map((p,i)=>{
+      const day=p.day&&dayAt(p.day);
+      const title=day?day.toLocaleDateString('de-DE',{weekday:'long'}):p.title;
+      const body=p.blocks.map(readBlock).join('')||'<small>Noch keine Einträge</small>';
+      const content=`<div class="read-body">${day&&p.title?`<strong>${esc(p.title)}</strong>`:''}${body}</div>`;
+      if(!title&&n.parts.length===1)return `<section class="read-day" data-part="${i}">${content}</section>`;
+      return `<details class="read-day" data-part="${i}" ${p.fold?'':'open'}>
+        <summary><strong>${esc(title||'Abschnitt '+(i+1))}</strong>
+        <small>${day?day.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):''}</small>
+        ${ic('chevron-down','sm')}</summary>${content}</details>`;
+    }).join('')}`;
+}
+function switchNoteMode(editing,entry){
+  const part=entry?.closest('[data-part]')?.dataset.part;
+  const block=entry?.dataset.entry;
+  const anchor=[...document.querySelectorAll('.notes [data-part]')].find(el=>el.getBoundingClientRect().bottom>70);
+  const offset=anchor?.getBoundingClientRect().top;
+  editingNote=editing;
+  render();
+  if(entry){
+    const card=document.querySelector(`.paper[data-part="${part}"]`);
+    const input=card?.querySelector(`[data-block="${block}"] textarea`);
+    input?.focus({preventScroll:true});
+    (input||card)?.scrollIntoView({block:'center'});
+  }else if(anchor&&offset<70){
+    const same=document.querySelector(`.notes [data-part="${anchor.dataset.part}"]`);
+    if(same)window.scrollBy(0,same.getBoundingClientRect().top-offset);
+  }
+}
 function noteEditor(n,s){
-  return `<div class="note-row">${nb('back','‹ Notizen')}<span style="flex:1"></span>${nb('share','Teilen')}
-    ${menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+nb('remove','In Papierkorb'))}</div>
+  return `${noteToolbar(n)}
     <input class="ntitle" placeholder="Titel" data-nfield="title" value="${esc(n.title)}">
     <div class="note-row travel-meta"><select aria-label="Ordner" id="note-folder"><option value="">Ohne Ordner</option>
     ${foldersFor(s).map(f=>`<option value="${esc(f)}" ${f===n.folder?'selected':''}>${esc(f)}</option>`).join('')}
@@ -183,7 +255,7 @@ function blockEditor(b,j){
   return `<div class="nblock" data-block="${j}">
     ${b.private?'<small>Privat</small>':''}${b.stamp?`<small>${esc(b.stamp)}</small>`:''}
     <div class="note-row">
-    ${b.kind==='event'?field('time','time','Uhrzeit'):b.kind==='cost'?field('price','number','Betrag in €'):b.kind==='check'?`<input type="checkbox" data-nfield="done" aria-label="Erledigt" ${b.done?'checked':''}>`:b.kind==='idea'?'💡':''}
+    ${b.kind==='event'?field('time','time','Uhrzeit'):b.kind==='cost'?field('price','number','Betrag in €'):b.kind==='check'?`<input type="checkbox" data-nfield="done" aria-label="Erledigt" ${b.done?'checked':''}>`:b.kind==='idea'?'<i class="idea-dot"></i>':''}
     <textarea data-nfield="text" rows="1" placeholder="${b.kind==='link'?'Linktitel':b.kind==='event'?'Programmpunkt':'Schreib etwas …'}">${esc(b.text)}</textarea>
     ${menu('Blockoptionen',`<label><input type="checkbox" data-nfield="private" ${b.private?'checked':''}> Privat</label>`+nb('copy','Duplizieren')+moveOptions())}</div>
     ${b.kind==='link'?`${field('url','url','https://…')}<a target="_blank" rel="noopener noreferrer" ${validLink(b.url)?`href="${esc(b.url)}"`:'hidden'}>Link öffnen</a>`:''}</div>`;
@@ -219,14 +291,15 @@ async function sendNote(n,action){
     else toast('Teilen nicht verfügbar. Bitte kopieren.');
   }catch(e){if(e.name!=='AbortError')toast(action==='clip'?'Bitte Vorschau markieren und kopieren.':e.message)}
 }
-function openNote(n){
+function openNote(n,editing=false){
+  editingNote=editing;
   searching=false;
   noteId=n?.id||'';sharing=false;hiddenParts.clear();
   window.scrollTo(0,0);render();
 }
 function createNote(title,parts,folder=activeFolder){
   const n={id:uid(),title,folder,created:Date.now(),updated:Date.now(),parts};
-  (data.daylo.notes??=[]).push(n);save();openNote(n);
+  (data.daylo.notes??=[]).push(n);save();openNote(n,true);
   document.querySelector('.notes textarea')?.focus();
 }
 document.addEventListener('submit',e=>{
@@ -293,10 +366,13 @@ function newPart(n){
 }
 document.addEventListener('click',e=>{
   for(const d of document.querySelectorAll('.nmenu[open]'))if(!d.contains(e.target))d.open=false;
+  const entry=e.target.closest('.read-entry');
+  if(entry&&!e.target.closest('a')&&!window.getSelection()?.toString())return switchNoteMode(true,entry);
   const el=e.target.closest('[data-note]');
   if(!el)return;
   const a=el.dataset.note;
   const {n,p,b,index,rows}=locateNote(el);
+  if(a==='modify'||a==='finish')return switchNoteMode(a==='modify');
   if(a==='dates')return editTravelDates(n);
   if(a==='folder')return addFolder();
   if(a==='all'||a==='filter'){activeFolder=el.dataset.folder||'';noteTrash=false;return openNote()}

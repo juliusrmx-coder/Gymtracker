@@ -85,3 +85,6 @@ Acht Node-Testdateien bestanden. Zuletzt erfasste Tagesbelohnung, Teamwechsel, V
 
 ## Alpha 12
 Acht Node-Testdateien bestanden. Lokaler Chromium-Test mit erfundener München-Notiz, Zeitraum nachtragen, ungültiges Ende abweisen, bestehende Reise verschieben, Tagesausflug ohne Enddatum, Datumsanzeige nach Offline-Neustart. Kürzen und Jahreswechsel im Notiztest abgedeckt.
+
+## Alpha 13
+Acht Node-Testdateien bestanden. Synthetischen Plan auf localhost unter Alpha 12 gespeichert und nach Wechsel auf 13 einschließlich Offline-Neustart als JSON vollständig verglichen. Lesemodus, direktes Bearbeiten, private Links, Zurück-Funktion per JavaScript, Wischen über Jahreswechsel, Fristmarker und Reisetag geprüft. 236 PNGs unverändert. APK mit Code 13 gebaut, Webdateien und Update-Schlüssel im Paket geprüft, identische Signatur zu APK 10. Nativer Tastendruck auf einem realen Android-Gerät bleibt zu prüfen.

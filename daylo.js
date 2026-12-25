@@ -98,12 +98,20 @@ function todayPage() {
   const key=chosenDay||today();
   const date=dayAt(key);
   const start=-(date.getDay()+6)%7;
-  const week=Array.from({length:7},(_,i)=>{
-    const day=dayAt(key,start+i);
-    return `<button data-do="date" data-day="${dateKey(day)}" aria-pressed="${dateKey(day)===key}">
-      ${day.toLocaleDateString('de-DE',{weekday:'short'}).slice(0,2)}<strong>${day.getDate()}</strong></button>`;
-  }).join('');
   const tasks=sortedTasks();
+  const trips=(data.daylo.notes||[]).filter(n=>!n.deleted&&n.parts.some(p=>p.day));
+  const tripsOn=d=>trips.filter(n=>n.parts.some(p=>p.day===d));
+  let hasMarkers=false;
+  const week=Array.from({length:7},(_,i)=>{
+    const day=dayAt(key,start+i),d=dateKey(day);
+    const planned=tasks.some(t=>!t.done&&t.plan===d)||tripsOn(d).length>0;
+    const due=tasks.some(t=>!t.done&&t.due===d);
+    if(planned||due)hasMarkers=true;
+    const label=[dateFmt(d),planned&&'Geplant',due&&'Frist'].filter(Boolean).join(', ');
+    return `<button data-do="date" data-day="${d}" aria-label="${label}" aria-pressed="${d===key}" ${d===today()?'aria-current="date"':''}>
+      ${day.toLocaleDateString('de-DE',{weekday:'short'}).slice(0,2)}<strong>${day.getDate()}</strong>
+      <span class="week-dots">${planned?'<i></i>':''}${due?'<i class="deadline"></i>':''}</span></button>`;
+  }).join('');
   const weekdays=Array.from({length:7},(_,i)=>dateKey(dayAt(key,start+i)));
   const weekly=tasks.filter(t=>t.done?weekdays.includes(t.done):weekdays.includes(t.plan||t.due));
   const finished=weekly.filter(t=>t.done).length;
@@ -118,8 +126,13 @@ function todayPage() {
   return `<main class="daily today-view">
     <div class="row between"><h1>${date.toLocaleDateString('de-DE',{weekday:'long'})}</h1>
       <button class="companion-link" onclick="showIsland(true)" hidden></button></div>
-    <p>${date.toLocaleDateString('de-DE',{dateStyle:'long'})}</p>
+    <div class="week-controls"><span>${date.toLocaleDateString('de-DE',{dateStyle:'long'})}</span>
+      ${key===today()?'':'<button data-do="date" data-day="">Heute</button>'}
+      <button data-do="week-prev" aria-label="Vorherige Woche">${ic('chevron-right','sm')}</button>
+      <button data-do="week-next" aria-label="Nächste Woche">${ic('chevron-right','sm')}</button></div>
     <div class="week">${week}</div>
+    ${hasMarkers?'<div class="week-key"><i></i>Geplant <i class="deadline"></i>Frist</div>':''}
+    ${tripsOn(key).map(n=>`<button class="job" data-do="trip-day" data-list="${esc(n.id)}">${ic('calendar','sm')}${esc(n.title||'Notiz')}${ic('chevron-right','sm')}</button>`).join('')}
     ${panelTitle(key===today()?'Heute':shortDate(key),`<small>${completed} von ${focus.length+cleaning.length}</small>`)}
     ${due?cleaning.filter(x=>!x.done).map(x=>`<button class="job due-row" data-do="household">${chores[x.key].label}<small>${x.text}</small></button>`).join(''):''}
     ${focus.length>done.length||(!due&&!completed)?taskRows(focus.filter(t=>!t.done),'Für diesen Tag ist alles frei.'):''}
@@ -251,6 +264,13 @@ function dayAction({do:action,index,day,list}) {
     case 'interval': return changeInterval(list);
     case 'clean': return completeChore(list);
     case 'quick': return quickMenu();
+    case 'week-prev': return moveWeek(-1);
+    case 'week-next': return moveWeek(1);
+    case 'trip-day': {
+      const note=state.notes?.find(n=>n.id===list&&!n.deleted);
+      if(note){go('notes');activeFolder='';noteTrash=false;openNote(note)}
+      return;
+    }
     case 'date': chosenDay=day; return render();
     case 'task': return state.tasks[i]?.list==='Einkauf'?editProduct(i):editTask(i);
     case 'market':
@@ -458,3 +478,22 @@ function undoDaily(type){
     islandSend({kind:'undo-daily',type,day:today()});
   };
 }
+
+function moveWeek(direction){
+  chosenDay=dateKey(dayAt(chosenDay||today(),direction*7));
+  render();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    document.querySelector('.week')?.animate([{opacity:.55,transform:`translateX(${direction*22}px)`},{opacity:1,transform:'none'}],{duration:160});
+}
+let weekGesture;
+document.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||!e.target.closest('.today-view .week'))return;
+  weekGesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+document.addEventListener('pointercancel',()=>{weekGesture=null});
+document.addEventListener('pointerup',e=>{
+  if(!weekGesture||e.pointerId!==weekGesture.id)return;
+  const dx=e.clientX-weekGesture.x,dy=e.clientY-weekGesture.y;
+  weekGesture=null;
+  if(screen==='today'&&Math.abs(dx)>44&&Math.abs(dx)>1.6*Math.abs(dy))moveWeek(dx<0?1:-1);
+});

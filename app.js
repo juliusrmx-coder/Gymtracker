@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha12';
+const APP_VERSION = '1.0.0-alpha13';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -160,7 +160,59 @@ function render(){
   if(marketScroll&&screen==="market")appNode.querySelector(".market").scrollTop=marketScroll;
   renderModal();updateTimer();updateSaveStatus();refreshDailyChecks();
 }
-function go(next){if(next==='today')chosenDay='';if(next!=='today' && history.state?.gymPage==='home')history.pushState({gymPage:'sub'},'');screen=next;modal=null;window.scrollTo(0,0);render();}
+const dayloTrail=[];
+function go(next,back=false){
+  if(!back&&next!==screen){
+    if(next==='today')dayloTrail.length=0;
+    else {
+      dayloTrail.push({screen,chosenDay,noteId,activeFolder,noteTrash,editingNote,sharing,scroll:window.scrollY});
+      if(dayloTrail.length>40)dayloTrail.shift();
+    }
+  }
+  if(next!=='notes'){editingNote=false;sharing=false}
+  if(next==='today'&&!back)chosenDay='';
+  if(next!=='today'&&history.state?.gymPage==='home')history.pushState({gymPage:'sub'},'');
+  screen=next;modal=null;window.scrollTo(0,0);render();
+}
+function dayloBack(fromHistory=false){
+  if(!data)return;
+  const dialog=document.querySelector('dialog[open]');
+  if(dialog)return dialog.close();
+  if(modal){modal=null;return renderModal()}
+  const menu=document.querySelector('.nmenu[open]');
+  if(menu){menu.open=false;return}
+  if(islandFrame.style.display==='block'){
+    if(!fromHistory&&history.state?.gymPage==='island')return history.back();
+    islandSend({kind:'island-hide'});islandFrame.style.display='none';return refreshDailyChecks();
+  }
+  if(screen==='market'){
+    if(!fromHistory&&history.state?.gymPage==='market')return history.back();
+    return switchMarket(false);
+  }
+  if(screen==='notes'){
+    if(sharing){sharing=false;hiddenParts.clear();return render()}
+    if(editingNote&&currentNote())return switchNoteMode(false);
+    if(currentNote())return openNote();
+    const form=document.querySelector('#new-trip');
+    if(form&&!form.hidden){form.hidden=true;return}
+    if(searching){searching=false;return render()}
+    if(activeFolder||noteTrash){activeFolder='';noteTrash=false;return render()}
+  }
+  if(screen==='today'){
+    if(chosenDay){chosenDay='';render()}
+    return;
+  }
+  let previous=dayloTrail.pop();
+  while(previous?.screen==='training'&&!data.activeSession)previous=dayloTrail.pop();
+  if(!previous)return go('today');
+  chosenDay=previous.chosenDay;
+  if(previous.screen==='notes'){
+    ({noteId,activeFolder,noteTrash,editingNote,sharing}=previous);
+    if(currentNote()?.deleted)noteId='';
+  }
+  go(previous.screen,true);
+  window.scrollTo(0,previous.scroll);
+}
 function homeHTML(){
   const current=data.activeSession;
   const allComplete=data.sessions.filter(s=>s.status==='completed');
@@ -397,7 +449,7 @@ async function importBackup(file){
    if(!imported.daylo)imported.daylo=structuredClone(data.daylo);
    clearTimeout(saveTimer);const before=data;currentList='Einkauf';data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha12';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha13';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}finally{restoring=false;scheduleBackup()}
 }
@@ -545,7 +597,10 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==
 islandFrame.addEventListener('load',()=>{islandReady=true;scheduleBackup();islandSend({kind:'island-state-request'});flushIslandRewards()});
 
 history.replaceState({gymPage:'home'},'');
-window.addEventListener('popstate',()=>{if(!data)return;if(screen==='market'){switchMarket(false);return}if(islandFrame.style.display==='block'){islandSend({kind:'island-hide'});islandFrame.style.display='none';refreshDailyChecks();return;}screen='today';chosenDay='';modal=null;window.scrollTo(0,0);render();});
+window.addEventListener('popstate',()=>{
+  dayloBack(true);
+  if(screen!=='today'&&history.state?.gymPage==='home')history.pushState({gymPage:'sub'},'');
+});
 
 let updateMessage='Automatische Prüfung beim Öffnen',updateBusy=false,lastUpdateCheck=0;
 function updatePanel(){
