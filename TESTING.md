@@ -82,3 +82,6 @@ Sieben Node-Testdateien und 236 eingebettete PNGs geprüft. Java-Test mit tempor
 
 ## Alpha 11
 Acht Node-Testdateien bestanden. Zuletzt erfasste Tagesbelohnung, Teamwechsel, Viertel-XP, Altstände und fehlendes Guthaben geprüft. Im frischen lokalen Chromium mit synthetischen Daten und abweichender Gerätezeitzone geprüft. Aufgabe ohne Frist auf Home auch nach Offline-Neustart, Liste behalten, nur abgehakte Einkäufe entfernen, Verdienstvorgabe für neue Einsätze, unveränderte gespeicherte Sätze und Widerruf auf Home und Gym. 236 PNGs unverändert und mit Pillow geprüft. Signiertes Upgrade von Version 10 auf 11 mit dem Java-Updater und erneutem Offline-Start simuliert. Kein physischer Android-Gerätetest.
+
+## Alpha 12
+Acht Node-Testdateien bestanden. Lokaler Chromium-Test mit erfundener München-Notiz, Zeitraum nachtragen, ungültiges Ende abweisen, bestehende Reise verschieben, Tagesausflug ohne Enddatum, Datumsanzeige nach Offline-Neustart. Kürzen und Jahreswechsel im Notiztest abgedeckt.

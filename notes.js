@@ -88,26 +88,84 @@ function notesPage(){
     <form id="new-trip" class="panel" hidden><h2>Reise planen</h2>
       <input class="field" placeholder="Reiseziel" name="destination" required>
       <div class="note-row"><label>Von<input class="field" type="date" name="from" required></label>
-      <label>Bis<input class="field" type="date" name="until" required></label></div>
+      <label>Bis (optional)<input class="field" type="date" name="until"></label></div>
       <button class="btn full">Tagesabschnitte erstellen</button></form>
     ${activeFolder||searching?'':`<div class="note-row"><h2>Ordner</h2>${nb('folder','+ Ordner')}</div>
       <div class="folder-grid">${folders.map((f,i)=>`<button data-note="filter" data-folder="${esc(f)}">${folderGlyph(i)}<span>${esc(f)}</span><small>${list.filter(x=>x.folder===f).length}</small></button>`).join('')}</div>`}`}
     <div class="note-row"><h2>${activeFolder||noteTrash?'Einträge':'Alle Notizen'}</h2><select id="note-sort" aria-label="Sortieren nach">${Object.entries(sorts).map(([v,t])=>`<option value="${v}" ${s.noteSort===v?'selected':''}>${t}</option>`).join('')}</select></div>
     <div class="note-list">${list.map(x=>`<div class="note-card" data-nid="${esc(x.id)}">
       <button data-note="open"><strong>${x.pin?'★ ':''}${esc(noteName(x))}</strong>
-      <small>${esc(x.folder||'Notizen')} · ${dateFmt(dateKey(s.noteSort==='created'?x.created:x.updated))}</small></button>
+      <small>${esc([x.folder||'Notizen',travelRange(x).label].filter(Boolean).join(' · '))}</small></button>
       ${noteTrash?nb('restore','Wiederherstellen'):ic('chevron-right','sm')}</div>`).join('')||'<p>Noch keine Notizen.</p>'}</div>
     ${noteTrash||activeFolder?'':nb('trash','Papierkorb','muted')}</main>`;
 }
 const menu=(title,body)=>`<details class="nmenu"><summary aria-label="${title}">•••</summary><div>${body}</div></details>`;
 const moveOptions=()=>nb('up','Nach oben')+nb('down','Nach unten')+nb('delete','Löschen');
+function travelRange(n){
+  const dates=n.parts.map(p=>p.day).filter(Boolean).sort();
+  const from=dates[0]||'',until=dates.at(-1)||'';
+  const label=!from?'':from===until?dateFmt(from):dateFmt(from)+' – '+dateFmt(until);
+  return {from,until,label};
+}
+function dateButton(n){
+  const label=travelRange(n).label||'Datum hinzufügen';
+  return `<button type="button" class="trip-date" data-note="dates" aria-label="Reisedatum ändern">${ic('calendar','sm')}<span>${label}</span></button>`;
+}
+function tripDays(from,until){
+  if(!isoDate(from)||!isoDate(until)||until<from)return [];
+  const days=[];
+  for(let i=0;i<366;i++){
+    const day=dateKey(dayAt(from,i));
+    days.push(day);
+    if(day===until)return days;
+  }
+  return [];
+}
+function travelPart(day){
+  return {...noteSection('',day),blocks:[noteBlock('event')]};
+}
+function reschedule(n,days){
+  const first=travelRange(n).from;
+  if(!first){
+    if(!n.parts.length)n.parts.push(travelPart(days[0]));
+    else n.parts[0].day=days[0];
+  }else{
+    // Preserve the relative day of each entry, including duplicates and gaps.
+    for(const part of n.parts){
+      if(!part.day)continue;
+      const offset=(Date.parse(part.day)-Date.parse(first))/86400000;
+      part.day=days[offset]||'';
+    }
+  }
+  const assigned=new Set(n.parts.map(p=>p.day));
+  for(const day of days){
+    if(assigned.has(day))continue;
+    const index=n.parts.findIndex(p=>p.day>day);
+    n.parts.splice(index<0?n.parts.length:index,0,travelPart(day));
+  }
+}
+function editTravelDates(n){
+  const {from,until}=travelRange(n);
+  const dialog=sheet('Reisedatum',
+    field('Von','from',from,'type="date" required')+
+    field('Bis · optional für Tagesausflüge','until',until===from?'':until,'type="date"')+
+    (from?'<small>Die Tagespläne ziehen mit. Bei einer kürzeren Reise bleiben überzählige Abschnitte ohne Datum erhalten.</small>':'')+
+    '<small role="alert"></small>',v=>{
+      const days=tripDays(v.from,v.until||v.from);
+      if(!days.length){
+        dialog.querySelector('[role=alert]').textContent=v.until<v.from?'Das Ende liegt vor dem Start.':'Bitte höchstens 366 Tage auswählen.';
+        return false;
+      }
+      reschedule(n,days);touchNote(n);
+    });
+}
 function noteEditor(n,s){
   return `<div class="note-row">${nb('back','‹ Notizen')}<span style="flex:1"></span>${nb('share','Teilen')}
     ${menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+nb('remove','In Papierkorb'))}</div>
     <input class="ntitle" placeholder="Titel" data-nfield="title" value="${esc(n.title)}">
-    <div class="note-row"><select aria-label="Ordner" id="note-folder"><option value="">Ohne Ordner</option>
+    <div class="note-row travel-meta"><select aria-label="Ordner" id="note-folder"><option value="">Ohne Ordner</option>
     ${foldersFor(s).map(f=>`<option value="${esc(f)}" ${f===n.folder?'selected':''}>${esc(f)}</option>`).join('')}
-    <option data-add>+ Neuer Ordner</option></select><small>${dateTime(n.created)}</small></div>
+    <option data-add>+ Neuer Ordner</option></select>${dateButton(n)}</div>
     ${n.parts.map((p,i)=>`<section class="paper" data-part="${i}">
       ${n.parts.length>1||p.day||p.title||p.fold?`<div class="note-row">
       ${p.day?`<input aria-label="Datum" type="date" data-nfield="day" value="${esc(p.day)}">`:''}
@@ -175,14 +233,10 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='new-trip')return;
   e.preventDefault();
   const {destination,from,until}=Object.fromEntries(new FormData(e.target));
-  if(until<from)return toast('Das Ende liegt vor dem Start.');
-  const parts=[];
-  for(let i=0;i<366;i++){
-    const day=dateKey(dayAt(from,i));
-    const part=noteSection('',day);part.blocks.push(noteBlock('event'));parts.push(part);
-    if(day===until)return createNote(destination,parts,activeFolder||'Reisen');
-  }
-  toast('Bitte höchstens 366 Tage auswählen.');
+  if(until&&until<from)return toast('Das Ende liegt vor dem Start.');
+  const days=tripDays(from,until||from);
+  if(!days.length)return toast('Bitte höchstens 366 Tage auswählen.');
+  createNote(destination,days.map(travelPart),activeFolder||'Reisen');
 });
 function locateNote(el){
   const n=currentNote(),i=el.closest('[data-part]')?.dataset.part,j=el.closest('[data-block]')?.dataset.block;
@@ -210,6 +264,7 @@ document.addEventListener('input',e=>{
   if(!key)return;
   const {n,p,b}=locateNote(el);
   (b||p||n)[key]=el.type==='checkbox'?el.checked:el.value;
+  if(key==='day')document.querySelector('.trip-date').outerHTML=dateButton(n);
   if(key==='private'){touchNote(n);render();return}
   if(key==='url'){
     const link=el.nextElementSibling;
@@ -242,6 +297,7 @@ document.addEventListener('click',e=>{
   if(!el)return;
   const a=el.dataset.note;
   const {n,p,b,index,rows}=locateNote(el);
+  if(a==='dates')return editTravelDates(n);
   if(a==='folder')return addFolder();
   if(a==='all'||a==='filter'){activeFolder=el.dataset.folder||'';noteTrash=false;return openNote()}
   if(a==='search'){searching=!searching;render();document.getElementById('note-search')?.focus();return}

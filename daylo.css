@@ -246,3 +246,8 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 .finish-shop{margin:16px 0}
 .market .finish-shop{margin-bottom:96px}
 
+.notes .travel-meta{align-items:center}
+.notes .travel-meta select{flex:1}
+.notes .trip-date{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:42px;font-size:13px;font-variant-numeric:tabular-nums;padding:0}
+.notes .trip-date .ic{flex:none;width:16px;height:16px}
+.notes .trip-date span{text-align:right}

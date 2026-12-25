@@ -18,3 +18,5 @@ Alpha 9 ist zur Veröffentlichung auf der bisherigen GymWorld-Adresse freigegebe
 Alpha 10 mit signiertem Android-Updatekanal für main freigegeben. Bei künftigen Web-Releases Alpha-Nummer strikt erhöhen, Cache und Ressourcen versionieren, npm run release:web mit vorhandenem privatem Schlüssel ausführen und daylo-update.txt mit allen Webdateien atomar veröffentlichen. Niemals den privaten Schlüssel ins Repository übernehmen oder ersetzen. Siehe docs/android-updates.md.
 
 Alpha 11 ist für main freigegeben. Undatierte offene Aufgaben auf Home zeigen, Listenartikel davon ausnehmen. Beim Abschließen eines Einkaufs ausschließlich bestätigte, abgehakte Einkaufsartikel entfernen. Tagesbelohnungen enthalten ab Alpha 11 die individuellen XP-Anteile für den Widerruf. Tests mit npm test. Notizordner und Sortierung sind optional im Daylo-Block.
+
+Alpha 12 für main freigegeben. In Notizen rechts vom Ordner das bearbeitbare Reisedatum anzeigen. Den Zeitraum aus den datierten Abschnitten ableiten. Keine automatischen Erstellungszeitstempel im Editor oder in der Übersicht zeigen. Beim Verschieben und Kürzen alle Inhalte erhalten.

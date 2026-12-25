@@ -31,3 +31,16 @@ test('Ordner, Sortierung und Altdaten ohne Ordnerliste',()=>{
   assert.equal(ctx.visibleNotes(state,'',false).map(x=>x.title).join(','),'Berlin,Köln,Wien');
   assert.equal(ctx.validNotes({noteFolders:[null]}),false);
 });
+test('Reisezeitraum aus vorhandenen Tagen, Verschieben und Kürzen ohne Textverlust',()=>{
+  ctx.dateFmt=d=>d.split('-').reverse().join('.');
+  const n={parts:[ctx.noteSection('Anreise','2026-12-30'),ctx.noteSection('Kino','2026-12-31'),ctx.noteSection('Ideen')]};
+  assert.equal(ctx.travelRange(n).label,'30.12.2026 – 31.12.2026');
+  ctx.reschedule(n,['2027-01-01','2027-01-02','2027-01-03']);
+  assert.equal(n.parts[1].day,'2027-01-02');
+  assert.equal(ctx.travelRange(n).label,'01.01.2027 – 03.01.2027');
+  ctx.reschedule(n,['2027-01-05']);
+  assert.equal(ctx.travelRange(n).label,'05.01.2027');
+  assert.equal(n.parts[1].title,'Kino');
+  assert.equal(n.parts[1].day,'');
+  assert.equal(n.parts[2].title,'Ideen');
+});
