@@ -61,3 +61,9 @@ Frisches Chromium-Profil auf localhost, synthetische Eingaben. Systemmeldungen i
 
 Alle vier Node-Tests unter tests/ bestanden. Alle 236 Insel-PNGs bytegleich zu Alpha 5 und mit Pillow verifiziert.
 Im frischen Chromium-Profil auf localhost mit synthetischen Daten drei Exemplare derselben Form getestet. Bei doppelter Zustellung einer Aufgabe einmalig 2 XP für das Hauptmitglied und je 0,5 XP für die übrigen inklusive Reserve. Album mit allen 76 Formen und Silhouetten geprüft. Nur eines der Exemplare manuell entwickelt, bisherige Entdeckung erhalten. Auf Reserve-Mitglied gewechselt. Offline-Neustart mit Auswahl und XP-Bruchteilen, Album offline erreichbar. Android-Gerätetest offen.
+
+## Daylo 1.0.0-alpha7
+
+Alle fünf Node-Tests bestanden. tests/economy.cjs deckt 300 Altstände über 100 Level, die einmalige Umrechnung, alte Entwicklungsrechte, verzweigte Pfade, doppelte Kaufversuche und Speicherfehler ab. Alle 236 eingebetteten PNGs sind bytegleich mit Alpha 6 und mit Pillow verifiziert.
+
+Frisches Chromium-Profil auf localhost mit synthetischem Altstand. Level 10 und offene Entwicklung blieben erhalten. Starterhaus zweimal ausgebaut, Scherox zweimal gekauft und Relaxo einmal. Die 2.600 Testcoins ergaben nach den Käufen 50 Coins. Obst, Shake und ein Training brachten 245 Coins und 245 Insel-XP. Nach Offline-Neustart blieben 295 Coins, das manuell entwickelte Exemplar, sein neuer XP-Stand und beide Gebäudestufen erhalten. Kein Test mit persönlichen Daten oder auf einem Android-Gerät.

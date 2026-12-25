@@ -12,7 +12,7 @@ function distributeXP(amount){
   }
 }
 function canEvolve(m){
-  return (evolutions[m.id]||[]).some(([id,level])=>petData[id]&&petLevel(m)>=level);
+  return (evolutions[m.id]||[]).some(([id,level])=>petData[id]&&evolutionReady(m,level));
 }
 function selectPrimary(uid){
   if(!collection.members.some(m=>m.uid===uid))return;
@@ -107,6 +107,7 @@ function teamCards(){
       <b>${names[m.id]} ${canEvolve(m)?'<span aria-label="Entwicklung bereit" class="evo-ready">!</span>':''}</b>
       <small>Nr. ${m.uid} · ${m.active?'Aktiv':'Reserve'}</small>
       <small>Lv. ${petLevel(m)} · ${m.xp.toLocaleString('de-DE')} XP</small>
+      ${memberProgress(m)}
       <button class="choose-pet" aria-pressed="${main===m}" onclick="selectPrimary(${m.uid})">${main===m?'★ Hauptbegleiter':'☆ Auswählen'}</button>
       <button onclick="swap11(${m.uid})">${m.active?'In Reserve':'Aktivieren'}</button>${actions19(m)}</div>`).join('')}</div>`;
 }

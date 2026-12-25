@@ -17,3 +17,9 @@
 #drawer .dex-entry.silhouette canvas {filter:brightness(0) opacity(.80)}
 #drawer .album-head {padding-top:10px}
 #drawer .dex-entry.silhouette small {color:#c0dace}
+#drawer .tile progress {width:90%;height:7px;accent-color:#98e6b5}
+#drawer .build-preview {display:grid;justify-items:center;gap:12px;padding:14px}
+#drawer .build-preview canvas {width:min(100%,290px);height:auto;image-rendering:pixelated;background:#214840}
+#drawer .build-preview button {min-width:190px}
+#drawer button[data-upgrade] {color:#ffd988}
+#drawer .tile.pet21 small {color:#aeefc1}

@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const collection={members:[1,2,3].map(uid=>({uid,id:1,xp:0,active:uid!==3}))};
 const scope={collection,window:{addEventListener(){}},petData:{1:{},2:{},3:{},4:{}},
   evolutions:{1:[[2,10],[3,10]]},petLevel:m=>m.level};
+vm.runInNewContext(fs.readFileSync('economy.js','utf8'),scope);
 vm.runInNewContext(fs.readFileSync('album.js','utf8'),scope);
 scope.distributeXP(3);
 const totals=()=>collection.members.map(m=>m.xp);

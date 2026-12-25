@@ -156,3 +156,13 @@ Unter Einstellungen → Home anpassen können Wochenfortschritt, Apfel und Shake
 Vor der ersten Auswahl bleibt die ursprüngliche XP-Verteilung erhalten. Danach erhält das gewählte Exemplar 100 Prozent und jedes weitere 25 Prozent der vergebenen XP. Viertel-XP werden gespeichert. Die Auswahl bleibt bei einer Entwicklung und einem Wechsel in die Reserve bestehen. Home und Trainingsübersicht zeigen den aktuell ausgewählten Begleiter. Das Ausrufezeichen am Inselknopf signalisiert mögliche Entwicklungen.
 
 Bestehende XP-Schwellen, Level, Belohnungsbeträge, Shop-Sortiment und Kapazitäten bleiben in dieser Version unverändert. Neue Shop-Inhalte und die Umstellung der Levelkurve stehen noch aus.
+
+### Alpha 7
+
+Neue Trainingsabschlüsse bringen je 200 Coins und XP, dazu je 10 für eine gewertete Steigerung und je 20 für den Dropsatzbonus. Der bisherige Streak-Faktor gilt für beide Beträge. Obst bringt je 15, ein Shake je 30. Alte Abrechnungen, Gewichtsprämien, Herausforderungen und die XP-Kurve der Insel bleiben erhalten.
+
+Die Begleiter brauchen für Level L insgesamt 90 × (L − 1) + 2 × (L − 1)² XP. Die Zwischenentwicklung wird bei Level 15 mit 1.652 XP, die letzte Entwicklung bei Level 30 mit 4.292 XP möglich. Formen mit einer einzigen Entwicklung erreichen sie ebenfalls bei Level 30. Die tatsächliche Dauer hängt von der Aktivität ab.
+
+Beim Laden alter Sammlungen rechnet Daylo den Fortschritt im aktuellen Level einmalig auf die neue Kurve um und rundet auf Viertel-XP ab. Der alte Wert bleibt unter previousXP gespeichert. Bereits mögliche Entwicklungen bleiben pro Exemplar verfügbar. Es gibt keine automatische Entwicklung.
+
+Unter Markt → Bauwerke sind Starterhaus, Aussichtsturm, Unterstand, Bambushütte und Pfahlhaus nach Erwerb einzeln ausbaubar. Der Blütengarten kostet 180 Coins, die zusätzlichen Laternen 320. Beide sind kosmetisch und vor dem Kauf sichtbar. Scherox (650) und Relaxo (750) kommen aus dem vorhandenen Grafikbestand und können mehrfach gekauft werden. ID 12 bleibt wegen einer abweichenden Grafik im Markt ausgeblendet.
