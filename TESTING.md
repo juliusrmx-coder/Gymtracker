@@ -23,3 +23,14 @@ check.py ist ein Diagnoseprogramm. Ausgaben und Bilder prüfen, ein Exitcode all
 
 ## 10.17.13
 python light_test.py prüft manuelle Auswahl, Neustart und Zeitgrenzen im frischen Edge-Profil. Für upgrade.py jetzt eine ZIP von 10.17.12-rc1 verwenden. Test mit einer Einheit und allen vier Inselbereichen erfolgreich.
+
+## Daylo 1.0.0-alpha1
+
+Geprüft mit frischem Chromium-Profil auf localhost, 390 × 844, nur synthetische Daten.
+
+- Drei Aufgaben mit getrennten Plan- und Fälligkeitsdaten anlegen, Einkauf per Komma ergänzen, Rezeptlink und Einsatz speichern, Status ändern. Nach Neuladen Einträge prüfen. Beim Wechsel der Systemdarstellung Home hell und dunkel prüfen.
+- Ganzkörper starten, Ziel durch langes Drücken ändern, Wiederholung eintragen, Übung abhaken und wieder aufklappen. Nur diese Übung abschließen. Belohnung direkt sichtbar, Details eingeklappt.
+- Backup exportieren, Kopie ohne daylo als simulierten Altstand importieren, danach vollständiges Backup einlesen. Aufgabe abhaken, offline neu laden. Haken und geändertes Wiederholungsziel blieben erhalten.
+- JavaScript-Syntax geprüft. Alle 236 eingebetteten Insel-PNGs mit Pillow verifiziert.
+
+Offen bleiben Tests auf einem echten Android-Gerät und mit historischen Backups einschließlich umfangreicher Inselstände.

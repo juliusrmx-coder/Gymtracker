@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '11.0.0-rc11a';
+const APP_VERSION = '1.0.0-alpha1';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -10,7 +10,7 @@ const DB_KEY = 'state';
 const appNode = document.getElementById('app');
 const modalRoot = document.getElementById('modal-root');
 let data, db = null, storageMethod = 'indexeddb';
-let screen = 'home', selectedPlan = 'upper', selectedExercise = '', statsPeriod = 'all';
+let screen = 'today', selectedPlan = 'full', selectedExercise = '', statsPeriod = 'all';
 let currentMonth = firstMonth(new Date()), selectedCalendarDay = '';
 let detailSessionId = '', modal = null, saveTimer = null, ticker = null, toastTimer = null;
 let lastSaved = false;
@@ -117,6 +117,7 @@ function migrate(raw){
   for(const s of d.sessions){if(!s||!Array.isArray(s.entries)||!Number.isFinite(Number(s.startTime)))throw new Error('Session im Backup beschädigt.');}
   for(const e of d.bodyEntries){if(!e||!isoDate(e.date)||num(e.weight)===null||num(e.weight)<=0)throw new Error('Gewichtseintrag im Backup ungültig.');}
   if(d.activeSession&&(!Array.isArray(d.activeSession.entries)||!Number.isFinite(Number(d.activeSession.startTime))))throw new Error('Laufende Session im Backup ungültig.');
+  if(d.daylo!==undefined) validateDaylo(d.daylo);
   d.schemaVersion=SCHEMA_VERSION;
   d.appVersion=APP_VERSION;
   if(!('lastBackupAt' in d))d.lastBackupAt=null;
@@ -148,17 +149,18 @@ function toast(message){const el=document.getElementById('toast');el.textContent
 function pageHead(title,sub='',action=''){return `<header class="page-head"><div class="head-left"><button class="icon-btn" data-action="home" aria-label="Zurück zum Hauptmenü">${ic('arrow-left')}</button><div style="min-width:0"><div class="head-title">${esc(title)}</div>${sub?`<div class="subhead">${esc(sub)}</div>`:''}</div></div>${action}</header>`}
 function panelTitle(name,right=''){return `<div class="section-title"><h2>${name}</h2>${right}</div>`}
 function render(){
-  appNode.innerHTML=({home:homeHTML,training:trainingHTML,plans:plansHTML,stats:statsHTML,calendar:calendarHTML,body:bodyHTML,settings:settingsHTML,detail:detailHTML}[screen]||homeHTML)();
+  appNode.innerHTML=dayloPage();
+  showBalance();
   renderModal();updateTimer();updateSaveStatus();paintIslandMini();
 }
-function go(next){if(next==='home'){if(history.state?.gymPage==='sub'){history.back();return;} }else if(history.state?.gymPage!=='sub'){history.pushState({gymPage:'sub'},'');}screen=next;modal=null;window.scrollTo(0,0);render();}
+function go(next){if(next==='today')chosenDay='';if(next!=='today' && history.state?.gymPage==='home')history.pushState({gymPage:'sub'},'');screen=next;modal=null;window.scrollTo(0,0);render();}
 function homeHTML(){
   const current=data.activeSession;
   const allComplete=data.sessions.filter(s=>s.status==='completed');
   const body=latestBody();
-  return `<header class="page-head"><div class="brand"><div class="brand-logo" aria-hidden="true"><img src="./icon-192.png" alt=""></div><div><h1>GymWorld</h1><div class="subhead">Dein Training. Deine Welt.</div></div></div><button class="icon-btn" data-action="navigate" data-screen="settings" aria-label="Einstellungen">${ic('settings')}</button></header>
+  return `<h1>Gym</h1>
    ${current?`<button class="active-alert" style="width:100%;text-align:left" data-action="navigate" data-screen="training"><div><strong>Training fortsetzen</strong><div><span>${esc(data.plans[current.planId]?.name||'Training')} · <span data-live-time>00:00</span></span></div></div>${ic('chevron-right')}</button>`:''}
-   <section class="panel training-launch"><div class="row between"><div><h2>Training starten</h2><p class="subhead">Wähle deinen Trainingsplan</p></div>${ic('play','lg')}</div><div class="plan-pills">${Object.values(data.plans).map(p=>`<button class="plan-pill" data-action="start" data-plan="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div></section>
+   ${current?'':`<section><div class="plan-pills">${Object.values(data.plans).map(p=>`<button class="plan-pill" data-action="start" data-plan="${esc(p.id)}">${esc(p.name)}${p.id==='full'?' starten':''}</button>`).join('')}</div></section>`}
    ${panelTitle('Deine Übersicht',`<strong class="flame-bonus" aria-label="Trainingsbonus"><span>🔥</span><em>× ${streakMultiplier().toFixed(1).replace('.',',')}</em></strong>`)}
    <div class="home-grid">
       ${homeTile('stats','chart','Statistiken','Gewichte & Bestleistungen')}
@@ -180,14 +182,14 @@ function freshSessionEntry(item,planId){const exerciseId=latestAltChoice(item,pl
 function startSession(planId){if(data.activeSession){toast('Du hast bereits ein laufendes Training.');go('training');return}const p=data.plans[planId];if(!p)return;data.activeSession={id:uid(),planId,startTime:Date.now(),pausedMs:0,pauseStartedAt:null,itemsSnapshot:structuredClone(p.items),entries:p.items.map(it=>freshSessionEntry(it,planId))};save();go('training');}
 function trainingHTML(){const s=data.activeSession;if(!s)return `${pageHead('Training')}<div class="empty">Kein Training aktiv.</div><button class="btn full" data-action="home">Zum Hauptmenü</button>`;
  const p=data.plans[s.planId];return `${pageHead(p?.name||'Training','Laufende Session',`<div class="timer" data-live-time>00:00</div>`)}
-  <div class="session-meta"><span class="badge green">${s.pauseStartedAt?'Pausiert':'Läuft'}</span><span class="muted small">${s.entries.filter(e=>e.completed).length}/${s.entries.length} Übungen</span><div style="margin-left:auto"><button class="btn secondary sm" data-action="pause">${ic(s.pauseStartedAt?'play':'pause','sm')} ${s.pauseStartedAt?'Weiter':'Pause'}</button></div></div>
+  <div class="session-meta"><span class="badge green">${s.pauseStartedAt?'Pausiert':'Läuft'}</span><div style="margin-left:auto"><button class="btn secondary sm" data-action="pause">${ic(s.pauseStartedAt?'play':'pause','sm')} ${s.pauseStartedAt?'Weiter':'Pause'}</button></div></div>
   <div class="panel row" style="margin-bottom:10px">${ic('scale')}<input id="session-weight" class="field grow" inputmode="decimal" placeholder="Körpergewicht (kg)" value="${esc(data.bodyEntries.find(e=>e.date===today())?.weight??'')}"><button class="btn sm" data-action="session-weight">Speichern</button></div>
   ${s.entries.map((entry,i)=>trainingExerciseHTML(entry,(s.itemsSnapshot||p?.items||[]).find(it=>it.id===entry.itemId),i)).join('')}
   <button class="btn secondary full" data-action="session-add">+ Übung hinzufügen</button>
   <div class="session-actions"><button class="btn plain sm" data-action="reset-done">${ic('refresh','sm')} Haken zurücksetzen</button><span class="muted tiny" data-save-status>Lokale Speicherung</span></div>
   <div class="sticky-actions"><button class="btn" data-action="finish">${ic('check','sm')} Session beenden</button><button class="btn secondary" data-action="cancel-session" aria-label="Session verwerfen">${ic('trash','sm')}</button></div>`;
 }
-function trainingExerciseHTML(entry,item,index){if(!item)return '';const ex=data.exercises[entry.exerciseId]||{name:'Unbekannte Übung'};
+function trainingExerciseHTML(entry,item,index){if(!item)return '';const folded=foldedExercise(entry,index);if(folded)return folded;const ex=data.exercises[entry.exerciseId]||{name:'Unbekannte Übung'};
  const previous=lastExerciseEntry(entry.exerciseId);
  const lastReps=previous?.reps||[];
  const allAtMax=entry.reps.length===item.sets&&entry.reps.every(r=>String(r).trim()!==''&&num(r)!==null&&num(r)>=item.max);
@@ -310,10 +312,12 @@ function detailHTML(){const s=data.sessions.find(s=>s.id===detailSessionId);if(!
  return `${pageHead('Trainingsübersicht','Gut gemacht! 💪')}
  <div class="panel"><div class="row between"><div><div class="kicker">ABGESCHLOSSEN</div><h2 style="margin-top:6px">${esc(s.planName||data.plans[s.planId]?.name||'Training')}</h2><div class="subhead">${dateTime(s.startTime)}</div></div><span style="color:#f6c06b">${ic('trophy','lg')}</span></div>
  <div class="stat-hero" style="margin-top:14px"><div class="stat-card"><div class="caption">Dauer</div><div class="value">${timeFmt(s.durationSec||0)}</div><button class="btn secondary sm" data-action="edit-duration" data-id="${esc(s.id)}">${ic('edit','sm')} Bearbeiten</button></div><div class="stat-card"><div class="caption">Übungen</div><div class="value">${completed.length}</div></div></div></div>
- ${comparisonHTML(s)}${rewardSummary(s)}
+ ${s.reward?`<section class="panel"><h2>${rewardText(s.reward.coins,s.reward.xp)}</h2></section>`:''}
+ <button class="btn full" data-action="home">Fertig</button>
+ <details><summary>Details anzeigen</summary>${rewardSummary(s)}${comparisonHTML(s)}
  ${panelTitle('Deine Übungen')}
  <div class="panel">${completed.map(e=>`<div class="list-row"><div class="list-main"><strong>${esc(data.exercises[e.exerciseId]?.name||e.exerciseName||'Übung')}</strong><div class="sub">${e.reps.map(r=>r===null?'–':r).join(' / ')} Wdh. ${e.drop?'· Dropsatz':''}</div></div><strong class="small nowrap">${e.weight===null?'–':fmt(e.weight)} kg</strong></div>`).join('')||'<div class="empty">Keine Übungen eingetragen.</div>'}</div>
- <div class="row" style="margin-top:14px"><button class="btn secondary" data-action="navigate" data-screen="calendar">${ic('calendar','sm')} Verlauf</button><button class="btn grow" data-action="home">Zum Hauptmenü</button></div>`;
+ </details><div class="row" style="margin-top:14px"><button class="btn secondary" data-action="navigate" data-screen="calendar">${ic('calendar','sm')} Verlauf</button><button class="btn grow" data-action="home">Zum Hauptmenü</button></div>`;
 }
 let weightDraft={date:today(),weight:'',editId:null};
 function bodyTrend(entries){
@@ -350,6 +354,9 @@ function bodyHTML(){const entries=data.bodyEntries.slice().sort((a,b)=>a.date.lo
  <section class="panel" style="padding:6px 12px">${entries.length?entries.slice().reverse().map(e=>`<div class="list-row"><div class="list-main"><strong>${dateFmt(e.date)}</strong></div><strong style="font-size:13px">${fmt(e.weight)} kg</strong><button class="icon-btn tiny" data-action="edit-body" data-id="${esc(e.id)}" aria-label="Eintrag bearbeiten">${ic('edit','sm')}</button><button class="icon-btn tiny red" data-action="delete-body" data-id="${esc(e.id)}" aria-label="Eintrag löschen">${ic('trash','sm')}</button></div>`).join(''):'<div class="empty">Noch keine Gewichtseinträge.</div>'}</section>`;
 }
 function settingsHTML(){return `${pageHead('Einstellungen','Datensicherung & Updates')}
+ <section class="panel"><label>Darstellung<select id="theme" class="field">
+ ${Object.entries({auto:'Automatisch · System',light:'Hell',dark:'Dunkel'}).map(([v,label])=>`<option value="${v}" ${data.daylo.theme===v?'selected':''}>${label}</option>`).join('')}
+ </select></label></section>
  <section class="panel"><div class="row" style="margin-bottom:9px">${ic('download')}<h2>Backup erstellen</h2></div><p class="helper">Sichert alle Übungen, Trainingspläne, abgeschlossenen und laufenden Sessions, Gewichtseinträge und Einstellungen in einer JSON-Datei.</p>
  <button class="btn full" data-action="export" style="margin-top:14px">${ic('download','sm')} Backup herunterladen</button>
  <div class="muted tiny" style="margin-top:9px">Letztes Backup: ${data.lastBackupAt?dateTime(new Date(data.lastBackupAt).getTime()):'Noch keines'}</div></section>
@@ -365,7 +372,7 @@ function settingsHTML(){return `${pageHead('Einstellungen','Datensicherung & Upd
 const islandKeys=["gymV06Scollection","gymV06Tshop","gymV06Ueconomy","gym-island-pending"];
 function islandBackup(){return Object.fromEntries(islandKeys.map(k=>[k,JSON.parse(localStorage.getItem(k)||"null")]));}
 function exportBackup(){data.lastBackupAt=new Date().toISOString();save();const backup={backupFormat:'GymTrackerBackup',backupVersion:2,island:islandBackup(),exportedAt:data.lastBackupAt,appVersion:APP_VERSION,data:structuredClone(data)};
- const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`GymWorld_Backup_${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);render();toast('Backup-Datei erstellt.');}
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`Daylo_Backup_${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);render();toast('Backup-Datei erstellt.');}
 async function importBackup(file){if(!file)return;
  if(file.size>50*1024*1024){toast('Backup-Datei zu groß (max. 50 MB).');return}
  try{
@@ -373,11 +380,13 @@ async function importBackup(file){if(!file)return;
    if(parsed.backupFormat!=='GymTrackerBackup'||![1,2].includes(parsed.backupVersion))throw new Error('Keine unterstützte GymTracker-Backup-Datei.');
    const imported=migrate(parsed.data);
    if(parsed.backupVersion===2){const b=parsed.island;if(!b||typeof b!=="object"||!islandKeys.every(k=>Object.hasOwn(b,k)))throw new Error("Inselsicherung fehlt.");const [c,h,e,q]=islandKeys.map(k=>b[k]);if(c!==null&&(!Array.isArray(c.members)||!Array.isArray(c.seen)||!Number.isInteger(c.next)||c.members.some(m=>!Number.isInteger(m.id)||!Number.isFinite(m.xp)||m.xp<0)))throw new Error("Pokémon-Daten ungültig.");if(h!==null&&(!Number.isFinite(h.coins)||h.coins<0||!Number.isInteger(h.stage)||h.stage<0||h.stage>3||!Array.isArray(h.owned)||!Array.isArray(h.active)||[...h.owned,...h.active].some(id=>!Number.isInteger(id)||id<0||id>24)))throw new Error("Inseldaten ungültig.");if(e!==null&&(!Array.isArray(e.events)||!Number.isFinite(e.xp)||e.xp<0||!e.weeks))throw new Error("Belohnungsdaten ungültig.");if(q!==null&&!Array.isArray(q))throw new Error("Belohnungswarteschlange ungültig.");}
-   if(!confirm(`Backup vom ${dateTime(new Date(parsed.exportedAt).getTime()||Date.now())} importieren?\n\nAlle bisherigen Daten auf diesem Gerät werden ersetzt. Erstelle bei Bedarf vorher ein Backup.`))return;
-   clearTimeout(saveTimer);const before=data;data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
+   const [collection,world]=islandKeys.map(k=>parsed.island?.[k]);
+   const summary=parsed.backupVersion===2?`${collection?.members?.length||0} Begleiter · ${world?.coins||0} Coins · Inselstufe ${world?.stage??'–'}`:'Keine Inseldaten enthalten. Deine Insel bleibt unverändert.';
+   if(!confirm(`Backup vom ${dateTime(new Date(parsed.exportedAt).getTime()||Date.now())} importieren?\n\n${imported.sessions.length} Trainings · ${imported.daylo?.tasks?.length||0} Aufgabeneinträge\n${summary}\n\nDie enthaltenen Bereiche werden auf diesem Gerät ersetzt. Erstelle bei Bedarf vorher ein Backup.`))return;
+   clearTimeout(saveTimer);const before=data;currentList='Einkauf';data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;islandFrame.src='./island.html?v=11.0.0-rc11a';}
-   selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('home');toast('Backup erfolgreich importiert.');
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;islandFrame.src='./island.html?v=1.0.0-alpha1';}
+   selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}
 }
 function fieldValue(id){return document.getElementById(id)?.value??''}
@@ -483,7 +492,7 @@ function handleChange(e){const el=e.target,role=el.dataset?.role;
  if(role==='done'){
    const entry=data.activeSession?.entries[Number(el.dataset.index)];if(!entry)return;
    if(el.checked&&!entry.reps.some(r=>num(r)!==null&&num(r)>0)){el.checked=false;toast('Bitte zuerst deine heutigen Wiederholungen eintragen.');return}
-   entry.completed=el.checked;if(!el.checked&&entry.upOverride){entry.upOverride=false;delete entry.upBefore}save();render();return;
+   expandedExercises.delete(entry);entry.completed=el.checked;if(!el.checked&&entry.upOverride){entry.upOverride=false;delete entry.upBefore}save();render();return;
  }
  if(role==='alt'){switchAlternative(Number(el.dataset.index),el.value);return}
  if(role==='stat-exercise'){selectedExercise=el.value;render();return}
@@ -507,7 +516,7 @@ initialize();
 
 let islandState=null;const islandFrame=document.getElementById('islandFrame');let islandReady=false;
 function islandSend(m){if(islandReady)islandFrame.contentWindow.postMessage(m,location.origin)}
-function paintIslandMini(){if(!islandState)return;let im=document.getElementById('islandMini');if(im&&islandState.image){im.src=islandState.image;im.hidden=false;}for(const [id,n,max,coins] of [['fruitMini',islandState.fruit,2,15],['shakeMini',islandState.shake,1,30]]){let el=document.getElementById(id);if(el){el.hidden=!n;el.innerHTML=n?`+${n*coins} 🪙 <span class="mini-xp">+${n*(id==='fruitMini'?10:20)} XP</span>`:""}}}
+function paintIslandMini(){showBalance();if(!islandState)return;let im=document.getElementById('islandMini');if(im&&islandState.image){im.src=islandState.image;im.hidden=false;}for(const [id,n,max,coins] of [['fruitMini',islandState.fruit,2,15],['shakeMini',islandState.shake,1,30]]){let el=document.getElementById(id);if(el){el.hidden=!n;el.innerHTML=n?`+${n*coins} 🪙 <span class="mini-xp">+${n*(id==='fruitMini'?10:20)} XP</span>`:""}}}
 function showIsland(){if(history.state?.gymPage!=='island')history.pushState({gymPage:'island'},'');islandFrame.style.display='block';islandSend({kind:'island-open'})}
 function islandQuick(type){if(!islandReady){toast('Insel lädt noch.');return}islandSend({kind:'island-quick',type})}
 function queueIslandReward(id,payload){try{let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');if(!q.some(x=>(typeof x==='string'?x:x.id)===id))q.push(payload?{id,...payload}:id);localStorage.setItem('gym-island-pending',JSON.stringify(q));flushIslandRewards()}catch(e){toast('Inselbelohnung konnte nicht vorgemerkt werden.')}}
@@ -523,4 +532,4 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==
 islandFrame.addEventListener('load',()=>{islandReady=true;islandSend({kind:'island-state-request'});flushIslandRewards()});
 
 history.replaceState({gymPage:'home'},'');
-window.addEventListener('popstate',()=>{if(!data)return;if(islandFrame.style.display==='block'){islandSend({kind:'island-hide'});islandFrame.style.display='none';}screen='home';modal=null;window.scrollTo(0,0);render();});
+window.addEventListener('popstate',()=>{if(!data)return;if(islandFrame.style.display==='block'){islandSend({kind:'island-hide'});islandFrame.style.display='none';}screen='today';chosenDay='';modal=null;window.scrollTo(0,0);render();});

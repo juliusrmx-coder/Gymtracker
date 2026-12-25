@@ -1,0 +1,320 @@
+'use strict';
+
+const tabs = [
+  ['today','home','Home'], ['lists','list','Listen'], ['recipes','book','Rezepte'],
+  ['home','dumbbell','Gym'], ['work','case','Arbeit']
+];
+let chosenDay = '';
+let currentList = 'Einkauf';
+const expandedExercises = new WeakSet();
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+
+function initialDaylo() {
+  return {version:1, theme:'auto', tasks:[], recipes:[], shifts:[], lists:['Einkauf']};
+}
+
+function validateDaylo(state) {
+  const valid = state?.version === 1 && ['auto','light','dark'].includes(state.theme)
+    && Array.isArray(state.lists) && state.lists.every(v=>typeof v==='string')
+    && state.lists.includes('Einkauf')
+    && Array.isArray(state.tasks) && state.tasks.every(t=>typeof t?.title==='string'
+      && (!t.due || isoDate(t.due)) && (!t.plan || isoDate(t.plan))
+      && (!t.list || state.lists.includes(t.list)) && [0,1,2].includes(t.priority))
+    && Array.isArray(state.recipes) && state.recipes.every(r=>typeof r?.title==='string' && validLink(r.url))
+    && Array.isArray(state.shifts) && state.shifts.every(s=>isoDate(s?.day) && Number.isFinite(s.hours)
+      && Number.isFinite(s.rate) && s.hours>0 && s.hours<=24 && s.rate>=0);
+  if (!valid) throw Error('Daylo-Daten unvollständig oder ungültig.');
+  return state;
+}
+
+function applyTheme() {
+  const setting = data?.daylo?.theme || 'auto';
+  const dark = setting==='auto' ? systemTheme.matches : setting==='dark';
+  document.documentElement.dataset.mode = dark?'dark':'light';
+  document.querySelector('meta[name=theme-color]').content = dark?'#141819':'#f7f7f1';
+}
+systemTheme.addEventListener('change',applyTheme);
+
+function dayloPage() {
+  data.daylo ??= initialDaylo();
+  applyTheme();
+  const views = {today:todayPage,lists:listsPage,recipes:recipePage,work:workPage,
+    home:homeHTML,training:trainingHTML,plans:plansHTML,stats:statsHTML,
+    calendar:calendarHTML,body:bodyHTML,settings:settingsHTML,detail:detailHTML};
+  const active = tabs.some(([id])=>id===screen)?screen:'home';
+  const links = [tabs[1],tabs[2],tabs[0],tabs[3],tabs[4]].map(([id,icon,label])=>
+    `<button data-action="navigate" data-screen="${id}" ${active===id?'aria-current="page"':''}>${ic(icon)}${label}</button>`).join('');
+  return `<header class="daybar"><strong>Daylo</strong>
+    <button onclick="showIsland()" aria-label="Insel öffnen">🏝️</button>
+    <button onclick="showIsland()" class="balance">🪙 <span id="balance"></span></button>
+    <button data-action="navigate" data-screen="settings" aria-label="Einstellungen">${ic('settings')}</button></header>
+    ${views[screen]()}<nav class="dock" aria-label="Hauptmenü">${links}</nav>`;
+}
+
+function showBalance() {
+  try {
+    const node = document.getElementById('balance');
+    if(node) node.textContent=fmt(JSON.parse(localStorage.getItem('gymV06Tshop'))?.coins ?? 0);
+  } catch { /* The existing storage indicator reports unavailable storage. */ }
+}
+
+function dayAt(key, offset=0) {
+  const day = new Date(key+'T12:00:00');
+  day.setDate(day.getDate()+offset);
+  return day;
+}
+
+function taskRows(items, empty) {
+  return `<div class="stack">${items.map(t=>{
+    const i=data.daylo.tasks.indexOf(t);
+    const secondary = [t.category,t.due && shortDate(t.due)].filter(Boolean).map(esc).join(' · ');
+    return `<div class="task">
+      <input type="checkbox" aria-label="${esc(t.title)}" data-task="${i}" ${t.done?'checked':''}>
+      <button data-do="task" data-index="${i}">${t.priority?'<b>'+ '!'.repeat(t.priority)+'</b> ':''}${esc(t.title)}</button>
+      <small class="${t.due && t.due<today()?'late':''}">${secondary}</small></div>`;
+  }).join('') || '<p>'+empty+'</p>'}</div>`;
+}
+
+function sortedTasks() {
+  return data.daylo.tasks.filter(t=>!t.list).sort((a,b)=>
+    (a.due||'9999').localeCompare(b.due||'9999') || b.priority-a.priority);
+}
+
+function todayPage() {
+  const key=chosenDay||today();
+  const date=dayAt(key);
+  const start=-(date.getDay()+6)%7;
+  const week=Array.from({length:7},(_,i)=>{
+    const day=dayAt(key,start+i);
+    return `<button data-do="date" data-day="${dateKey(day)}" aria-pressed="${dateKey(day)===key}">
+      ${day.toLocaleDateString('de-DE',{weekday:'short'}).slice(0,2)}<strong>${day.getDate()}</strong></button>`;
+  }).join('');
+  const tasks=sortedTasks();
+  const weekdays=Array.from({length:7},(_,i)=>dateKey(dayAt(key,start+i)));
+  const weekly=tasks.filter(t=>t.done?weekdays.includes(t.done):weekdays.includes(t.plan||t.due));
+  const finished=weekly.filter(t=>t.done).length;
+  const focus=tasks.filter(t=>t.done?t.done===key:t.plan===key||t.due===key||(key===today() && t.due && t.due<key));
+  const later=tasks.filter(t=>!t.done && t.due && t.due>today() && !focus.includes(t));
+  const done=focus.filter(t=>t.done);
+  return `<main class="daily">
+    <h1>${date.toLocaleDateString('de-DE',{weekday:'long'})}</h1>
+    <p>${date.toLocaleDateString('de-DE',{dateStyle:'long'})}</p>
+    <div class="week">${week}</div>
+    ${weekly.length?`<div class="weekly"><small>Woche · ${finished} von ${weekly.length}</small>
+      <progress aria-label="Wochenfortschritt" max="${weekly.length}" value="${finished}"></progress></div>`:''}
+    ${panelTitle(key===today()?'Heute':shortDate(key),`<small>${done.length} von ${focus.length}</small>`)}
+    ${taskRows(focus.filter(t=>!t.done),'Für diesen Tag ist alles frei.')}
+    ${done.length?`<details><summary>${done.length} erledigt</summary>${taskRows(done)}</details>`:''}
+    ${panelTitle('Anstehend')}
+    ${taskRows(later,'Keine weiteren Fristen.')}
+    <button aria-label="Hinzufügen" class="fab" data-do="quick">${ic('plus')}</button>
+  </main>`;
+}
+
+function listsPage() {
+  const tasks=data.daylo.tasks;
+  const items=tasks.filter(t=>t.list===currentList);
+  return `<main class="daily"><h1>Listen</h1>
+    ${panelTitle('Aufgaben','<button data-do="task">+ Aufgabe</button>')}
+    ${taskRows(sortedTasks().filter(t=>!t.done),'Deine offenen Aufgaben erscheinen hier.')}
+    <details><summary>Erledigt</summary>${taskRows(sortedTasks().filter(t=>t.done),'Noch keine Einträge.')}</details>
+    ${panelTitle('Meine Listen','<button data-do="list">+ Liste</button>')}
+    <div class="chips">${data.daylo.lists.map(l=>`<button data-do="select" data-list="${esc(l)}" aria-pressed="${l===currentList}">${esc(l)}</button>`).join('')}</div>
+    <button class="btn full" data-do="item">+ Eintrag hinzufügen</button>
+    ${taskRows(items.filter(t=>!t.done),'Liste leer')}
+    <details><summary>Abgehakt</summary>${taskRows(items.filter(t=>t.done),'Noch keine Einträge.')}</details>
+  </main>`;
+}
+
+function validLink(value) {
+  try {return typeof value==='string' && ['https:','http:'].includes(new URL(value).protocol)}
+  catch {return false}
+}
+
+function recipePage() {
+  return `<main class="daily"><h1>Rezepte</h1>
+    <input class="field" id="search-recipes" placeholder="Rezepte suchen">
+    <button class="btn full" data-do="recipe">+ Rezept speichern</button>
+    <div class="cookbook">${data.daylo.recipes.map((r,i)=>`<article class="panel">
+      <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${ic('book')}${esc(r.title)}</a>
+      <button data-do="recipe" data-index="${i}">Bearbeiten</button></article>`).join('')}</div></main>`;
+}
+
+function workPage() {
+  const shifts=data.daylo.shifts;
+  const amount=s=>Math.round(s.hours*s.rate*100)/100;
+  const total=rows=>`${fmt(rows.reduce((n,s)=>n+s.hours,0),2)} Std. · ${fmt(rows.reduce((n,s)=>n+amount(s),0),2)} €`;
+  return `<main class="daily"><h1>Arbeit</h1>
+    <button class="btn full" data-do="shift">+ Einsatz eintragen</button>
+    ${[false,true].map(submitted=>{
+      const rows=shifts.filter(s=>!!s.submitted===submitted).sort((a,b)=>b.day.localeCompare(a.day));
+      return panelTitle(submitted?'Eingereicht':'Offen',`<small>${total(rows)}</small>`)+
+        rows.map(s=>`<button class="job" data-do="shift" data-index="${shifts.indexOf(s)}">${dateFmt(s.day)}<span>${total([s])}</span></button>`).join('');
+    }).join('')}
+    <details><summary>Statistik</summary>${[4,7].map(n=>[...new Set(shifts.map(s=>s.day.slice(0,n)))].sort().reverse().map(key=>
+      `<p>${key} · ${total(shifts.filter(s=>s.day.startsWith(key)))}</p>`).join('')).join('')}</details></main>`;
+}
+function sheet(title, fields, onSave, onDelete) {
+  const dialog=document.createElement('dialog');
+  dialog.className='day-sheet';
+  dialog.innerHTML=`<form><header class="row between"><h2>${esc(title)}</h2>
+    <button type="button" aria-label="Schließen" data-close>${ic('close')}</button></header>
+    ${fields}${onSave?'<button class="btn full">Speichern</button>':''}
+    ${onDelete?'<button type="button" data-delete>Löschen</button>':''}</form>`;
+  document.body.append(dialog);
+  dialog.onclose=()=>dialog.remove();
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  function commit(fn) {
+    if(fn()===false)return;
+    dialog.close();
+    save();
+    render();
+  }
+  dialog.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    const values=Object.fromEntries(new FormData(e.target));
+    commit(()=>onSave(values));
+  };
+  if(onDelete)dialog.querySelector('[data-delete]').onclick=()=>{
+    if(confirm('Eintrag löschen?'))commit(onDelete);
+  };
+  dialog.showModal();
+  return dialog;
+}
+
+function field(label,name,value='',options='') {
+  return `<label>${label}<input class="field" name="${name}" value="${esc(value)}" ${options}></label>`;
+}
+
+function editRecord(rows,index,title,fields,parse) {
+  sheet(title,fields,values=>{
+    const row=parse(values);
+    if(!row){alert('Bitte die Eingaben prüfen.');return false}
+    if(rows[index]) rows[index]=row;
+    else rows.push(row);
+  },rows[index]?()=>rows.splice(index,1):null);
+}
+
+function editTask(i) {
+  const rows=data.daylo.tasks;
+  const t=rows[i]||{};
+  const dates=field('Geplant für','plan',rows[i]?t.plan:screen==='today'?chosenDay||today():'','type="date"')
+    +field('Fällig am','due',t.due,'type="date"')+field('Kategorie','category',t.category)
+    +`<label>Priorität<select class="field" name="priority">${['Normal','Wichtig','Dringend'].map((v,n)=>
+      `<option value="${n}" ${t.priority===n?'selected':''}>${v}</option>`).join('')}</select></label>`;
+  editRecord(rows,i,t.list?'Eintrag':'Aufgabe',field('Titel','title',t.title,'required')+(t.list?'':dates),
+    f=>f.title.trim() && {...t,...f,title:f.title.trim(),priority:Number(f.priority||0)});
+}
+
+function quickMenu() {
+  const dialog=sheet('Hinzufügen',`<button type="button" data-do="task">Aufgabe</button>
+    <button type="button" data-do="shopping">Einkaufsartikel</button>
+    <button type="button" data-do="list">Neue Liste</button>`);
+  dialog.addEventListener('click',e=>{
+    if(e.target.dataset.do){dialog.close();dayAction(e.target.dataset)}
+  });
+}
+
+function dayAction({do:action,index,day,list}) {
+  const state=data.daylo;
+  const i=Number(index);
+  switch(action) {
+    case 'quick': return quickMenu();
+    case 'date': chosenDay=day; return render();
+    case 'task': return editTask(i);
+    case 'select': currentList=list;return render();
+    case 'list':
+      return sheet('Neue Liste',field('Name','name','','required'),f=>{
+        const title=f.name.trim();
+        if(!title||state.lists.includes(title)){alert('Bitte einen neuen Listennamen wählen.');return false}
+        currentList=title;
+        state.lists.push(title);
+        go('lists');
+      });
+    case 'shopping':
+    case 'item': {
+      const target=action==='shopping'?'Einkauf':currentList;
+      return sheet(target,'<textarea class="field" name="items" rows="4" placeholder="Ein Eintrag pro Zeile" required></textarea>',f=>{
+        const items=f.items.split(target==='Einkauf'?/[,\n]/:/\n/).map(x=>x.trim()).filter(Boolean);
+        if(!items.length)return false;
+        for(const title of items)state.tasks.push({title,list:target,priority:0});
+        toast('Gespeichert');
+      });
+    }
+    case 'recipe': {
+      const r=state.recipes[i]||{};
+      return editRecord(state.recipes,i,'Rezept',field('Titel','title',r.title,'required')+
+        field('Link','url',r.url,'type="url" required'),f=>f.title.trim() && validLink(f.url) && f);
+    }
+    case 'shift': {
+      const rows=state.shifts;
+      const s=rows[i]||{};
+      return editRecord(rows,i,'Einsatz',field('Datum','day',s.day||today(),'type="date" required')+
+        field('Stunden','hours',s.hours??2,'type="number" step="0.25" min="0.25" max="24" required')+
+        field('Euro pro Stunde','rate',s.rate??rows.at(-1)?.rate,'type="number" min="0" step="0.01" required')+
+        `<label><input type="checkbox" name="submitted" ${s.submitted?'checked':''}> Eingereicht</label>`,
+        f=>({day:f.day,hours:Number(f.hours),rate:Number(f.rate),submitted:!!f.submitted}));
+    }
+    case 'expand':
+      expandedExercises.add(data.activeSession.entries[i]);
+      return render();
+  }
+}
+
+function editRange(index) {
+  const session=data.activeSession;
+  const position=session.entries[index].itemId;
+  const planned=data.plans[session.planId].items.find(t=>t.id===position);
+  const item=session.itemsSnapshot?.find(t=>t.id===position)||planned;
+  const limits='type="number" min="1" max="99" required';
+  sheet('Wiederholungsziel',field('Minimum','min',item.min,limits)+field('Maximum','max',item.max,limits)
+    +`<small>${planned?'Gilt ab sofort für diesen Plan.':'Zusatzübung nur in dieser Einheit.'}</small>`,f=>{
+      if(+f.max<+f.min){alert('Maximum muss mindestens dem Minimum entsprechen.');return false}
+      for(const row of [item,planned])if(row)Object.assign(row,{min:+f.min,max:+f.max});
+    });
+}
+
+function foldedExercise(entry,index) {
+  if(!entry.completed || expandedExercises.has(entry))return '';
+  return `<button class="job" data-do="expand" data-index="${index}">${ic('check')}
+    <strong>${esc(data.exercises[entry.exerciseId]?.name)}</strong>
+    <small>${esc(entry.weight)} kg · ${entry.reps.map(v=>esc(v||'–')).join(' / ')}</small>${ic('chevron-down')}</button>`;
+}
+
+let pressTimer, pressX, pressY;
+function cancelPress(){clearTimeout(pressTimer)}
+document.addEventListener('pointerdown',e=>{
+  cancelPress();
+  const card=e.target.closest('.exercise-card');
+  if(!card||e.target.closest('input,.up-btn,.drop-btn'))return;
+  pressX=e.clientX;pressY=e.clientY;
+  pressTimer=setTimeout(()=>{
+    if(card.isConnected)editRange(Number(card.querySelector('.done-box').dataset.index));
+  },550);
+});
+for(const event of ['pointerup','pointercancel','scroll'])document.addEventListener(event,cancelPress,true);
+document.addEventListener('pointermove',e=>{
+  if(Math.hypot(e.clientX-pressX,e.clientY-pressY)>10)cancelPress();
+});
+document.addEventListener('contextmenu',e=>{
+  if(e.target.closest('.exercise-card')&&!e.target.closest('input'))e.preventDefault();
+});
+document.addEventListener('click',e=>{
+  const button=e.target.closest('#app [data-do]');
+  if(button)dayAction(button.dataset);
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='search-recipes'){
+    for(const card of document.querySelectorAll('.cookbook article'))
+      card.hidden=!card.querySelector('a').textContent.toLowerCase().includes(e.target.value.toLowerCase());
+  }
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='theme'){data.daylo.theme=el.value;applyTheme();save()}
+  if(el.hasAttribute('data-task')){
+    data.daylo.tasks[el.dataset.task].done=el.checked?today():'';
+    save();
+    render();
+  }
+});
