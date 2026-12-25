@@ -57,3 +57,12 @@ Auch selbst erstellte Aufgaben bringen eine kleine einheitliche Belohnung. Vorsc
 - Gym (1×1) startet Ganzkörpertraining oder öffnet die laufende Einheit.
 - Insel (1×1) öffnet über eine Pixelinsel die Inselansicht.
 - Haushalt und kombinierte Tagesübersicht sind optionale spätere Ergänzungen.
+
+## Lokale Datensicherung
+
+Daylo sichert die Daten automatisch auf dem Gerät. Die App schließt persönliche Daten und Sicherungen vom Android-Cloud-Backup aus. Eine Übertragung an GitHub oder Google Drive ist nicht vorgesehen.
+
+Unter **Einstellungen → Datensicherung** zeigt Daylo den letzten erfolgreichen Sicherungszeitpunkt an. Vorgeschlagener Standard ist eine tägliche lokale Sicherung bei Änderungen mit den letzten sieben Ständen.
+
+- **Backup exportieren** erstellt eine einzelne Datei mit dem aktuellen Stand aller Module einschließlich Trainingsverlauf, Insel, Aufgaben, Listen, Haushalt, Arbeit, Rezeptlinks, lokal gespeicherten Bildern und Einstellungen. Der Android-Dateidialog erlaubt die Wahl eines lokalen Ordners oder eines angeschlossenen USB-Sticks.
+- **Backup importieren** öffnet die Datei auf dem neuen Gerät. Daylo prüft die Datei vor dem Ersetzen vorhandener Daten und unterstützt weiterhin bestehende GymTracker-Exporte.
