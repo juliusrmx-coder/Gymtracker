@@ -138,3 +138,13 @@ Das Zahnrad im Einkauf öffnet die Reihenfolge der Abteilungen und die optionale
 Home öffnet den Haushalt. Fälliges und Überfälliges zählt unter Heute. Der Balken zeigt den zeitlichen Verlauf seit der letzten Erledigung. Vor der ersten Erfassung bleibt er ohne Prozentwert und Frist. Die Intervalle von Zimmer und Bad starten bei sieben Tagen und sind unabhängig über das Zahnrad zwischen einem und 365 Tagen einstellbar. Vorzeitiges Erledigen startet ab heute das volle Intervall neu.
 
 Je Raum ist eine Erledigung pro lokalem Kalendertag möglich. Zimmer gibt 30 Coins und 30 XP, Bad 40 Coins und 40 XP. Müll bleibt ohne Termin beliebig oft erfassbar, mit einer Sekunde Schutz vor Doppeltippen und jeweils 3 Coins und 3 XP. Die Insel verteilt diese XP wie bisher auf die Sammlung. Die Umstellung auf Hauptbegleiter und passive XP bleibt offen.
+
+### Alpha 5
+
+Aufgaben unterstützen Wichtig und Dringend mit farbigen Symbolen. Fälligkeit hat beim Sortieren Vorrang. Pro erledigter Aufgabe gibt es einmalig 2 Coins und 2 XP. Erneutes Abhaken, alte Abschlüsse, Einkauf und freie Listen bringen keine weiteren Gutschriften.
+
+Täglich, wöchentlich oder monatlich wird beim Abhaken der nächste zukünftige Termin erstellt. Maßgeblich ist die Frist, ersatzweise der geplante Tag oder heute. Verpasste Wiederholungen werden übersprungen. Der ursprüngliche Monatstag bleibt bei kürzeren Monaten erhalten. Beim Rückgängigmachen verschwindet die automatisch erzeugte, unveränderte Folgeaufgabe. Bearbeitete oder bereits erledigte Folgeaufgaben bleiben erhalten.
+
+Erinnerungen mit lokalem Datum und Uhrzeit erscheinen in der App. Systemmeldungen lassen sich auf dem Gerät unter Einstellungen einschalten. Die Webversion prüft beim Öffnen, bei Rückkehr und im laufenden Betrieb alle 15 Sekunden. Geschlossene oder vom Betriebssystem pausierte Apps können keine pünktliche Zustellung garantieren. Native Android-Erinnerungen bleiben offen.
+
+Unter Einstellungen → Home anpassen können Wochenfortschritt, Apfel und Shake als gemeinsame Karte sowie Haushalt verschoben oder ausgeblendet werden. Fällige Haushaltsaufgaben bleiben unter Heute sichtbar. Der Haushalt ist auch über Einstellungen erreichbar.

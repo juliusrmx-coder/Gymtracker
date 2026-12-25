@@ -50,3 +50,9 @@ Frisches Chromium-Profil auf localhost, synthetische Daten. Home dunkel und hell
 node tests/household.cjs und node tests/shopping.cjs bestanden. JavaScript-Syntax geprüft. Alle 236 eingebetteten Insel-PNGs gegenüber Alpha 3 bytegleich und mit Pillow verifiziert.
 
 Frisches Chromium-Profil auf localhost, synthetische Daten. Zimmer und Bad, Doppeltipp beim Müll und ein weiterer Müllgang ergaben 76 Coins und 76 Insel-XP. Home mit einem fälligen Bad und 29 Prozent Zimmer geprüft. Vorzeitiges Aufräumen am simulierten Folgetag ergab 106 Coins und eine neue Sieben-Tage-Frist. Wiederholte Zustellung desselben Belegs, zweimaliger Import und Offline-Neustart beließen den Kontostand bei 106. Badintervall von zehn Tagen blieb erhalten. Kein horizontaler Überlauf bei 320, 390 und 430 Pixeln. Android-Gerätetest offen.
+
+## Daylo 1.0.0-alpha5
+
+node tests/tasks.cjs, node tests/shopping.cjs und node tests/household.cjs bestanden. Unter anderem Monatsende, Schaltjahr, verpasste Wiederholungen, relative Erinnerung und Altformat geprüft. JavaScript-Syntax geprüft. Alle 236 Insel-PNGs verifiziert und bytegleich zu Alpha 4.
+
+Frisches Chromium-Profil auf localhost, synthetische Eingaben. Systemmeldungen im Testprofil erlaubt. Fällige Erinnerung als Hinweis in Daylo und einmal über die Service-Worker-Registrierung geprüft. Aufgabe abgehakt, zurückgenommen und erneut abgehakt. Genau eine Folgeaufgabe und eine Gutschrift. Einkauf ohne Gutschrift. Karten verschoben und ausgeblendet. Export, Import und Offline-Neustart mit gespeicherten Einstellungen und unverändertem Guthaben. Weiterer Abschluss offline verbucht. Home bei 320, 390 und 430 Pixeln ohne horizontalen Überlauf. Android-Gerät und Hintergrundzustellung offen.

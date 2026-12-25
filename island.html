@@ -1298,7 +1298,10 @@ function creditReward(type,id,coins,xp,day=localDay()){if(type==='weight'){
   for(let m of collection.members)m.xp+=Math.floor(dx*(m.active?1:.5))
   commitReward();status11();renderRewards();return true
  }
-  }else if(type==='household'){
+   }else if(type==='task'){
+ if(!/^task-id_[a-z0-9]+_[a-z0-9]+$/.test(id))return false
+ coins=xp=2
+ }else if(type==='household'){
  const match=/^house-(room|bath|trash)-(\d{4}-\d{2}-\d{2})(?:-([1-9]\d*))?$/.exec(id)
  if(!match||day!==match[2]||(match[1]==='trash')!==Boolean(match[3]))return false
  coins=xp={room:30,bath:40,trash:3}[match[1]]

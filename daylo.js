@@ -20,6 +20,7 @@ function validateDaylo(state) {
     && Array.isArray(state.tasks) && state.tasks.every(t=>typeof t?.title==='string'
       && (!t.due || isoDate(t.due)) && (!t.plan || isoDate(t.plan))
       && (!t.list || state.lists.includes(t.list)) && [0,1,2].includes(t.priority))
+    && validTaskOptions(state)
     && Array.isArray(state.recipes) && state.recipes.every(r=>typeof r?.title==='string' && validLink(r.url))
     && Array.isArray(state.shifts) && state.shifts.every(s=>isoDate(s?.day) && Number.isFinite(s.hours)
       && Number.isFinite(s.rate) && s.hours>0 && s.hours<=24 && s.rate>=0);
@@ -55,6 +56,7 @@ function dayloPage() {
     </button>
     <button onclick="showIsland()" class="balance">🪙 <span id="balance"></span></button>
     <button data-action="navigate" data-screen="settings" aria-label="Einstellungen">${ic('settings')}</button></header>
+    <aside id="task-alerts" aria-live="polite"></aside>
     ${views[screen]()}<nav class="dock" aria-label="Hauptmenü">${links}</nav>`;
 }
 
@@ -74,11 +76,16 @@ function dayAt(key, offset=0) {
 function taskRows(items, empty) {
   return `<div class="stack">${items.map(t=>{
     const i=data.daylo.tasks.indexOf(t);
-    const secondary = [t.category,t.due && shortDate(t.due)].filter(Boolean).map(esc).join(' · ');
+    const date=t.due||t.plan;
+    const when=date&&(date!==today()||screen!=='today'||chosenDay&&chosenDay!==today())?(t.due?'':'Geplant ')+shortDate(date):'';
+    const secondary=[when,t.category,t.repeat&&t.repeat!=='none'&&'↻ '+repeatLabels[t.repeat],
+      t.remind&&!t.dismissed&&!t.done&&'◷ '+(t.remind.slice(0,10)===date?'':shortDate(t.remind.slice(0,10))+' ')+t.remind.slice(11)]
+      .filter(Boolean).map(esc).join(' · ');
+    const priority=t.priority?`<b class="priority p${t.priority}" aria-label="${t.priority===2?'Dringend':'Wichtig'}">${'!'.repeat(t.priority)}</b> `:'';
     return `<div class="task">
       <input type="checkbox" aria-label="${esc(t.title)}" data-task="${i}" ${t.done?'checked':''}>
-      <button data-do="task" data-index="${i}">${t.priority?'<b>'+ '!'.repeat(t.priority)+'</b> ':''}${esc(t.title)}</button>
-      <small class="${t.due && t.due<today()?'late':''}">${secondary}</small></div>`;
+      <button data-do="task" data-index="${i}">${priority}${esc(t.title)}
+        ${secondary?`<small class="${t.due && t.due<today()?'late':''}">${secondary}</small>`:''}</button></div>`;
   }).join('') || '<p>'+empty+'</p>'}</div>`;
 }
 
@@ -101,27 +108,23 @@ function todayPage() {
   const weekly=tasks.filter(t=>t.done?weekdays.includes(t.done):weekdays.includes(t.plan||t.due));
   const finished=weekly.filter(t=>t.done).length;
   const focus=tasks.filter(t=>t.done?t.done===key:t.plan===key||t.due===key||(key===today() && t.due && t.due<key));
-  const later=tasks.filter(t=>!t.done && t.due && t.due>today() && !focus.includes(t));
+  const later=tasks.filter(t=>!t.done && (t.due||t.plan)>today() && !focus.includes(t));
   const done=focus.filter(t=>t.done);
   const cleaning=key===today()?choresForDay(key):[];
   const cleaned=cleaning.filter(x=>x.done);
   const due=cleaning.length>cleaned.length;
   const completed=done.length+cleaned.length;
-  const summary=key===today()?householdSummary(key,cleaning):'';
-  return `<main class="daily">
+  return `<main class="daily today-view">
     <h1>${date.toLocaleDateString('de-DE',{weekday:'long'})}</h1>
     <p>${date.toLocaleDateString('de-DE',{dateStyle:'long'})}</p>
     <div class="week">${week}</div>
-    ${weekly.length?`<div class="weekly"><small>Woche · ${finished} von ${weekly.length}</small>
-      <progress aria-label="Wochenfortschritt" max="${weekly.length}" value="${finished}"></progress></div>`:''}
     ${panelTitle(key===today()?'Heute':shortDate(key),`<small>${completed} von ${focus.length+cleaning.length}</small>`)}
-    ${due?summary:''}
+    ${due?cleaning.filter(x=>!x.done).map(x=>`<button class="job due-row" data-do="household">${chores[x.key].label}<small>${x.text}</small></button>`).join(''):''}
     ${focus.length>done.length||(!due&&!completed)?taskRows(focus.filter(t=>!t.done),'Für diesen Tag ist alles frei.'):''}
     ${completed?`<details><summary>${completed} erledigt</summary>
       ${cleaned.map(x=>`<button class="job" data-do="household">${ic('check')}${chores[x.key].label}</button>`).join('')}
       ${done.length?taskRows(done):''}</details>`:''}
-    ${key===today()?dailyChecks():''}
-    ${due?'':summary}
+    <div class="home-cards">${homeCards(key,weekly,finished,key===today()?householdSummary(key,[]):'')}</div>
     ${panelTitle('Anstehend')}
     ${taskRows(later,'Keine weiteren Fristen.')}
     <button aria-label="Hinzufügen" class="fab" data-do="quick">${ic('plus')}</button>
@@ -219,8 +222,8 @@ function editTask(i) {
     +field('Fällig am','due',t.due,'type="date"')+field('Kategorie','category',t.category)
     +`<label>Priorität<select class="field" name="priority">${['Normal','Wichtig','Dringend'].map((v,n)=>
       `<option value="${n}" ${t.priority===n?'selected':''}>${v}</option>`).join('')}</select></label>`;
-  editRecord(rows,i,t.list?'Eintrag':'Aufgabe',field('Titel','title',t.title,'required')+(t.list?'':dates),
-    f=>f.title.trim() && {...t,...f,title:f.title.trim(),priority:Number(f.priority||0)});
+  editRecord(rows,i,t.list?'Eintrag':'Aufgabe',field('Titel','title',t.title,'required')+(t.list?'':dates+taskFields(t)),
+    f=>taskFromForm(t,f));
 }
 
 function quickMenu() {
@@ -236,6 +239,9 @@ function dayAction({do:action,index,day,list}) {
   const state=data.daylo;
   const i=Number(index);
   switch(action) {
+    case 'customize': return editHome();
+    case 'alerts': return toggleAlerts();
+    case 'dismiss': state.tasks[i].dismissed=true;save();return checkReminders();
     case 'household': return go('household');
     case 'house-back': return go('today');
     case 'interval': return changeInterval(list);
@@ -342,9 +348,7 @@ document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='theme'){data.daylo.theme=el.value;applyTheme();save()}
   if(el.hasAttribute('data-task')){
-    data.daylo.tasks[el.dataset.task].done=el.checked?today():'';
-    save();
-    render();
+    toggleTask(Number(el.dataset.task),el.checked);
   }
 });
 

@@ -5,3 +5,4 @@ Für die Entwicklung auf daylo/entwicklung gilt docs/gymworld-konzept.md. Daylo-
 Die Insel verbucht Obst und Shake zentral. Home und Gym zeigen dieselben Ereignisse an und führen keine eigenen Zähler.
 Einkaufslogik bleibt lokal in shopping.js. Freie Listen nicht kategorisieren. Wörterbuch und Mengenerkennung mit node tests/shopping.cjs testen.
 Haushalt nutzt eindeutige Belege in daylo.household.pending bis zur Inselbestätigung. Zimmer und Bad je einmal am Kalendertag, Müll je Erfassung. IDs bei Wiederholungen und Import beibehalten. Tests mit node tests/household.cjs.
+Aufgaben verwenden pro Wiederholung eine eigene taskId. pendingTasks zusammen mit der Erledigung speichern und erst bei bestätigter Inselgutschrift entfernen. Listenartikel bleiben ohne Belohnung. Wiederholungstests mit node tests/tasks.cjs ausführen.

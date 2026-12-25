@@ -134,3 +134,27 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 .clean-action.trash {margin:12px 0 6px}
 @media(max-width:360px){.chore{padding:10px}.chore h2{font-size:16px}.clean-action{padding:13px 8px;font-size:13px}}
 .house-summary+.stack {margin-top:10px}
+
+.home-cards:not(:empty) {display:grid;gap:12px;margin:18px 0}
+.home-cards .weekly,.home-cards .daily-checks {margin:0}
+.due-row {width:100%;justify-content:space-between;margin-bottom:8px;font-size:15px}
+.task .priority {display:inline-block;min-width:20px;text-align:center;padding:2px 4px;font-size:12px;border-radius:6px;margin-right:3px}
+.task .p1 {color:#ebc27c;background:#d697271f}
+.task .p2 {color:#ffa59a;background:#dd593d24}
+[data-mode=light] .task .p1 {color:#885308}
+[data-mode=light] .task .p2 {color:#a12718}
+.task-prefs button,.task-alert {display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px}
+.task-prefs strong,.task-prefs .ic,.task-alert small {color:var(--green)}
+.task-prefs small,.day-sheet small {display:block;color:var(--muted);line-height:1.45}
+.task-alert {gap:10px;padding:10px 14px;background:var(--panel);margin-bottom:14px;border-radius:14px;border-left:3px solid var(--green)}
+.task-alert button:first-child {text-align:left;overflow-wrap:anywhere}
+.task-alert small {display:block;margin-bottom:5px}
+.task-alert [data-do=dismiss] {font-size:23px;color:var(--muted);min-width:42px;height:42px}
+.day-sheet {max-height:calc(100dvh - 28px);overflow:auto}
+.day-sheet label,.day-sheet input,.day-sheet select {min-width:0;max-width:100%}
+.day-sheet form {grid-template-columns:minmax(0,1fr)}
+.day-sheet input[type=checkbox] {accent-color:var(--green);width:18px;height:18px;vertical-align:middle}
+.task button small {display:block;max-width:none;margin-top:4px;font-size:12px;line-height:1.35}
+.today-view .task {padding-right:44px}
+.today-view {padding-bottom:56px}
+.day-sheet:has([name=repeat]) form {gap:11px}
