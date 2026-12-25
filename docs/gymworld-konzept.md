@@ -19,7 +19,9 @@ GymWorld wächst im bestehenden Gymtracker-Repository zur App für die Alltagsor
 
 Web- und Android-Code bleiben im selben GitHub-Repository. Für Fehlerkorrekturen kann Codex Änderungen in einem Branch vorbereiten, Prüfungen ausführen und einen Pull Request erstellen. App und Widget sollen dieselben Regeln fürs Abhaken und für Coins verwenden. Automatische Prüfungen sollen doppelte Belohnungen und Fehler beim Import älterer Backups erkennen.
 
-GitHub Actions soll nach dem Zusammenführen eine aktualisierte APK bauen. Für persönlich installierte APKs erfolgt das Update auf dem Handy manuell. Dieselbe App-ID und Signatur ermöglichen eine Installation über die bisherige Version.
+- **Live-Updates für Web-Code.** GitHub Actions soll nach erfolgreichen Tests signierte Updates bereitstellen. Daylo lädt sie automatisch, prüft Signatur und Kompatibilität und aktiviert sie beim nächsten vollständigen Start außerhalb eines laufenden Trainings. Bei fehlgeschlagenem Start soll die letzte funktionierende Version verfügbar bleiben.
+- **Android-Updates.** Für native Änderungen wie Widgets erstellt GitHub Actions eine APK mit derselben App-ID, passender Signatur und höherem Versionscode. Android installiert sie nach Bestätigung direkt über die vorhandene App. Bei Installationsproblemen die App installiert lassen und die Ursache prüfen.
+- **Daten erhalten.** Vor Änderungen am Datenformat erstellt Daylo eine lokale Sicherung und prüft die Migration. Beim ersten Wechsel von GymWorld im Browser zu Daylo für Android die Sicherung exportieren, importieren und den übernommenen Stand prüfen. Vor einer Deinstallation ein aktuelles Backup außerhalb des App-Speichers ablegen, da Android beim Entfernen auch die internen Sicherungen löscht.
 
 Die genaue Höhe der Haushaltsbelohnungen ist offen. Der aktuelle Vorschlag sieht für das Abhaken einzelner Einkaufsartikel keine Coins vor.
 
