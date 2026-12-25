@@ -1,0 +1,7 @@
+{
+  "appId": "de.juliusrmx.daylo",
+  "appName": "Daylo",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}

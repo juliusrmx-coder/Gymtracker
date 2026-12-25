@@ -10,3 +10,5 @@ Album nutzt vorhandene Inselgrafiken. primaryUid bezeichnet genau ein Exemplar. 
 Alpha 7: collection.curveVersion 2 nicht erneut umrechnen. Level, vorherige XP, relative Fortschritte und mögliche Altentwicklungen erhalten. Gebäudestufen liegen in shop.upgrades. ID 12 wegen abweichender Grafik ausgeblendet lassen. node tests/economy.cjs prüft Migration und Kaufgrenzen.
 
 Insel-Redesign bis nach dem ersten Android-Release pausiert. Alpha 7 als Inselstand behalten. Offene Designentscheidungen stehen in docs/insel-nach-release.md.
+
+Alpha 8 verwendet Capacitor 8. Das Android-Projekt wird aus scripts/android.mjs und native/ erzeugt. Keine Schlüssel oder generierten Projekte einchecken. Testpaket de.juliusrmx.daylo.test vom späteren Release trennen. Lokale Tagesstände liegen außerhalb der exportierten Nutzdaten. Alte GymWorld-Importe ohne Daylo-Block müssen bestehende Alltagsdaten erhalten.

@@ -166,3 +166,19 @@ Die Begleiter brauchen für Level L insgesamt 90 × (L − 1) + 2 × (L − 1)²
 Beim Laden alter Sammlungen rechnet Daylo den Fortschritt im aktuellen Level einmalig auf die neue Kurve um und rundet auf Viertel-XP ab. Der alte Wert bleibt unter previousXP gespeichert. Bereits mögliche Entwicklungen bleiben pro Exemplar verfügbar. Es gibt keine automatische Entwicklung.
 
 Unter Markt → Bauwerke sind Starterhaus, Aussichtsturm, Unterstand, Bambushütte und Pfahlhaus nach Erwerb einzeln ausbaubar. Der Blütengarten kostet 180 Coins, die zusätzlichen Laternen 320. Beide sind kosmetisch und vor dem Kauf sichtbar. Scherox (650) und Relaxo (750) kommen aus dem vorhandenen Grafikbestand und können mehrfach gekauft werden. ID 12 bleibt wegen einer abweichenden Grafik im Markt ausgeblendet.
+
+## Alpha 8 – Android und Sicherungen
+
+Mit Node 22 oder neuer, JDK 21 und Android SDK 36 einschließlich Build Tools 35.0.0 im Projektordner ausführen.
+
+```sh
+npm ci
+npm test
+npm run android
+cd android
+./gradlew assembleDebug
+```
+
+Die Testdatei liegt unter android/app/build/outputs/apk/debug/app-debug.apk. Vor jedem Neubau nach Webänderungen npm run android ausführen. Die Test-App verwendet de.juliusrmx.daylo.test. Nur bei gleicher Signatur und Paketkennung sind Updates über eine bestehende Installation möglich. Für die spätere Produktivversion einen eigenen dauerhaften Signaturschlüssel sicher außerhalb des Projekts aufbewahren und DAYLO_VERSION_CODE erhöhen.
+
+Der Stand liegt lokal auf dem Gerät. Sieben Tagesstände bei Änderungen und ein separater Stand vor dem Import schützen vor Fehlbedienung. Sie gehen bei Deinstallation verloren. Für den Wechsel aus GymWorld, aus der Testversion oder auf ein neues Gerät die JSON-Datei außerhalb der App speichern, in den Einstellungen der neuen App importieren und den Stand vor dem Entfernen der alten App überprüfen. Die Datei enthält persönliche Daten im Klartext.

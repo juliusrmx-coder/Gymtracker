@@ -1,0 +1,12 @@
+{
+  "name":"daylo",
+  "private":true,
+  "version":"1.0.0-alpha8",
+  "scripts":{
+    "test":"node --test tests/*.cjs",
+    "build":"node scripts/web.mjs",
+    "android":"npm run build && node scripts/android.mjs"
+  },
+  "dependencies":{"@capacitor/core":"8.7.2","@capacitor/android":"8.7.2"},
+  "devDependencies":{"@capacitor/cli":"8.7.2"}
+}

@@ -67,3 +67,9 @@ Im frischen Chromium-Profil auf localhost mit synthetischen Daten drei Exemplare
 Alle fünf Node-Tests bestanden. tests/economy.cjs deckt 300 Altstände über 100 Level, die einmalige Umrechnung, alte Entwicklungsrechte, verzweigte Pfade, doppelte Kaufversuche und Speicherfehler ab. Alle 236 eingebetteten PNGs sind bytegleich mit Alpha 6 und mit Pillow verifiziert.
 
 Frisches Chromium-Profil auf localhost mit synthetischem Altstand. Level 10 und offene Entwicklung blieben erhalten. Starterhaus zweimal ausgebaut, Scherox zweimal gekauft und Relaxo einmal. Die 2.600 Testcoins ergaben nach den Käufen 50 Coins. Obst, Shake und ein Training brachten 245 Coins und 245 Insel-XP. Nach Offline-Neustart blieben 295 Coins, das manuell entwickelte Exemplar, sein neuer XP-Stand und beide Gebäudestufen erhalten. Kein Test mit persönlichen Daten oder auf einem Android-Gerät.
+
+## Daylo 1.0.0-alpha8
+
+npm test mit sechs Testdateien bestanden. island.html bytegleich zum vorherigen Stand und alle 236 eingebetteten PNGs mit Pillow geprüft. In einem frischen Chromium-Profil auf localhost mit synthetischen Daten getestet. Aufgabe und Obst gespeichert, Datei exportiert, GymWorld v2 mit verändertem Coinstand importiert, Daylo-Aufgabe erhalten, Stand vor Import wiederhergestellt. V1 ohne Insel ersetzt die Insel nicht. Nach zehn simulierten Tagen bleiben sieben Tagesstände und die Sicherung vor Import verfügbar. Offline-Neustart erfolgreich.
+
+Auf Android ausstehend sind ein Kaltstart ohne Internet, Export und Abbruch im Systemdialog, Import und Wiederherstellung, Kontrolle des Inselstands nach Neustart sowie ein Update mit gleicher Signatur. Keine echten Nutzerdaten für Entwicklungstests verwenden.

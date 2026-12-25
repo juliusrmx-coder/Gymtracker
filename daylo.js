@@ -240,6 +240,7 @@ function dayAction({do:action,index,day,list}) {
   const state=data.daylo;
   const i=Number(index);
   switch(action) {
+    case 'restore-local': return restoreLocal(list);
     case 'customize': return editHome();
     case 'alerts': return toggleAlerts();
     case 'dismiss': state.tasks[i].dismissed=true;save();return checkReminders();

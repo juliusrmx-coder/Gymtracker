@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha7';
+const APP_VERSION = '1.0.0-alpha8';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -130,7 +130,7 @@ function dbPut(value){return new Promise((resolve,reject)=>{const tx=db.transact
 async function persist(){if(!data)return false;clearTimeout(saveTimer);saveTimer=null;if(storageMethod==='memory'){lastSaved=false;updateSaveStatus();return false;}try{
   const snapshot=structuredClone(data);
   if(storageMethod==='indexeddb')await dbPut(snapshot); else localStorage.setItem('gymtracker-state',JSON.stringify(snapshot));
-  lastSaved=true;updateSaveStatus();return true;
+  lastSaved=true;updateSaveStatus();scheduleBackup();return true;
 }catch(err){console.error(err);lastSaved=false;updateSaveStatus();toast('Speichern fehlgeschlagen – bitte Backup erstellen.');return false;}}
 function save(){lastSaved=false;updateSaveStatus();clearTimeout(saveTimer);saveTimer=setTimeout(()=>{persist()},180);}
 function updateSaveStatus(){const nodes=document.querySelectorAll('[data-save-status]');nodes.forEach(el=>el.textContent=storageMethod==='memory'?'Kein Speicher verfügbar':(lastSaved?'Lokal gespeichert':'Speichert …'));}
@@ -141,9 +141,9 @@ async function initialize(){try{db=await openDatabase();const raw=await dbGet();
   try{storageMethod='localstorage';const raw=localStorage.getItem('gymtracker-state');data=raw?migrate(JSON.parse(raw)):createInitial();if(!raw)localStorage.setItem('gymtracker-state',JSON.stringify(data));}
   catch(e){storageMethod='memory';data=createInitial();console.error('Keine persistente Speicherung verfügbar',e);}
 }
-  ensureWeightBaseline();save();lastSaved=storageMethod!=='memory';selectedExercise=Object.keys(data.exercises)[0]||'';render();ticker=setInterval(updateTimer,1000);
+  await updateArchive();ensureWeightBaseline();save();lastSaved=storageMethod!=='memory';selectedExercise=Object.keys(data.exercises)[0]||'';render();ticker=setInterval(updateTimer,1000);
   flushIslandRewards();if(storageMethod==='memory')toast('Achtung: Dein Browser erlaubt hier kein dauerhaftes Speichern.');
-  if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(console.warn);
+  if(!window.Capacitor?.isNativePlatform()&&'serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(console.warn);
 }
 function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),2900);}
 function pageHead(title,sub='',action=''){return `<header class="page-head"><div class="head-left"><button class="icon-btn" data-action="home" aria-label="Zurück zum Hauptmenü">${ic('arrow-left')}</button><div style="min-width:0"><div class="head-title">${esc(title)}</div>${sub?`<div class="subhead">${esc(sub)}</div>`:''}</div></div>${action}</header>`}
@@ -357,40 +357,43 @@ function bodyHTML(){const entries=data.bodyEntries.slice().sort((a,b)=>a.date.lo
 }
 function settingsHTML(){return `${pageHead('Einstellungen','Datensicherung & Updates')}
  ${taskSettings()}
+ ${localBackupsPanel()}
  <section class="panel"><label>Darstellung<select id="theme" class="field">
  ${Object.entries({auto:'Automatisch · System',light:'Hell',dark:'Dunkel'}).map(([v,label])=>`<option value="${v}" ${data.daylo.theme===v?'selected':''}>${label}</option>`).join('')}
  </select></label></section>
- <section class="panel"><div class="row" style="margin-bottom:9px">${ic('download')}<h2>Backup erstellen</h2></div><p class="helper">Sichert alle Übungen, Trainingspläne, abgeschlossenen und laufenden Sessions, Gewichtseinträge und Einstellungen in einer JSON-Datei.</p>
+ <section class="panel"><div class="row" style="margin-bottom:9px">${ic('download')}<h2>Backup erstellen</h2></div><p class="helper">Exportiert Training, Insel und alle Daylo-Bereiche als unverschlüsselte JSON-Datei. Bewahre sie sicher auf.</p>
  <button class="btn full" data-action="export" style="margin-top:14px">${ic('download','sm')} Backup herunterladen</button>
- <div class="muted tiny" style="margin-top:9px">Letztes Backup: ${data.lastBackupAt?dateTime(new Date(data.lastBackupAt).getTime()):'Noch keines'}</div></section>
+ <div class="muted tiny" style="margin-top:9px">Letzter Export: ${data.lastBackupAt?dateTime(new Date(data.lastBackupAt).getTime()):'Noch keines'}</div></section>
  <section class="panel"><div class="row" style="margin-bottom:9px">${ic('upload')}<h2>Backup wiederherstellen</h2></div><p class="helper">Beim Import werden deine derzeitigen Daten durch die Daten aus der Backup-Datei ersetzt. Die App prüft zuerst das Dateiformat und fragt vor dem Überschreiben nach.</p>
  <button class="btn secondary full" style="margin-top:14px" data-action="import">${ic('upload','sm')} Backup-Datei auswählen</button>
  <input type="file" accept="application/json,.json" id="backup-file" style="display:none"></section>
- <section class="panel"><div class="row" style="margin-bottom:9px">${ic('refresh')}<h2>Spätere Updates</h2></div>
- <p class="helper">Deine Daten liegen getrennt von der App in der lokalen Browserdatenbank. Bei Updates unter derselben Website-Adresse bleiben sie normalerweise erhalten. Wechselt die Adresse oder verwendest du eine neu heruntergeladene Einzeldatei, exportiere vorher ein Backup und importiere es in der neuen Version.</p>
- <div class="notice success" style="margin-top:12px">Empfohlener Ablauf: <strong>Backup exportieren → neue Version öffnen → gegebenenfalls Backup importieren.</strong> Die Backups sind versioniert und auf spätere Datenbank-Migrationen vorbereitet.</div></section>
  <section class="panel"><div class="row between"><span class="muted small">Speicherort</span><strong class="small">${storageMethod==='indexeddb'?'IndexedDB (Gerät)':storageMethod==='localstorage'?'Lokaler Browserspeicher':'Nur temporär!'}</strong></div><div class="line"></div><div class="row between"><span class="muted small">Speicherstatus</span><strong class="small" data-save-status>${lastSaved?'Lokal gespeichert':'Speichert …'}</strong></div><div class="line"></div><div class="row between"><span class="muted small">App-Version</span><strong class="small">${APP_VERSION}</strong></div><div class="line"></div><div class="row between"><span class="muted small">Datenformat</span><strong class="small">v${SCHEMA_VERSION}</strong></div></section>
  <div class="footer-note">Alle Daten bleiben auf deinem Gerät.<br>Kein Benutzerkonto, kein Cloud-Zugriff.</div>`;
 }
 const islandKeys=["gymV06Scollection","gymV06Tshop","gymV06Ueconomy","gym-island-pending"];
 function islandBackup(){return Object.fromEntries(islandKeys.map(k=>[k,JSON.parse(localStorage.getItem(k)||"null")]));}
-function exportBackup(){data.lastBackupAt=new Date().toISOString();save();const backup={backupFormat:'GymTrackerBackup',backupVersion:2,island:islandBackup(),exportedAt:data.lastBackupAt,appVersion:APP_VERSION,data:structuredClone(data)};
- const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`Daylo_Backup_${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);render();toast('Backup-Datei erstellt.');}
-async function importBackup(file){if(!file)return;
+async function exportBackup(){
+  try{await downloadSnapshot()}catch(e){toast(e.message||'Export fehlgeschlagen.')}
+}
+async function importBackup(file){
+ if(!file||restoring)return;
  if(file.size>50*1024*1024){toast('Backup-Datei zu groß (max. 50 MB).');return}
  try{
    const text=await file.text(),parsed=JSON.parse(text);
    if(parsed.backupFormat!=='GymTrackerBackup'||![1,2].includes(parsed.backupVersion))throw new Error('Keine unterstützte GymTracker-Backup-Datei.');
    const imported=migrate(parsed.data);
    if(parsed.backupVersion===2){const b=parsed.island;if(!b||typeof b!=="object"||!islandKeys.every(k=>Object.hasOwn(b,k)))throw new Error("Inselsicherung fehlt.");const [c,h,e,q]=islandKeys.map(k=>b[k]);if(c!==null&&(!Array.isArray(c.members)||!Array.isArray(c.seen)||!Number.isInteger(c.next)||c.members.some(m=>!Number.isSafeInteger(m.uid)||!Number.isInteger(m.id)||!Number.isFinite(m.xp)||m.xp<0)))throw new Error("Pokémon-Daten ungültig.");if(h!==null&&(!Number.isFinite(h.coins)||h.coins<0||!Number.isInteger(h.stage)||h.stage<0||h.stage>3||!Array.isArray(h.owned)||!Array.isArray(h.active)||[...h.owned,...h.active].some(id=>!Number.isInteger(id)||id<0||id>24)))throw new Error("Inseldaten ungültig.");if(e!==null&&(!Array.isArray(e.events)||!Number.isFinite(e.xp)||e.xp<0||!e.weeks))throw new Error("Belohnungsdaten ungültig.");if(q!==null&&!Array.isArray(q))throw new Error("Belohnungswarteschlange ungültig.");}
-   const [collection,world]=islandKeys.map(k=>parsed.island?.[k]);
-   const summary=parsed.backupVersion===2?`${collection?.members?.length||0} Begleiter · ${world?.coins||0} Coins · Inselstufe ${world?.stage??'–'}`:'Keine Inseldaten enthalten. Deine Insel bleibt unverändert.';
-   if(!confirm(`Backup vom ${dateTime(new Date(parsed.exportedAt).getTime()||Date.now())} importieren?\n\n${imported.sessions.length} Trainings · ${imported.daylo?.tasks?.length||0} Aufgabeneinträge\n${summary}\n\nDie enthaltenen Bereiche werden auf diesem Gerät ersetzt. Erstelle bei Bedarf vorher ein Backup.`))return;
+   const summary=importSummary(parsed,imported);
+   if(!confirm(`Backup vom ${dateTime(Date.parse(parsed.exportedAt)||Date.now())} importieren?\n\n${summary}\n\nDie enthaltenen Bereiche werden ersetzt. Daylo sichert vorher den aktuellen Stand auf diesem Gerät.`))return;
+   restoring=true;
+   clearTimeout(backupTimer);
+   if(!await updateArchive('before'))throw Error('Vorheriger Stand konnte nicht gesichert werden. Import abgebrochen.');
+   if(!imported.daylo)imported.daylo=structuredClone(data.daylo);
    clearTimeout(saveTimer);const before=data;currentList='Einkauf';data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha7';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha8';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
- }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}
+ }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}finally{restoring=false;scheduleBackup()}
 }
 function fieldValue(id){return document.getElementById(id)?.value??''}
 function findItem(id){return data.plans[selectedPlan]?.items.find(it=>it.id===id)}
@@ -533,7 +536,7 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==
   if(node)node.innerHTML=weightReceipt()
  }
  let q=JSON.parse(localStorage.getItem('gym-island-pending')||'[]');localStorage.setItem('gym-island-pending',JSON.stringify(q.filter(x=>(typeof x==='string'?x:x.id)!==m.id)))}});
-islandFrame.addEventListener('load',()=>{islandReady=true;islandSend({kind:'island-state-request'});flushIslandRewards()});
+islandFrame.addEventListener('load',()=>{islandReady=true;scheduleBackup();islandSend({kind:'island-state-request'});flushIslandRewards()});
 
 history.replaceState({gymPage:'home'},'');
 window.addEventListener('popstate',()=>{if(!data)return;if(screen==='market'){switchMarket(false);return}if(islandFrame.style.display==='block'){islandSend({kind:'island-hide'});islandFrame.style.display='none';refreshDailyChecks();return;}screen='today';chosenDay='';modal=null;window.scrollTo(0,0);render();});
