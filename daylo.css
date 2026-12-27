@@ -7,15 +7,15 @@
   --bg:#f7f7f1;--panel:#fff;--panel2:#e8eee8;--line:#dae3dd;--muted:#576961;
   --ink:#152c22;--green:#176542;--on:#fff;--red:#a12f36;color-scheme:light
 }
-.app {padding:0 18px calc(110px + env(safe-area-inset-bottom))}
+.app {padding:0 18px calc(110px + var(--daylo-bottom))}
 button {color:inherit;border:none;background:none}
 .daybar,.dock,.week,.task,.job,.chips {display:flex;align-items:center}
-.daybar {padding:calc(12px + env(safe-area-inset-top)) 0 24px;gap:6px}
+.daybar {padding:calc(12px + var(--daylo-top)) 0 24px;gap:6px}
 .daybar strong {font-size:23px;letter-spacing:-1px}
 .daybar button {font-size:21px;padding:6px;min-height:42px}
 .daybar .balance {margin-left:auto;font-size:15px;font-weight:bold}
 .daybar .ic {vertical-align:middle}
-.dock {position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,500px);background:var(--panel);border-top:1px solid var(--line);z-index:6;padding:8px 3px calc(8px + env(safe-area-inset-bottom))}
+.dock {position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,500px);background:var(--panel);border-top:1px solid var(--line);z-index:6;padding:8px 3px calc(8px + var(--daylo-bottom))}
 .dock button {flex:1;display:grid;justify-items:center;gap:4px;font-size:11px;color:var(--muted);font-weight:600}
 .dock .ic {width:44px;height:30px;padding:4px;border-radius:20px}
 .dock button:nth-child(3) .ic {margin-top:-11px;height:41px;padding:7px;background:var(--panel2)}
@@ -42,7 +42,7 @@ progress {accent-color:var(--green);width:100%;height:8px;margin-bottom:10px}
 .job {width:100%;justify-content:space-between;margin-bottom:10px;font-size:14px}
 .job .ic {color:var(--green)}
 summary {cursor:pointer;padding:16px 0}
-.fab {position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));right:max(20px,50% - 230px);width:54px;height:54px;border-radius:50%;box-shadow:0 5px 18px #0002}
+.fab {position:fixed;bottom:calc(90px + var(--daylo-bottom));right:max(20px,50% - 230px);width:54px;height:54px;border-radius:50%;box-shadow:0 5px 18px #0002}
 .chips {gap:8px;overflow:auto}
 .chips button {flex:none;padding:12px}
 .daily>.btn,.panel+.btn {margin:15px 0}
@@ -61,7 +61,7 @@ summary {cursor:pointer;padding:16px 0}
 .exercise-name,.head-title,.btn.plain,.session-ex-name,.exercise-target {color:var(--ink)}
 .exercise-card {user-select:none;touch-action:pan-y}
 .exercise-card input {user-select:text}
-.sticky-actions {bottom:calc(65px + env(safe-area-inset-bottom));background:var(--bg)}
+.sticky-actions {bottom:calc(65px + var(--daylo-bottom));background:var(--bg)}
 .toast.visible {bottom:110px}
 [data-mode=light] :is(.list-main,.list-main strong,.label,.modal-title,.subhead,.exercise-name,.timer,.caption,.value,.alternative-select,.field,.stat-card,.modal,.plan-row,.tile,.badge,.helper) {color:var(--ink)}
 @media(max-width:360px){.app{padding-inline:10px}.job{padding-inline:8px;gap:5px}}
@@ -97,12 +97,12 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 .basket-tools .ic,.market header .ic {width:18px;height:18px}
 .aisle h3 {margin:20px 2px 9px;color:var(--muted);font-size:14px;font-weight:600;justify-content:space-between}
 .aisle h3 span {font-weight:400;font-variant-numeric:tabular-nums}
-.market header {position:sticky;top:0;padding:calc(16px + env(safe-area-inset-top)) 0 15px;justify-content:space-between;background:var(--bg);z-index:1;border-bottom:1px solid var(--line)}
+.market header {position:sticky;top:0;padding:calc(16px + var(--daylo-top)) 0 15px;justify-content:space-between;background:var(--bg);z-index:1;border-bottom:1px solid var(--line)}
 .market h1 {margin-bottom:4px}
 .market .buy {display:flex;width:100%;align-items:center;gap:16px;min-height:62px;padding:15px 18px;font-size:18px;font-weight:500;overflow-wrap:anywhere;text-align:left;background:var(--panel);border-radius:16px;margin:6px 0}
 .buy i {width:23px;height:23px;flex:none;border-radius:50%;border:2px solid color-mix(in srgb,var(--muted) 55%,transparent)}
 .buy:active {background:var(--panel2)}
-.undo {position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92%,460px);background:var(--panel2);padding:5px 15px;border-radius:16px;box-shadow:0 4px 20px #0002}
+.undo {position:fixed;bottom:calc(14px + var(--daylo-bottom));left:50%;transform:translateX(-50%);width:min(92%,460px);background:var(--panel2);padding:5px 15px;border-radius:16px;box-shadow:0 4px 20px #0002}
 .undo span {flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .undo button {color:var(--green);font-weight:700;min-height:46px}
 .route span {flex:1}
@@ -111,7 +111,7 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 @media(max-width:360px){.basket-tools button{padding:0 8px;font-size:13px}}
 .market {height:100dvh;overflow-y:auto;scroll-padding-top:102px;scroll-padding-bottom:84px;scrollbar-width:none}
 .app:has(.market) {padding-bottom:0}
-.market:has(.undo) {height:calc(100dvh - 82px - env(safe-area-inset-bottom))}
+.market:has(.undo) {height:calc(100dvh - 82px - var(--daylo-bottom))}
 .market .basket {padding-bottom:12px}
 
 .house-summary,.chore,.clean-action.trash {width:100%;background:var(--panel);border-radius:18px;padding:16px}
@@ -252,7 +252,7 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 .notes .trip-date .ic{flex:none;width:16px;height:16px}
 .notes .trip-date span{text-align:right}
 
-.notes .note-tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(4px + env(safe-area-inset-top)) 0 6px}
+.notes .note-tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(4px + var(--daylo-top)) 0 6px}
 .notes .note-tools .mode-switch{border-radius:16px;background:var(--panel2);padding:6px 13px;font-size:14px}
 .notes .read-day{border-radius:19px;background:var(--panel);padding:0 16px;margin:0;overflow-wrap:anywhere}
 .read-day summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer}
@@ -319,12 +319,13 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 .dock button:nth-child(3) .ic{overflow:visible;padding:11px;box-shadow:0 4px 14px #0002,0 0 0 4px var(--bg)}
 .dock [data-screen=home] .ic{stroke-width:1.75px}
 .daybar [data-do=find]{color:var(--muted);padding:3px}
+.week-window{overflow:clip;display:flow-root}
 .today-view .week{will-change:transform}
 .today-view .section-title button,.share-page button{color:var(--green);font-size:21px}
 .day-sheet .grip{height:34px;margin:-20px -10px 0;touch-action:none;cursor:grab;display:grid;place-items:center}
 .grip:after{content:'';background:var(--muted);opacity:.55;width:40px;height:4px;border-radius:4px}
-.running,#undo15{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(106px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;white-space:nowrap;padding:10px 15px;border-radius:24px;background:var(--panel2);color:var(--green);box-shadow:0 4px 14px #0002;z-index:7;font-size:13px}
-#undo15{bottom:calc(162px + env(safe-area-inset-bottom));z-index:50;color:var(--ink);border:1px solid var(--line)}
+.running,#undo15{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(106px + var(--daylo-bottom));display:flex;align-items:center;gap:8px;white-space:nowrap;padding:10px 15px;border-radius:24px;background:var(--panel2);color:var(--green);box-shadow:0 4px 14px #0002;z-index:7;font-size:13px}
+#undo15{bottom:calc(162px + var(--daylo-bottom));z-index:50;color:var(--ink);border:1px solid var(--line)}
 #undo15 button{color:var(--green);padding:5px}
 .app:has(.running){padding-bottom:176px}
 .task,.job[data-do=shift]{touch-action:pan-y pinch-zoom}
@@ -336,8 +337,8 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 .buy-row .buy{min-width:0;flex:1}
 .count-picker button{font-size:24px;padding:12px}
 .count-picker input{text-align:center}
-#groceries{position:sticky;bottom:calc(98px + env(safe-area-inset-bottom));background:var(--bg);padding:10px 0;margin-top:8px}
-.app:has(.running) #groceries{bottom:calc(148px + env(safe-area-inset-bottom))}
+#groceries{position:sticky;bottom:calc(98px + var(--daylo-bottom));background:var(--bg);padding:10px 0;margin-top:8px}
+.app:has(.running) #groceries{bottom:calc(148px + var(--daylo-bottom))}
 #groceries .btn{width:50px;min-height:48px}
 .basket:not(:has(.aisle)) .finish-shop{background:var(--green);color:var(--on)}
 .read-entry input{accent-color:var(--green);width:21px;height:21px;flex:none}
@@ -347,7 +348,7 @@ progress::-webkit-progress-value {background:var(--green);border-radius:8px}
 .notes .lifting{opacity:.42}
 .notes .insert-here{box-shadow:0 -3px var(--green)}
 .hits button{overflow-wrap:anywhere;width:100%}
-body:has(.forward,.reverse,.week[style]){overflow-x:clip}
+body:has(.forward,.reverse){overflow-x:clip}
 
 .daybar [data-do=find]{grid-area:1/1;justify-self:start;margin-left:68px;width:36px}
 .daybar>strong{grid-area:1/1;justify-self:start}
@@ -355,3 +356,18 @@ body:has(.forward,.reverse,.week[style]){overflow-x:clip}
 .basket-tools [data-do=item]{color:var(--muted);background:var(--panel2);font-size:13px}
 .basket-tools [data-do=market]{color:var(--on);background:var(--green)}
 @media(max-width:375px){.basket-tools button{font-size:12px;padding:0 6px}}
+
+/* The embedded island cannot read Android window insets from its own viewport. */
+:root{
+  --daylo-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));
+  --daylo-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));
+  --daylo-left:max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px));
+  --daylo-right:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px));
+}
+#islandFrame{
+  position:fixed;z-index:1000;border:0;background:#142522;
+  top:var(--daylo-top);left:var(--daylo-left);
+  height:calc(100% - var(--daylo-top) - var(--daylo-bottom));
+  width:calc(100% - var(--daylo-left) - var(--daylo-right));
+  box-shadow:0 0 0 100vmax #142522;
+}

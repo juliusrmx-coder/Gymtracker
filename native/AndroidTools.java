@@ -13,8 +13,12 @@ import org.json.*;
 public class AndroidTools extends Plugin {
     @PluginMethod public void sync(PluginCall call) {
         Context c=getContext();
-        DayloWidget.store(c,call.getString("rows",""),call.getArray("alarms",new JSArray()),call.getString("gym","Gym"),call.getString("coins",""));
-        status(call);
+        JSONArray pending=TaskWidget.sync(c,call.getArray("items",new JSArray()),call.getArray("ack",new JSArray()));
+        DayloWidget.store(c,call.getArray("alarms",new JSArray()),call.getString("gym","Gym"),call.getString("coins",""));
+        JSObject result=new JSObject();
+        result.put("allowed",DayloWidget.allowed(c));
+        result.put("pending",pending);
+        call.resolve(result);
     }
     @PluginMethod public void enable(PluginCall call) {
         if(Build.VERSION.SDK_INT>=33 && getPermissionState("alerts")!=PermissionState.GRANTED)

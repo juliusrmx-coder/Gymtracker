@@ -94,13 +94,7 @@ function sortedTasks() {
     (a.due||'9999').localeCompare(b.due||'9999') || b.priority-a.priority);
 }
 
-function todayPage() {
-  const key=chosenDay||today();
-  const date=dayAt(key);
-  const start=-(date.getDay()+6)%7;
-  const tasks=sortedTasks();
-  const trips=(data.daylo.notes||[]).filter(n=>!n.deleted&&n.parts.some(p=>p.day));
-  const tripsOn=d=>trips.filter(n=>n.parts.some(p=>p.day===d));
+function weekStrip(key,date,start,tasks,tripsOn){
   let hasMarkers=false;
   const week=Array.from({length:7},(_,i)=>{
     const day=dayAt(key,start+i+weekOffset*7),d=dateKey(day);
@@ -112,6 +106,23 @@ function todayPage() {
       ${day.toLocaleDateString('de-DE',{weekday:'short'}).slice(0,2)}<strong>${day.getDate()}</strong>
       <span class="week-dots">${planned?'<i></i>':''}${due?'<i class="deadline"></i>':''}</span></button>`;
   }).join('');
+  return `    <div class="week-controls"><span>${date.toLocaleDateString('de-DE',{dateStyle:'long'})}</span>
+      <button data-do="date" data-day="" ${key===today()&&!weekOffset?'aria-hidden="true" disabled':''}>Heute</button>
+      <button data-do="week-prev" aria-label="Vorherige Woche">${ic('chevron-right','sm')}</button>
+      <button data-do="week-next" aria-label="Nächste Woche">${ic('chevron-right','sm')}</button></div>
+    <div class="week-window"><div class="week">${week}</div></div>
+    <div class="week-key" ${hasMarkers?'':'aria-hidden="true"'}><i></i>Geplant <i class="deadline"></i>Frist</div>
+`;
+}
+function todayPage(stripOnly=false) {
+  const key=chosenDay||today();
+  const date=dayAt(key);
+  const start=-(date.getDay()+6)%7;
+  const tasks=sortedTasks();
+  const trips=(data.daylo.notes||[]).filter(n=>!n.deleted&&n.parts.some(p=>p.day));
+  const tripsOn=d=>trips.filter(n=>n.parts.some(p=>p.day===d));
+  const strip=weekStrip(key,date,start,tasks,tripsOn);
+  if(stripOnly)return strip;
   const weekdays=Array.from({length:7},(_,i)=>dateKey(dayAt(key,start+i)));
   const weekly=tasks.filter(t=>t.done?weekdays.includes(t.done):weekdays.includes(t.plan||t.due));
   const finished=weekly.filter(t=>t.done).length;
@@ -121,12 +132,7 @@ function todayPage() {
   return `<main class="daily today-view">
     <div class="row between"><h1>${date.toLocaleDateString('de-DE',{weekday:'long'})}</h1>
       <button class="companion-link" onclick="showIsland(true)" hidden></button></div>
-    <div class="week-controls"><span>${date.toLocaleDateString('de-DE',{dateStyle:'long'})}</span>
-      <button data-do="date" data-day="" ${key===today()&&!weekOffset?'aria-hidden="true" disabled':''}>Heute</button>
-      <button data-do="week-prev" aria-label="Vorherige Woche">${ic('chevron-right','sm')}</button>
-      <button data-do="week-next" aria-label="Nächste Woche">${ic('chevron-right','sm')}</button></div>
-    <div class="week">${week}</div>
-    <div class="week-key" ${hasMarkers?'':'aria-hidden="true"'}><i></i>Geplant <i class="deadline"></i>Frist</div>
+    <div class="week-strip">${strip}</div>
     ${tripsOn(key).map(n=>`<button class="job" data-do="trip-day" data-list="${esc(n.id)}">${ic('calendar','sm')}${esc(n.title||'Notiz')}${ic('chevron-right','sm')}</button>`).join('')}
     ${open.length?panelTitle('Aufgaben','<button data-do="instant" aria-label="Aufgabe hinzufügen">＋</button>')+taskRows(open):''}
     ${done.length?`<details><summary>${done.length} erledigt</summary>${taskRows(done)}</details>`:''}
@@ -626,8 +632,10 @@ function undoDaily(type){
 }
 
 function moveWeek(direction){
+  const strip=document.querySelector('.week-strip');
+  if(!strip)return;
   weekOffset+=direction;
-  render();
+  strip.innerHTML=todayPage(true);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.querySelector('.week')?.animate([{opacity:.55,transform:`translateX(${direction*100}px)`},{opacity:1,transform:'none'}],{duration:240,easing:"ease-out"});
 }
@@ -778,20 +786,61 @@ const androidTools=()=>window.Capacitor?.Plugins?.AndroidTools;
 async function syncAndroid(){
   const plugin=androidTools();
   if(!plugin||!data?.daylo||storageMethod==='memory')return;
-  const open=sortedTasks().filter(t=>!t.done);
+  const tasks=sortedTasks();
+  const open=tasks.filter(t=>!t.done);
+  const items=tasks.filter(t=>!t.done||t.done===today()).map(t=>({
+    id:t.taskId,title:t.title.slice(0,200),due:t.due||'',done:t.done||''
+  }));
   const rows=open.slice(0,40).map(t=>(t.due?shortDate(t.due)+'  ':'○  ')+t.title.slice(0,90)).join('\n')||'Alles erledigt';
   let coins='';
   try{coins=String(JSON.parse(localStorage.getItem('gymV06Tshop'))?.coins??'')}catch{}
   const gym=data.activeSession?'Weiter':'Gym';
   const alarms=localStorage.getItem('daylo-alerts')==='on'?open.filter(t=>t.remind&&!t.dismissed).map(t=>({
-    key:(t.taskId||t.title)+'@'+t.remind,time:t.remind,title:t.title
+    id:t.taskId,key:(t.taskId||t.title)+'@'+t.remind,time:t.remind,title:t.title
   })):[];
-  try{nativeEnabled=(await plugin.sync({rows,alarms,gym,coins})).allowed}catch{console.warn('Android-Abgleich ausstehend')}
+  try{
+    const result=await plugin.sync({rows,items,alarms,gym,coins,ack:widgetAck});
+    nativeEnabled=result.allowed;
+    if(result.pending?.length&&!widgetProcessing)await reconcileWidget(result.pending);
+  }catch{console.warn('Android-Abgleich ausstehend')}
+}
+let widgetProcessing=false,widgetAck=[];
+async function reconcileWidget(changes){
+  widgetProcessing=true;
+  const accepted=[];
+  try{
+    for(const {id,done,token} of changes){
+      const index=data.daylo.tasks.findIndex(t=>!t.list&&t.taskId===id);
+      if(index>=0){
+        if(taskBusy)break;
+        const t=data.daylo.tasks[index];
+        if((t.done||'')!==done){
+          if(!await toggleTask(index,!!done,done||today(),false))break;
+        }
+      }
+      accepted.push(token);
+    }
+    if(accepted.length){
+      widgetAck=accepted;
+      await syncAndroid();
+      widgetAck=[];
+      render();
+    }
+  }finally{widgetProcessing=false}
+  if(accepted.length<changes.length)setTimeout(syncAndroid,1500);
+}
+function ensureWidgetIds(){
+  let migrated=false;
+  for(const t of data.daylo.tasks){
+    if(!t.list&&!t.taskId){t.taskId=uid();migrated=true}
+  }
+  return migrated;
 }
 function startAndroid(){
   const plugin=androidTools();
   if(!plugin||!data?.daylo)return;
-  syncAndroid();
+  const migrated=ensureWidgetIds();
+  if(migrated)persist();else syncAndroid();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAndroid()});
   plugin.addListener('inbox',({text,target})=>{
     if(text){
@@ -799,6 +848,7 @@ function startAndroid(){
       if(!validLink(url))return toast('Kein Weblink gefunden.');
       return receiveLink(url);
     }
+    if(target==='newTask'){go('today');instantTask();return}
     if(target==='tasks'){currentList='';go('lists');chooseListTab('tasks')}
     if(target==='gym')go(data.activeSession?'training':'home');
     if(target==='island')showIsland();

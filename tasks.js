@@ -58,13 +58,12 @@ function nextOccurrence(t,day){
 }
 
 let taskBusy=false;
-async function toggleTask(i,checked){
+async function toggleTask(i,checked,day=today(),redraw=true){
   const state=data.daylo,t=state.tasks[i];
   if(t.list){t.done=checked?today():'';save();render();return}
   if(taskBusy){render();return}
   taskBusy=true;
   const prior=structuredClone(t);
-  const day=today();
   let added,removed,position,receipt;
   try{
     t.taskId ||= uid();
@@ -95,8 +94,11 @@ async function toggleTask(i,checked){
       if(receipt)state.pendingTasks=state.pendingTasks.filter(r=>r!==receipt);
       state.tasks[i]=prior;
       toast('Aufgabe konnte nicht gespeichert werden.');
-    }else if(receipt)sendTaskRewards();
-  }finally{taskBusy=false;render()}
+      return false;
+    }
+    if(receipt)sendTaskRewards();
+    return true;
+  }finally{taskBusy=false;if(redraw)render()}
 }
 function sendTaskRewards(){
   for(const r of data.daylo?.pendingTasks||[]){

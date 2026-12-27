@@ -29,3 +29,14 @@ Die Test-APK mit Versionscode 15 über die vorhandene Test-App installieren. Vor
 - Im Browser bleiben die Android-Erweiterungen ausgeblendet. Ältere APKs erhalten das signierte Webupdate und behalten ihre bisherigen nativen Funktionen.
 
 Geräteprüfung für das Release umfasst Widget-Größe nach Launcherwechsel, Benachrichtigungen nach Neustart und bei gesperrtem Bildschirm sowie einen geteilten Link bei kaltem und warmem Start. Diese Prüfungen sind auf einem Android-Gerät noch offen.
+
+## Alpha 17
+
+Die scrollbare Aufgabenliste erfordert das Update auf APK 17. Danach Daylo einmal öffnen. Bei einem veralteten Launcher-Layout das Widget entfernen und erneut platzieren. Die App dabei installiert lassen.
+
+- Der Kreis ändert den Status direkt im Widget. Titel und Aufgabentext öffnen die Übersicht. Das Plus startet die Schnelleingabe.
+- Das Widget blendet Erledigtes nach dem Berliner Tageswechsel aus. Android kann die Aktualisierung im Standby verzögern. Gespeicherte Einträge bleiben im Verlauf.
+- Das Widget speichert die letzte Änderung je Aufgabe lokal. Beim nächsten Abgleich mit der App verarbeitet Daylo diese über die bestehende Aufgabenlogik einschließlich Wiederholungen und Belohnungen. Vor erfolgreichem Speichern wird keine Änderung quittiert.
+- Die Webversion aktualisiert bei Wischgesten nur die Woche. Fensterabstände für die Insel kommen aus dem Hauptdokument.
+
+Offener Gerätetest für Android umfasst Start aus einem Widget nach Prozessende, erneutes Abhaken, Tageswechsel im Energiesparmodus und die Systemleisten am tatsächlichen Bildschirm.

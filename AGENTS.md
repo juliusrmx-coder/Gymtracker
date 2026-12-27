@@ -28,3 +28,5 @@ Alpha 14 für main freigegeben. Dock-Reiter öffnen ihre Hauptübersicht. listTa
 Alpha 15 für main freigegeben. Die Android-Erweiterungen benötigen APK 15. Widget-Daten und Alarme sind aus den lokalen Aufgaben abgeleitet. Benachrichtigungen nur nach Aktivierung, Uhrzeit Europe/Berlin. Web-Updates für APK 10 bis 13 ohne AndroidTools weiter unterstützen. Beim Wochenwechsel Auswahl und angezeigte Woche getrennt halten. Alte Home-Karten inklusive house beim Import akzeptieren.
 
 Alpha 16 für main freigegeben. Keine zusätzliche Datumszeile über der Woche. Beim Blättern Platz für Heute und die Markierungslegende konstant halten.
+
+Alpha 17 für main freigegeben. Nur den Wochenstreifen beim Blättern ersetzen. Das Insel-iframe berücksichtigt die Systemränder des Hauptfensters. APK 17 hält Widget-Änderungen pro taskId mit Bestätigungstoken bis zur erfolgreichen lokalen Speicherung vor. Erledigte Aufgaben im Widget nur am Berliner Abschlusstag zeigen. Keine eigene Coin-Logik im Widget.

@@ -5,7 +5,7 @@ const cap=(...args)=>execFileSync(process.execPath,['node_modules/@capacitor/cli
 cap(existsSync('android/app')?'sync':'add','android');
 const main='android/app/src/main/';
 const java=main+'java/de/juliusrmx/daylo/';
-for(const file of ['AndroidTools.java','DayloWidget.java','MainActivity.java','DayloExport.java','DayloUpdates.java'])copyFileSync('native/'+file,java+file);
+for(const file of ['TaskWidget.java','AndroidTools.java','DayloWidget.java','MainActivity.java','DayloExport.java','DayloUpdates.java'])copyFileSync('native/'+file,java+file);
 copyFileSync('native/daylo.xml',main+'res/drawable/daylo.xml');
 function patch(path,fn){writeFileSync(path,fn(readFileSync(path,'utf8')))}
 patch(main+'AndroidManifest.xml',s=>s.replace('allowBackup="true"','allowBackup="false" android:dataExtractionRules="@xml/daylo_backup"')
@@ -16,7 +16,7 @@ writeFileSync(main+'res/xml/daylo_backup.xml',`<data-extraction-rules><cloud-bac
 patch(main+'res/values/styles.xml',s=>s.replace('<item name="android:background">@drawable/splash</item>',
   '<item name="windowSplashScreenBackground">#042f26</item><item name="windowSplashScreenAnimatedIcon">@drawable/daylo</item><item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>'));
 const version=JSON.parse(readFileSync('package.json')).version;
-const code=Number(process.env.DAYLO_VERSION_CODE||15);
+const code=Number(process.env.DAYLO_VERSION_CODE||17);
 if(!Number.isSafeInteger(code)||code<1)throw Error('Ungültiger Versionscode');
 patch('android/app/build.gradle',s=>s.replace(/versionCode \d+/,`versionCode ${code}`)
   .replace(/versionName "[^"]+"/,`versionName "${version}"`));
@@ -30,8 +30,8 @@ const widgets=[['','Aufgaben',3,2],['Gym','Gym',1,1],['Island','Insel',1,1]];
 const receivers=widgets.map(([type,name,w,h])=>{
   const id='widget_'+(type.toLowerCase()||'tasks');
   writeFileSync(main+'res/xml/'+id+'.xml',`<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:initialLayout="@layout/daylo_widget" android:minWidth="${w*70-30}dp" android:minHeight="${h*70-30}dp"
-    android:targetCellWidth="${w}" android:targetCellHeight="${h}" android:updatePeriodMillis="0"
+    android:initialLayout="@layout/${type?"daylo_widget":"task_widget"}" android:minWidth="${w*70-30}dp" android:minHeight="${h*70-30}dp"
+    android:targetCellWidth="${w}" android:targetCellHeight="${h}" android:updatePeriodMillis="${type?0:1800000}"
     android:resizeMode="${type?'none':'horizontal|vertical'}" android:widgetCategory="home_screen"/>`);
   return `<receiver android:name=".DayloWidget${type?'$'+type:''}" android:label="Daylo · ${name}" android:exported="false">
     <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
@@ -45,5 +45,10 @@ patch(main+'AndroidManifest.xml',s=>s.includes('.DayloWidget')?s:s
     ${receivers}<receiver android:name=".DayloWidget$Reminder" android:exported="false"><intent-filter>
     ${['BOOT_COMPLETED','TIME_SET','TIMEZONE_CHANGED','MY_PACKAGE_REPLACED'].map(a=>'<action android:name="android.intent.action.'+a+'"/>').join('')}
     </intent-filter></receiver>`));
-for(const file of ['layout/daylo_widget','drawable/gym','drawable/island','drawable/card'])
+patch(main+'AndroidManifest.xml',s=>s.includes('.TaskWidget$Click')?s:s.replace('</application>',`
+  <service android:name=".TaskWidget" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>
+  <activity android:name=".TaskWidget$Click" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity=""
+    android:excludeFromRecents="true" android:noHistory="true" android:exported="false"/>
+  </application>`));
+for(const file of ['layout/task_widget','layout/task_row','drawable/open_task','drawable/checked_task','layout/daylo_widget' ,'drawable/gym','drawable/island','drawable/card'])
   copyFileSync('native/'+file.split('/')[1]+'.xml',main+'res/'+file+'.xml');
