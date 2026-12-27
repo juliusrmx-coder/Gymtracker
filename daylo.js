@@ -21,7 +21,7 @@ function validateDaylo(state) {
       && (!t.due || isoDate(t.due)) && (!t.plan || isoDate(t.plan))
       && (!t.list || state.lists.includes(t.list)) && [0,1,2].includes(t.priority))
     && validTaskOptions(state)
-    && Array.isArray(state.recipes) && state.recipes.every(r=>typeof r?.title==='string' && validLink(r.url))
+    && Array.isArray(state.recipes) && state.recipes.every(validRecipe)
     && Array.isArray(state.shifts) && state.shifts.every(s=>isoDate(s?.day) && Number.isFinite(s.hours)
       && Number.isFinite(s.rate) && s.hours>0 && s.hours<=24 && s.rate>=0);
   if (!valid) throw Error('Daylo-Daten unvollständig oder ungültig.');
@@ -288,15 +288,6 @@ function validLink(value) {
   catch {return false}
 }
 
-function recipePage() {
-  return `<main class="daily"><h1>Rezepte</h1>
-    <input class="field" id="search-recipes" placeholder="Rezepte suchen">
-    <button class="btn full" data-do="recipe">+ Rezept speichern</button>
-    <div class="cookbook">${data.daylo.recipes.map((r,i)=>`<article class="panel">
-      <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${ic('book')}${esc(r.title)}</a>
-      <button data-do="recipe" data-index="${i}">Bearbeiten</button></article>`).join('')}</div></main>`;
-}
-
 function workPage() {
   const shifts=data.daylo.shifts;
   const amount=s=>Math.round(s.hours*s.rate*100)/100;
@@ -436,11 +427,10 @@ function dayAction({do:action,index,day,list}) {
         toast('Gespeichert');
       });
     }
-    case 'recipe': {
-      const r=state.recipes[i]||{};
-      return editRecord(state.recipes,i,'Rezept',field('Titel','title',r.title,'required')+
-        field('Link','url',r.url,'type="url" required'),f=>f.title.trim() && validLink(f.url) && f);
-    }
+    case 'recipe': return editRecipe(i);
+    case 'read-recipe': return readRecipe(i);
+    case 'import-recipe': return importRecipe();
+    case 'chat-recipe': return chatRecipe();
     case 'shift': {
       const rows=state.shifts;
       const s=rows[i]||{};
@@ -527,8 +517,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='search-recipes'){
-    for(const card of document.querySelectorAll('.cookbook article'))
-      card.hidden=!card.querySelector('a').textContent.toLowerCase().includes(e.target.value.toLowerCase());
+    document.querySelectorAll('.cookbook article').forEach((card,i)=>{
+      const r=data.daylo.recipes[i];
+      card.hidden=![r.title,...(r.ingredients||[]).map(t=>t.name)].join(' ').toLowerCase().includes(e.target.value.trim().toLowerCase());
+    });
   }
 });
 document.addEventListener('change',e=>{

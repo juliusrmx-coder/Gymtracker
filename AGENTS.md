@@ -30,3 +30,5 @@ Alpha 15 für main freigegeben. Die Android-Erweiterungen benötigen APK 15. Wid
 Alpha 16 für main freigegeben. Keine zusätzliche Datumszeile über der Woche. Beim Blättern Platz für Heute und die Markierungslegende konstant halten.
 
 Alpha 17 für main freigegeben. Nur den Wochenstreifen beim Blättern ersetzen. Das Insel-iframe berücksichtigt die Systemränder des Hauptfensters. APK 17 hält Widget-Änderungen pro taskId mit Bestätigungstoken bis zur erfolgreichen lokalen Speicherung vor. Erledigte Aufgaben im Widget nur am Berliner Abschlusstag zeigen. Keine eigene Coin-Logik im Widget.
+
+Alpha 18 für main freigegeben. Rezeptimport ist ein eigenständiges JSON-Format (daylo-recipe-v1), keine Sicherung. Bestehende Link-Rezepte beibehalten. Mengen ausschließlich aus Originalportionen berechnen. Der ChatGPT-Link enthält nur statische Anweisungen. Keine persönlichen Daten an den Prompt anhängen. Tests mit node tests/recipes.cjs.

@@ -371,3 +371,43 @@ body:has(.forward,.reverse){overflow-x:clip}
   width:calc(100% - var(--daylo-left) - var(--daylo-right));
   box-shadow:0 0 0 100vmax #142522;
 }
+
+/* Rezepte */
+.food-actions,.food-yield,.food-line{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.food-actions>*:not([hidden]){flex:1;min-width:0}
+.daily>.food-actions{margin:10px 0 16px}
+.food-actions .btn{font-size:14px;padding:12px 5px}
+.daily>.food-actions .btn{background:var(--panel2);color:var(--ink)}
+.cookbook{margin:16px 0;gap:14px}
+.cookbook article.panel{position:relative;padding:0;overflow:hidden;border-radius:20px}
+.cookbook .food-open{padding:0;text-align:left;width:100%;color:var(--ink)}
+.food-open strong{display:block;padding:13px 10px 15px;overflow-wrap:anywhere}
+.food-cover{position:relative;display:grid;place-content:center;justify-items:center;gap:6px;color:var(--muted);background:var(--panel2);aspect-ratio:1.55;border-radius:15px;overflow:hidden;font-size:12px}
+.food-cover img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover}
+.cookbook .food-edit{position:absolute;top:7px;right:7px;background:#10221fc9;border-radius:50%;width:34px;height:34px;color:#fff}
+.food-dialog form{grid-template-columns:minmax(0,1fr);gap:12px}
+.food-dialog h2,.food-dialog h3,.food-dialog .food-copy{overflow-wrap:anywhere;margin:0}
+.food-dialog h3{font-size:15px;margin-top:12px}
+.food-dialog .food-meta{color:var(--muted);font-size:14px}
+.food-dialog .food-cover{aspect-ratio:2}
+.food-dialog .food-cover+small{font-size:11px;margin-top:-8px}
+.food-actions a,.food-dialog .food-actions button,.food-yield button,.add-food{background:var(--panel2);color:var(--green);font-size:14px;border-radius:12px;padding:12px 5px;text-align:center;text-decoration:none}
+.food-yield{gap:7px;padding-top:5px}
+.food-yield strong{margin-right:auto}
+.food-yield button{width:39px;font-size:18px;padding:8px}
+.food-yield output{text-align:center;font-size:14px;min-width:75px}
+.food-line{padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+.food-line b{color:var(--green);text-align:right;font-weight:600}
+.food-copy{white-space:pre-line;line-height:1.6}
+.food-input{display:grid;gap:5px;grid-template-columns:1.2fr .8fr 1fr 26px;margin:12px 0}
+.food-input .field{font-size:14px;padding:10px 6px}
+.food-input button{color:var(--muted);font-size:20px}
+.food-input .group-input{grid-column:1/4;padding:3px;background:transparent;border:none;font-size:13px}
+.add-food{margin:10px 0;width:100%}
+.food-dialog [role=alert]:empty{display:none}
+.food-dialog [role=alert]{color:var(--red)}
+.food-chat{text-decoration:none;justify-content:center;text-align:center}
+.day-sheet [hidden]{display:none}
+.chat-row{display:flex;align-items:center;gap:8px}
+.chat-row a{flex:1}
+.chat-row button{width:44px;height:44px;border-radius:16px;background:var(--panel2);color:var(--green);font-weight:bold}
