@@ -16,3 +16,13 @@ assert.equal(shop.aisleFor('3 Kiwano',{kiwano:'Obst & Gemüse'}),'Obst & Gemüse
 assert.deepEqual([...shop.splitBasket('2 Äpfel, 1,5 l Milch\nBrot; 0,5 kg Reis,,')],['2 Äpfel','1,5 l Milch','Brot','0,5 kg Reis']);
 assert.equal(shop.validMarket(undefined),true);
 assert.equal(shop.validMarket({route:[]}),false);
+assert.equal(shop.quantity('500 g Tomaten').name,'500 g Tomaten');
+assert.equal(shop.quantity('2 Milch').count,2);
+shop.data={daylo:{tasks:[]}};
+shop.confirm=()=>true;
+shop.addGroceries(['Milch','2 Milch','500 g Tomaten','500 g Tomaten']);
+assert.equal(shop.data.daylo.tasks[0].title,'3 Milch');
+assert.equal(shop.data.daylo.tasks[1].title,'2 500 g Tomaten');
+shop.confirm=()=>false;
+shop.addGroceries(['Milch']);
+assert.equal(shop.data.daylo.tasks.length,3);

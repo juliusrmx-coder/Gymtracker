@@ -112,7 +112,7 @@ function confirmTaskReward(id){
 
 function editHome(){
   const initial=data.daylo.homeCards||Object.keys(homeLabels);
-  const order=[...initial,...Object.keys(homeLabels).filter(k=>!initial.includes(k))];
+  const order=[...initial,...Object.keys(homeLabels).filter(k=>!initial.includes(k))].filter(k=>k!=='house');
   const dialog=sheet('Home anpassen','<div class="route"></div><small>Aktiviere Karten und verschiebe sie mit den Pfeilen. Aufgaben bleiben sichtbar.</small>',f=>{
     data.daylo.homeCards=order.filter(k=>f[k]);
   });
@@ -141,6 +141,7 @@ function homeCards(key,weekly,finished,summary){
 }
 
 function systemAlerts(){
+  if(window.Capacitor?.Plugins?.AndroidTools)return nativeEnabled&&localStorage.getItem('daylo-alerts')==='on';
   return 'Notification' in window&&'serviceWorker' in navigator&&
     Notification.permission==='granted'&&localStorage.getItem('daylo-alerts')==='on';
 }
@@ -149,10 +150,16 @@ function taskSettings(){
     <button data-do="customize">Home anpassen ${ic('chevron-right','sm')}</button>
     <button data-do="household">Haushalt ${ic('chevron-right','sm')}</button>
     <button data-do="alerts">Systemmeldungen <strong>${systemAlerts()?'An':'Aus'}</strong></button>
-    <small>Webversion: Erinnerungen benötigen eine aktive App. Verpasste Hinweise siehst du beim Öffnen.</small>
+    <small>${androidTools()?'Android erinnert dich auch bei geschlossener App. Energiesparen kann Meldungen verzögern.':'Erinnerungen benötigen eine aktive App.'} Verpasste Hinweise siehst du beim Öffnen.</small>
   </section>`;
 }
 async function toggleAlerts(){
+  if(androidTools()){
+    if(systemAlerts())localStorage.removeItem('daylo-alerts');
+    else if((await androidTools().enable()).allowed)localStorage.setItem('daylo-alerts','on');
+    else return toast('Bitte Benachrichtigungen in Android erlauben.');
+    await syncAndroid();render();return;
+  }
   if(systemAlerts())localStorage.removeItem('daylo-alerts');
   else{
     if(!('Notification' in window&&'serviceWorker' in navigator)){
@@ -181,7 +188,7 @@ async function checkReminders(){
     }).join('');
     if(box.dataset.last!==html){box.innerHTML=html;box.dataset.last=html}
   }
-  if(checkingAlerts||!reminders.length||!systemAlerts())return;
+  if(window.Capacitor?.Plugins?.AndroidTools||checkingAlerts||!reminders.length||!systemAlerts())return;
   checkingAlerts=true;
   try{
     const registration=await navigator.serviceWorker.getRegistration();

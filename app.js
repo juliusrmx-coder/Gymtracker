@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha14';
+const APP_VERSION = '1.0.0-alpha15';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -135,7 +135,7 @@ function dbPut(value){return new Promise((resolve,reject)=>{const tx=db.transact
 async function persist(){if(!data)return false;clearTimeout(saveTimer);saveTimer=null;if(storageMethod==='memory'){lastSaved=false;updateSaveStatus();return false;}try{
   const snapshot=structuredClone(data);
   if(storageMethod==='indexeddb')await dbPut(snapshot); else localStorage.setItem('gymtracker-state',JSON.stringify(snapshot));
-  lastSaved=true;updateSaveStatus();scheduleBackup();return true;
+  lastSaved=true;updateSaveStatus();scheduleBackup();syncAndroid();return true;
 }catch(err){console.error(err);lastSaved=false;updateSaveStatus();toast('Speichern fehlgeschlagen – bitte Backup erstellen.');return false;}}
 function save(){lastSaved=false;updateSaveStatus();clearTimeout(saveTimer);saveTimer=setTimeout(()=>{persist()},180);}
 function updateSaveStatus(){const nodes=document.querySelectorAll('[data-save-status]');nodes.forEach(el=>el.textContent=storageMethod==='memory'?'Kein Speicher verfügbar':(lastSaved?'Lokal gespeichert':'Speichert …'));}
@@ -162,6 +162,7 @@ function render(){
 }
 const dayloTrail=[];
 function go(next,back=false){
+  if(screen!==next)scrollMemory.set(viewKey(),window.scrollY);
   if(!back&&next!==screen){
     if(next==='today')dayloTrail.length=0;
     else {
@@ -170,9 +171,14 @@ function go(next,back=false){
     }
   }
   if(next!=='notes'){editingNote=false;sharing=false}
-  if(next==='today'&&!back)chosenDay='';
+  if(next==='today'&&!back){chosenDay='';weekOffset=0}
   if(next!=='today'&&history.state?.gymPage==='home')history.pushState({gymPage:'sub'},'');
+  const previousScreen=screen;
   screen=next;modal=null;window.scrollTo(0,0);render();
+  if(!back&&previousScreen!==next){
+    window.scrollTo(0,scrollMemory.get(viewKey())||0);
+    if(next==='training')resumeExercise();
+  }
 }
 function dayloBack(fromHistory=false){
   if(!data)return;
@@ -200,7 +206,7 @@ function dayloBack(fromHistory=false){
     if(activeFolder||noteTrash){activeFolder='';noteTrash=false;return render()}
   }
   if(screen==='today'){
-    if(chosenDay){chosenDay='';render()}
+    if(chosenDay||weekOffset){chosenDay='';weekOffset=0;render()}
     return;
   }
   let previous=dayloTrail.pop();
@@ -450,7 +456,7 @@ async function importBackup(file){
    if(!imported.daylo)imported.daylo=structuredClone(data.daylo);
    clearTimeout(saveTimer);const before=data;currentList='';noteHistory=null;data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha14';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha15';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}finally{restoring=false;scheduleBackup()}
 }
@@ -467,7 +473,7 @@ async function handleClick(e){const t=e.target.closest('[data-action]');if(!t)re
      if(next==='lists')currentList='';
      if(t.getAttribute('aria-current')==='page'){
        while(dayloTrail.length&&dayloTrail.at(-1).screen===next)dayloTrail.pop();
-       if(next==='today')chosenDay='';
+       if(next==='today'){chosenDay='';weekOffset=0}
        return go(next,true);
      }
    }
@@ -589,7 +595,7 @@ window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='h
 window.addEventListener('pagehide',()=>{if(data&&saveTimer)persist()});
 // Exposes a read-only snapshot for integration diagnostics; no network requests are made.
 window.GymTracker={version:APP_VERSION,getSnapshot:()=>structuredClone(data),storage:()=>storageMethod};
-initialize().then(startUpdateChecks);
+initialize().then(()=>{startUpdateChecks();startAndroid()});
 
 const islandFrame=document.getElementById('islandFrame');let islandReady=false;
 function islandSend(m){if(islandReady)islandFrame.contentWindow.postMessage(m,location.origin)}

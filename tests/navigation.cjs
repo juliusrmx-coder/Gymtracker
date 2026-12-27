@@ -35,3 +35,14 @@ test('Mehrfach rückgängig und wiederholen, nach neuer Änderung kein altes Wie
   n.title='Abend';s.touchNote(n);s.stepNote(n,1);
   assert.equal(n.title,'Abend');
 });
+test('Programmpunkte können den Tag wechseln, Metadaten bleiben erhalten',()=>{
+  const s=setup();
+  const link={text:'Tickets',private:true,url:'https://example.org'};
+  const n={parts:[{blocks:[link,{text:'A'}]},{blocks:[{text:'B'}]}]};
+  assert.ok(s.relocateBlock(n,0,0,1,1));
+  assert.equal(n.parts[1].blocks[1],link);
+  assert.ok(s.relocateBlock(n,1,1,1,0));
+  assert.equal(n.parts[1].blocks[0],link);
+  assert.equal(s.relocateBlock(n,1,0,4,0),false);
+  assert.equal(n.parts[1].blocks.length,2);
+});

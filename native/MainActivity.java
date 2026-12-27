@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override public void onCreate(Bundle state) {
         registerPlugin(DayloExport.class);
+        registerPlugin(AndroidTools.class);
         try {
             if (updates==null || updates.hasPending()) {
                 int version=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;

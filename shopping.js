@@ -80,18 +80,19 @@ function basket(full=false){
   });
   const body=[...groups].filter(([,rows])=>rows.length).map(([group,rows])=>`
     <section class="aisle"><h3>${group}<span>${rows.length}</span></h3>
-      ${full?rows.map(({t,index})=>`<button class="buy" data-do="buy" data-index="${index}"><i></i>${esc(t.title)}</button>`).join('')
+      ${full?rows.map(({t,index})=>`<div class="buy-row"><button class="buy" data-do="buy" data-index="${index}"><i></i>${esc(quantity(t.title).name)}</button>${amountButton(t,index)}</div>`).join('')
         :taskRows(rows.map(r=>r.t),'')}
     </section>`).join('');
   return `<div class="basket">
     ${full?`<header><div><h1>Einkauf</h1><small aria-live="polite">${count} offen</small></div>
         <button data-do="exit">Zurück</button></header>`:
-      `<div class="basket-tools"><button data-do="item">${ic('plus')} Artikel</button>
+      `<div class="basket-tools"><button data-do="item">Mehrere Artikel</button>
        <button data-do="market">Einkaufsmodus</button>
        <button data-do="route" aria-label="Einkauf einstellen">${ic('settings')}</button></div>`}
-    ${body||`<p>${done.length?'Alles abgehakt.':'Tippe auf „+ Artikel“ und gib mehrere Produkte mit Komma oder Zeilenumbruch ein.'}</p>`}
+    ${body||`<p>${done.length?'Alles abgehakt.':'Mehrere Artikel mit Komma trennen.'}</p>`}
     ${done.length?`<details><summary>Abgehakt · ${done.length}</summary>${taskRows(done)}</details>`:''}
     ${done.length?'<button class="btn secondary full finish-shop" data-do="finish-shop">Einkauf abschließen</button>':''}
+    ${full?'':`<form id="groceries"><input name="article" class="field" placeholder="Artikel hinzufügen …" autocomplete="off" enterkeyhint="next" required><button class="btn" aria-label="Artikel speichern">＋</button></form>`}
     ${full&&lastPurchase?.done?`<div class="undo"><span>✓ ${esc(lastPurchase.title)}</span><button data-do="undo">Rückgängig</button></div>`:''}
   </div>`;
 }
@@ -108,7 +109,7 @@ function editProduct(index){
     if(f.group&&product)prefs.choices[product]=f.group;
     else delete prefs.choices[product];
     t.title=title;
-  },()=>tasks.splice(index,1));
+  },()=>{tasks.splice(index,1);undoBar('Artikel gelöscht',()=>tasks.splice(index,0,t))});
 }
 function editRoute(){
   const prefs=marketPrefs(),route=[...prefs.route];
@@ -180,6 +181,53 @@ function finishShopping(){
   dialog.querySelector('[data-finish]').onclick=()=>{
     state.tasks=state.tasks.filter(t=>!purchased.includes(t)||!t.done);
     lastPurchase=null;
+    undoBar('Einkauf abgeschlossen',()=>state.tasks.push(...purchased.filter(t=>!state.tasks.includes(t))));
     save();render();close();
   };
 }
+
+function quantity(title){
+  const m=title.match(/^([1-9]\d{0,3})\s+(?:[x×]\s+)?(.+)$/i);
+  return m&&!/^(g|kg|ml|l|liter|gramm)\b/i.test(m[2])?{count:+m[1],name:m[2]}:{count:1,name:title};
+}
+function amountButton(t,index){
+  return `<button type="button" class="amount" data-do="amount" data-index="${index}" aria-label="Menge ändern">${quantity(t.title).count}×</button>`;
+}
+function editAmount(i){
+  const t=data.daylo.tasks[i],{name,count}=quantity(t.title);
+  const d=sheet(name,`<div class="count-picker"><button type="button" data-sign="-1">−</button>
+    <input type="number" class="field" min="1" max="9999" name="count" value="${count}" required>
+    <button type="button" data-sign="1">＋</button></div>`,f=>{t.title=f.count+' '+name});
+  for(const btn of d.querySelectorAll('[data-sign]'))btn.onclick=()=>{
+    const input=d.querySelector('input');input.stepUp(+btn.dataset.sign);
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+}
+function addGroceries(items){
+  const rows=data.daylo.tasks;
+  for(const title of items){
+    const q=quantity(title);
+    const existing=rows.find(t=>t.list==='Einkauf'&&!t.done&&quantity(t.title).name.toLowerCase()===q.name.toLowerCase());
+    if(existing){
+      const old=quantity(existing.title);
+      if(old.count+q.count<=9999&&confirm(q.name+' ist bereits auf der Liste. Menge erhöhen?\nAbbrechen legt einen eigenen Eintrag an.')){
+        existing.title=(old.count+q.count)+' '+old.name;
+        continue;
+      }
+    }
+    rows.push({title,list:'Einkauf',priority:0});
+  }
+}
+if(typeof document!=='undefined')document.addEventListener('submit',e=>{
+  if(e.target.id!=='groceries')return;
+  e.preventDefault();
+  const items=splitBasket(e.target.elements.article.value);
+  if(!items.length)return;
+  addGroceries(items);save();
+  // Keep the focused input in the DOM, so the Android keyboard stays open.
+  const basketEl=e.target.closest('.basket');
+  for(const child of [...basketEl.children])if(child!==e.target)child.remove();
+  const temp=document.createElement('template');temp.innerHTML=basket();
+  for(const child of [...temp.content.querySelector('.basket').children])if(child.id!=='groceries')basketEl.insertBefore(child,e.target);
+  e.target.reset();e.target.elements.article.focus();
+});

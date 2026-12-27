@@ -194,8 +194,8 @@ function readBlock(b,j){
     link?readLink(b.url,b.kind==='link'?text:''):b.url?esc(b.url):''
   ].join('');
   const prefix=b.time?`<time>${esc(b.time)}</time>`:b.kind==='idea'?'<i class="idea-dot"></i>':
-    b.kind==='check'?`<span>${b.done?'☑':'☐'}</span>`:'';
-  return `<div class="read-entry ${b.time?'timed':''}" data-entry="${j}">${prefix}<div>${body}</div></div>`;
+    b.kind==='check'?`<input type="checkbox" aria-label="Erledigt" data-nfield="done" ${b.done?'checked':''}>`:'';
+  return `<div class="read-entry ${b.time?'timed':''}" data-entry="${j}" data-block="${j}">${prefix}<div>${body}</div></div>`;
 }
 function noteReader(n){
   const range=travelRange(n).label;
@@ -209,7 +209,7 @@ function noteReader(n){
       const body=p.blocks.map(readBlock).join('')||'<small>Noch keine Einträge</small>';
       const content=`<div class="read-body">${day&&p.title?`<strong>${esc(p.title)}</strong>`:''}${body}</div>`;
       if(!title&&n.parts.length===1)return `<section class="read-day" data-part="${i}">${content}</section>`;
-      return `<details class="read-day" data-part="${i}" ${p.fold?'':'open'}>
+      return `<details class="read-day ${p.day&&p.day===today()?'current-day':''}" data-part="${i}" ${p.fold?'':'open'}>
         <summary><strong>${esc(title||'Abschnitt '+(i+1))}</strong>
         <small>${day?day.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):''}</small>
         ${ic('chevron-down','sm')}</summary>${content}</details>`;
@@ -255,9 +255,10 @@ function blockEditor(b,j){
   return `<div class="nblock" data-block="${j}">
     ${b.private?'<small>Privat</small>':''}${b.stamp?`<small>${esc(b.stamp)}</small>`:''}
     <div class="note-row">
+    <button type="button" class="drag-block" aria-label="Block verschieben">⠿</button>
     ${b.kind==='event'?field('time','time','Uhrzeit'):b.kind==='cost'?field('price','number','Betrag in €'):b.kind==='check'?`<input type="checkbox" data-nfield="done" aria-label="Erledigt" ${b.done?'checked':''}>`:b.kind==='idea'?'<i class="idea-dot"></i>':''}
     <textarea data-nfield="text" rows="1" placeholder="${b.kind==='link'?'Linktitel':b.kind==='event'?'Programmpunkt':'Schreib etwas …'}">${esc(b.text)}</textarea>
-    ${menu('Blockoptionen',`<label><input type="checkbox" data-nfield="private" ${b.private?'checked':''}> Privat</label>`+nb('copy','Duplizieren')+moveOptions())}</div>
+    ${menu('Blockoptionen',`<label><input type="checkbox" data-nfield="private" ${b.private?'checked':''}> Privat</label>`+nb('copy','Duplizieren')+nb('delete','Löschen'))}</div>
     ${b.kind==='link'?`${field('url','url','https://…')}<a target="_blank" rel="noopener noreferrer" ${validLink(b.url)?`href="${esc(b.url)}"`:'hidden'}>Link öffnen</a>`:''}</div>`;
 }
 function editPart(n,p){
@@ -270,6 +271,7 @@ function sharePage(n){
   return `<div class="note-row">${nb('edit','‹ Zurück')}<h2>Notiz teilen</h2></div>
     <div class="note-row">${nb('plain','Minimalistisch','btn'+(soft?' secondary':''))}${nb('soft','Dezent','btn'+(!soft?' secondary':''))}</div>
     <div class="panel"><h2>Abschnitte</h2>
+    ${n.parts.some(p=>p.day)?`<div class="note-row">${nb('whole','Gesamte Reise')}${n.parts.some(p=>p.day===today())?nb('onlyToday','Nur heute'):''}${nb('choose','Einzeln wählen')}</div>`:''}
     ${n.parts.map((p,i)=>`<label class="nchoice"><input type="checkbox" data-include="${i}" ${hiddenParts.has(i)?'':'checked'}>${esc(partName(p)||'Abschnitt '+(i+1))}</label>`).join('')}
     <small>Private Blöcke werden nie mitgeschickt.</small></div>
     <div class="note-row">${nb('clip','Kopieren','btn secondary')}${nb('wa','WhatsApp','btn')}${nb('send','Weitere')}</div>
@@ -291,12 +293,17 @@ async function sendNote(n,action){
     else toast('Teilen nicht verfügbar. Bitte kopieren.');
   }catch(e){if(e.name!=='AbortError')toast(action==='clip'?'Bitte Vorschau markieren und kopieren.':e.message)}
 }
-function openNote(n,editing=false){
+function openNote(n,editing=false,focusDay=today()){
   if(noteHistory?.note!==n)noteHistory=null;
   editingNote=editing;
   searching=false;
   noteId=n?.id||'';sharing=false;hiddenParts.clear();
   window.scrollTo(0,0);render();
+  if(n&&!editing){
+    const index=n.parts.findIndex(p=>p.day&&p.day===focusDay);
+    const el=document.querySelector(`.read-day[data-part="${index}"]`);
+    if(el){el.open=true;if(index>0)el.scrollIntoView({block:'start'})}
+  }
 }
 function createNote(title,parts,folder=activeFolder){
   const n={id:uid(),title,folder,created:Date.now(),updated:Date.now(),parts};
@@ -407,6 +414,10 @@ document.addEventListener('input',e=>{
   const key=el.dataset.nfield;
   if(!key)return;
   const {n,p,b}=locateNote(el);
+  if(key==='done'&&b&&el.closest('.read-entry')){
+    const prior=b.done;
+    undoBar(el.checked?'Abgehakt':'Offen',()=>{if(b.done!==prior){b.done=prior;touchNote(n)}});
+  }
   (b||p||n)[key]=el.type==='checkbox'?el.checked:el.value;
   if(key==='day')document.querySelector('.trip-date').outerHTML=dateButton(n);
   if(key==='private'){touchNote(n);render();return}
@@ -438,7 +449,7 @@ function newPart(n){
 document.addEventListener('click',e=>{
   for(const d of document.querySelectorAll('.nmenu[open]'))if(!d.contains(e.target))d.open=false;
   const entry=e.target.closest('.read-entry');
-  if(entry&&!e.target.closest('a')&&!window.getSelection()?.toString())return switchNoteMode(true,entry);
+  if(entry&&!e.target.closest('a,input')&&!window.getSelection()?.toString())return switchNoteMode(true,entry);
   const el=e.target.closest('[data-note]');
   if(!el)return;
   const a=el.dataset.note;
@@ -462,6 +473,11 @@ document.addEventListener('click',e=>{
   if(a==='back')return openNote();
   if(a==='remove'){n.deleted=true;save();return openNote()}
   if(a==='share'||a==='edit'){sharing=a==='share';hiddenParts.clear();window.scrollTo(0,0);return render()}
+  if(['whole','onlyToday','choose'].includes(a)){
+    hiddenParts.clear();
+    n.parts.forEach((v,i)=>{if(a==='choose'||a==='onlyToday'&&v.day!==today())hiddenParts.add(i)});
+    return render();
+  }
   if(a==='soft'||a==='plain'){data.daylo.noteStyle=a;save();return render()}
   if(['clip','wa','send'].includes(a))return sendNote(n,a);
   if(a==='part')return newPart(n);
@@ -479,4 +495,49 @@ document.addEventListener('click',e=>{
   }
   touchNote(n);render();
 
+});
+
+function relocateBlock(n,from,index,to,slot){
+  const source=n.parts[from]?.blocks,target=n.parts[to]?.blocks;
+  if(!source?.[index]||!target||slot<0||slot>target.length)return false;
+  if(source===target&&slot>index)slot--;
+  if(source===target&&slot===index)return false;
+  target.splice(slot,0,source.splice(index,1)[0]);
+  return true;
+}
+document.addEventListener('pointerdown',e=>{
+  const handle=e.target.closest('.drag-block');
+  if(!handle||!e.isPrimary||e.button!==0)return;
+  e.preventDefault();
+  const {n,p,index}=locateNote(handle);
+  const source=handle.closest('.nblock');
+  handle.setPointerCapture(e.pointerId);
+  let frame,y=e.clientY,x=e.clientX,drop;
+  function preview(){
+    drop?.node.classList.remove('insert-here');
+    drop=null;
+    const section=document.elementFromPoint(x,y)?.closest('.paper[data-part]');
+    if(section){
+      const blocks=[...section.querySelectorAll('.nblock')];
+      const next=blocks.find(b=>{const r=b.getBoundingClientRect();return r.top+r.height/2>y});
+      const node=next||section.querySelector('.add-block')||section;
+      drop={node,to:+section.dataset.part,slot:next?+next.dataset.block:n.parts[+section.dataset.part].blocks.length};
+      node.classList.add('insert-here');
+    }
+    if(y<90||y>innerHeight-135)window.scrollBy(0,y<90?-8:8);
+    frame=requestAnimationFrame(preview);
+  }
+  handle.onpointermove=ev=>{
+    x=ev.clientX;y=ev.clientY;
+    if(!frame&&Math.hypot(x-e.clientX,y-e.clientY)<5)return;
+    if(!frame){source.classList.add('lifting');preview()}
+  };
+  handle.onlostpointercapture=handle.onpointercancel=handle.onpointerup=ev=>{
+    cancelAnimationFrame(frame);
+    handle.onlostpointercapture=handle.onpointercancel=handle.onpointerup=handle.onpointermove=null;
+    source.classList.remove('lifting');drop?.node.classList.remove('insert-here');
+    if(ev.type==='pointerup'&&drop&&relocateBlock(n,n.parts.indexOf(p),index,drop.to,drop.slot)){
+      touchNote(n);render();
+    }
+  };
 });

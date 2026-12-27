@@ -43,7 +43,7 @@ public class UpdatesTest {
             if(name.equals(DayloUpdates.MANIFEST))raw[1]=raw[1]=='0'?(byte)'1':(byte)'0';
             return raw;
         });
-        if(build!=10)return;
+
         // A temporary test key signs releases with a higher web build.
         java.security.KeyPairGenerator gen=java.security.KeyPairGenerator.getInstance("EC");
         gen.initialize(256);
@@ -71,7 +71,7 @@ public class UpdatesTest {
         System.out.println("PASS: signature, hash, interruption, staged launch, rollback and offline fallback");
     }
     static DayloUpdates.Source release(String manifest,int version,java.security.KeyPair pair) throws Exception {
-        String body=manifest.substring(manifest.indexOf('\n')+1).replace("daylo1 10 10","daylo1 "+version+" 9");
+        String body=manifest.substring(manifest.indexOf('\n')+1).replaceFirst("daylo1 [0-9]+ 10","daylo1 "+version+" 9");
         java.security.Signature signer=java.security.Signature.getInstance("SHA256withECDSA");
         signer.initSign(pair.getPrivate());
         signer.update(body.getBytes());

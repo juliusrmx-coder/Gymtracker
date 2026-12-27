@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/card"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/card"
+    android:orientation="vertical" android:padding="5dp" android:gravity="center">
+    <ImageView android:id="@+id/mark" android:layout_width="28dp" android:layout_height="0dp" android:layout_weight="1" android:src="@drawable/island"/>
+    <TextView android:id="@+id/heading" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Daylo" android:textStyle="bold" android:textSize="13sp" android:textColor="#9EEBC9"/>
+    <TextView android:id="@+id/items" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="7dp" android:textSize="14sp" android:lineSpacingExtra="5dp" android:textColor="#F4FFFA"/>
+</LinearLayout>

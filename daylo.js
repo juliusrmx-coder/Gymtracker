@@ -4,7 +4,7 @@ const tabs = [
   ['today','home','Home'], ['lists','list','Listen'], ['notes','file','Notizen'],
   ['home','dumbbell','Gym'], ['more','grid','Mehr']
 ];
-let chosenDay = '';
+let chosenDay = '',weekOffset=0;
 let currentList = '';
 const expandedExercises = new WeakSet();
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
@@ -46,7 +46,7 @@ function dayloPage() {
   const active = tabs.some(([id])=>id===screen)?screen:['household','recipes','work'].includes(screen)?'more':'home';
   const links = [tabs[1],tabs[2],tabs[0],tabs[3],tabs[4]].map(([id,icon,label])=>
     `<button data-action="navigate" data-screen="${id}" ${active===id?'aria-current="page"':''}>${ic(icon)}${label}</button>`).join('');
-  return `<header class="daybar"><strong>Daylo</strong>
+  return `<header class="daybar"><strong>Daylo</strong><button data-do="find" aria-label="Suchen"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>
     <button class="island-link" onclick="showIsland()" aria-label="Insel öffnen">
       <svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true">
         <path d="M5 24Q14 15 27 24Z" fill="#dbb36d"/>
@@ -57,7 +57,7 @@ function dayloPage() {
     <button onclick="showIsland()" class="balance">🪙 <span id="balance"></span></button>
     <button data-action="navigate" data-screen="settings" aria-label="Einstellungen">${ic('settings')}</button></header>
     <aside id="task-alerts" aria-live="polite"></aside>
-    ${views[screen]()}<nav class="dock" aria-label="Hauptmenü">${links}</nav>`;
+    ${views[screen]()}${data.activeSession&&!['training','home'].includes(screen)?`<button class="running" data-action="navigate" data-screen="training">${ic('dumbbell','sm')} Training · <span data-live-time>…</span></button>`:''}<nav class="dock" aria-label="Hauptmenü">${links}</nav>`;
 }
 
 function showBalance() {
@@ -82,9 +82,9 @@ function taskRows(items, empty) {
       t.remind&&!t.dismissed&&!t.done&&'◷ '+(t.remind.slice(0,10)===date?'':shortDate(t.remind.slice(0,10))+' ')+t.remind.slice(11)]
       .filter(Boolean).map(esc).join(' · ');
     const priority=t.priority?`<b class="priority p${t.priority}" aria-label="${t.priority===2?'Dringend':'Wichtig'}">${'!'.repeat(t.priority)}</b> `:'';
-    return `<div class="task">
+    return `<div class="task" data-row="${i}">
       <input type="checkbox" aria-label="${esc(t.title)}" data-task="${i}" ${t.done?'checked':''}>
-      <button data-do="task" data-index="${i}">${priority}${esc(t.title)}
+      ${t.list==='Einkauf'&&!t.done?amountButton(t,i):''}<button data-do="task" data-index="${i}">${priority}${esc(t.list==="Einkauf"&&!t.done?quantity(t.title).name:t.title)}
         ${secondary?`<small class="${t.due && t.due<today()?'late':''}">${secondary}</small>`:''}</button></div>`;
   }).join('') || '<p>'+empty+'</p>'}</div>`;
 }
@@ -103,7 +103,7 @@ function todayPage() {
   const tripsOn=d=>trips.filter(n=>n.parts.some(p=>p.day===d));
   let hasMarkers=false;
   const week=Array.from({length:7},(_,i)=>{
-    const day=dayAt(key,start+i),d=dateKey(day);
+    const day=dayAt(key,start+i+weekOffset*7),d=dateKey(day);
     const planned=tasks.some(t=>!t.done&&t.plan===d)||tripsOn(d).length>0;
     const due=tasks.some(t=>!t.done&&t.due===d);
     if(planned||due)hasMarkers=true;
@@ -116,33 +116,22 @@ function todayPage() {
   const weekly=tasks.filter(t=>t.done?weekdays.includes(t.done):weekdays.includes(t.plan||t.due));
   const finished=weekly.filter(t=>t.done).length;
   const focus=tasks.filter(t=>t.done?t.done===key:t.plan===key||t.due===key||(key===today() && (t.due||t.plan) && (t.due||t.plan)<key));
-  const undated=tasks.filter(t=>!t.done&&!t.due&&!t.plan);
-  const later=tasks.filter(t=>!t.done && (t.due||t.plan)>today() && !focus.includes(t));
   const done=focus.filter(t=>t.done);
-  const cleaning=key===today()?choresForDay(key):[];
-  const cleaned=cleaning.filter(x=>x.done);
-  const due=cleaning.length>cleaned.length;
-  const completed=done.length+cleaned.length;
+  const open=tasks.filter(t=>!t.done&&(key===today()||focus.includes(t)));
   return `<main class="daily today-view">
     <div class="row between"><h1>${date.toLocaleDateString('de-DE',{weekday:'long'})}</h1>
       <button class="companion-link" onclick="showIsland(true)" hidden></button></div>
     <div class="week-controls"><span>${date.toLocaleDateString('de-DE',{dateStyle:'long'})}</span>
-      ${key===today()?'':'<button data-do="date" data-day="">Heute</button>'}
+      ${key===today()&&!weekOffset?'':'<button data-do="date" data-day="">Heute</button>'}
       <button data-do="week-prev" aria-label="Vorherige Woche">${ic('chevron-right','sm')}</button>
       <button data-do="week-next" aria-label="Nächste Woche">${ic('chevron-right','sm')}</button></div>
+    ${weekOffset?`<small class="week-range">${dateFmt(dateKey(dayAt(key,start+weekOffset*7)))} – ${dateFmt(dateKey(dayAt(key,start+6+weekOffset*7)))}</small>`:''}
     <div class="week">${week}</div>
     ${hasMarkers?'<div class="week-key"><i></i>Geplant <i class="deadline"></i>Frist</div>':''}
     ${tripsOn(key).map(n=>`<button class="job" data-do="trip-day" data-list="${esc(n.id)}">${ic('calendar','sm')}${esc(n.title||'Notiz')}${ic('chevron-right','sm')}</button>`).join('')}
-    ${panelTitle(key===today()?'Heute':shortDate(key),`<small>${completed} von ${focus.length+cleaning.length}</small>`)}
-    ${due?cleaning.filter(x=>!x.done).map(x=>`<button class="job due-row" data-do="household">${chores[x.key].label}<small>${x.text}</small></button>`).join(''):''}
-    ${focus.length>done.length||(!due&&!completed)?taskRows(focus.filter(t=>!t.done),'Für diesen Tag ist alles frei.'):''}
-    ${completed?`<details><summary>${completed} erledigt</summary>
-      ${cleaned.map(x=>`<button class="job" data-do="household">${ic('check')}${chores[x.key].label}</button>`).join('')}
-      ${done.length?taskRows(done):''}</details>`:''}
-    <div class="home-cards">${homeCards(key,weekly,finished,key===today()?householdSummary(key,[]):'')}</div>
-    ${undated.length?panelTitle('Ohne Frist')+taskRows(undated):''}
-    ${panelTitle('Anstehend')}
-    ${taskRows(later,'Keine weiteren Fristen.')}
+    ${open.length?panelTitle('Aufgaben','<button data-do="instant" aria-label="Aufgabe hinzufügen">＋</button>')+taskRows(open):''}
+    ${done.length?`<details><summary>${done.length} erledigt</summary>${taskRows(done)}</details>`:''}
+    <div class="home-cards">${homeCards(key,weekly,finished,'')}</div>
     <button aria-label="Hinzufügen" class="fab" data-do="quick">${ic('plus')}</button>
   </main>`;
 }
@@ -235,6 +224,11 @@ function manageList(name){
     ['Löschen',()=>{
       const count=s.tasks.filter(t=>t.list===name).length;
       if(!confirm(`Liste „${name}“ und alle zugehörigen Einträge (${count}) löschen?`))return;
+      const deleted=s.tasks.filter(t=>t.list===name);
+      undoBar('Liste gelöscht',()=>{
+        if(!s.lists.includes(name))s.lists.push(name);
+        s.tasks.push(...deleted);
+      });
       s.lists=s.lists.filter(l=>l!==name);
       s.tasks=s.tasks.filter(t=>t.list!==name);
       currentList='';save();render();
@@ -336,7 +330,7 @@ function sheet(title, fields, onSave, onDelete) {
   if(onDelete)dialog.querySelector('[data-delete]').onclick=()=>{
     if(confirm('Eintrag löschen?'))commit(onDelete);
   };
-  dialog.showModal();
+  sheetGrip(dialog);dialog.showModal();
   return dialog;
 }
 
@@ -348,9 +342,14 @@ function editRecord(rows,index,title,fields,parse) {
   sheet(title,fields,values=>{
     const row=parse(values);
     if(!row){alert('Bitte die Eingaben prüfen.');return false}
+    if(rows===data.daylo.shifts&&rows.some((v,i)=>i!==index&&v.day===row.day&&v.hours===row.hours&&v.rate===row.rate)&&
+      (!rows[index]||['day','hours','rate'].some(k=>rows[index][k]!==row[k]))&&!confirm('Identischer Einsatz vorhanden. Trotzdem eintragen?'))return false;
     if(rows[index]) rows[index]=row;
     else rows.push(row);
-  },rows[index]?()=>rows.splice(index,1):null);
+  },rows[index]?()=>{
+    const [item]=rows.splice(index,1);
+    undoBar('Gelöscht',()=>rows.splice(index,0,item));
+  }:null);
 }
 
 function editTask(i) {
@@ -390,10 +389,13 @@ function dayAction({do:action,index,day,list}) {
     case 'week-next': return moveWeek(1);
     case 'trip-day': {
       const note=state.notes?.find(n=>n.id===list&&!n.deleted);
-      if(note){go('notes');activeFolder='';noteTrash=false;openNote(note)}
+      if(note){go('notes');activeFolder='';noteTrash=false;openNote(note,false,chosenDay||today())}
       return;
     }
-    case 'date': chosenDay=day; return render();
+    case 'find':return findAll();
+    case 'instant':return instantTask();
+    case 'date': weekOffset=0;chosenDay=day; return render();
+    case 'amount':return editAmount(i);
     case 'task': return state.tasks[i]?.list==='Einkauf'?editProduct(i):editTask(i);
     case 'market':
       history.pushState({gymPage:'market'},'');
@@ -424,7 +426,8 @@ function dayAction({do:action,index,day,list}) {
       return sheet(target==='Einkauf'?'Artikel hinzufügen':target,`<textarea class="field" autofocus name="items" rows="4" placeholder="${prompt}" required></textarea>`,f=>{
         const items=target==='Einkauf'?splitBasket(f.items):f.items.split(/\n/).map(x=>x.trim()).filter(Boolean);
         if(!items.length)return false;
-        for(const title of items)state.tasks.push({title,list:target,priority:0});
+        if(target==='Einkauf')addGroceries(items);
+        else for(const title of items)state.tasks.push({title,list:target,priority:0});
         toast('Gespeichert');
       });
     }
@@ -527,7 +530,7 @@ document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='theme'){data.daylo.theme=el.value;applyTheme();save()}
   if(el.hasAttribute('data-task')){
-    toggleTask(Number(el.dataset.task),el.checked);
+    markRow(Number(el.dataset.task),el.checked);
   }
 });
 
@@ -565,6 +568,7 @@ function refreshDailyChecks(){
 
 // The embedded island remains the sole writer of the reward log.
 window.addEventListener('storage',e=>{
+  if(e.key==='gymV06Tshop'&&androidTools())syncAndroid();
   if(e.key==='gymV06Ueconomy'||e.key==='gymV06Tshop')refreshDailyChecks();
 });
 let displayedDate;
@@ -572,7 +576,7 @@ document.addEventListener("DOMContentLoaded",()=>{displayedDate=today()});
 function checkDate(){
   if(!displayedDate||displayedDate===today()||!data)return;
   displayedDate=today();
-  if(screen==='today'){chosenDay='';render()}
+  if(screen==='today'){chosenDay='';weekOffset=0;render()}
   else if(screen==='household')render();
   else refreshDailyChecks();
 }
@@ -623,10 +627,10 @@ function undoDaily(type){
 }
 
 function moveWeek(direction){
-  chosenDay=dateKey(dayAt(chosenDay||today(),direction*7));
+  weekOffset+=direction;
   render();
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    document.querySelector('.week')?.animate([{opacity:.55,transform:`translateX(${direction*22}px)`},{opacity:1,transform:'none'}],{duration:160});
+    document.querySelector('.week')?.animate([{opacity:.55,transform:`translateX(${direction*100}px)`},{opacity:1,transform:'none'}],{duration:240,easing:"ease-out"});
 }
 let weekGesture;
 document.addEventListener('pointerdown',e=>{
@@ -638,5 +642,189 @@ document.addEventListener('pointerup',e=>{
   if(!weekGesture||e.pointerId!==weekGesture.id)return;
   const dx=e.clientX-weekGesture.x,dy=e.clientY-weekGesture.y;
   weekGesture=null;
+  document.querySelector('.week')?.style.removeProperty('transform');
   if(screen==='today'&&Math.abs(dx)>44&&Math.abs(dx)>1.6*Math.abs(dy))moveWeek(dx<0?1:-1);
 });
+
+// Short-lived UI state, never exported.
+const scrollMemory=new Map();
+const viewKey=()=>screen==='lists'?screen+':'+(currentList||data.daylo.listTab):screen==='notes'?screen+':'+noteId:screen;
+let lastExercise;
+document.addEventListener('focusin',rememberExercise);
+document.addEventListener('pointerdown',rememberExercise);
+function rememberExercise(e){
+  const card=e.target.closest('.exercise-card');
+  if(card&&data?.activeSession)lastExercise=data.activeSession.entries[card.querySelector('.done-box').dataset.index];
+}
+function resumeExercise(){
+  const i=data.activeSession?.entries.indexOf(lastExercise);
+  if(i>=0)document.querySelector(`.done-box[data-index="${i}"],[data-do=expand][data-index="${i}"]`)?.closest('.exercise-card,.job')?.scrollIntoView({block:'center'});
+}
+function undoBar(message,restore){
+  document.getElementById('undo15')?.remove();
+  const state=data.daylo,bar=document.createElement('div');
+  bar.id='undo15';bar.setAttribute('role','status');
+  const btn=document.createElement('button');btn.textContent='Rückgängig';
+  bar.append(message,btn);document.body.append(bar);
+  btn.onclick=()=>{
+    bar.remove();
+    if(data.daylo!==state)return;
+    restore();save();render();
+  };
+  setTimeout(()=>bar.remove(),5500);
+}
+async function markRow(i,done){
+  const rows=data.daylo.tasks,t=rows[i];
+  await toggleTask(i,done);
+  if(!!t.done===done)undoBar(done?'Abgehakt':'Wieder offen',()=>{
+    if(rows.includes(t)&&!!t.done===done)toggleTask(rows.indexOf(t),!done);
+  });
+}
+function instantTask(){
+  const dialog=sheet('Aufgabe',field('Titel','title','','autofocus required')+
+    '<details><summary>Frist, Priorität und Erinnerung</summary>'+
+    field('Fällig am','due','','type="date"')+
+    '<select name="priority" class="field" aria-label="Priorität"><option value="0">Normal</option><option value="1">Wichtig</option><option value="2">Dringend</option></select>'+
+    field('Erinnerung','remind','','type="datetime-local"')+'</details>',f=>{
+      const t=taskFromForm({plan:chosenDay&&chosenDay!==today()?chosenDay:''},f);
+      if(!t)return false;
+      data.daylo.tasks.push(t);
+    });
+  dialog.querySelector('input').focus();
+}
+function sheetGrip(d){
+  const grip=document.createElement('div');
+  grip.className='grip';d.prepend(grip);
+  let y,dirty=false;
+  d.addEventListener('input',()=>dirty=true);
+  grip.onpointerdown=e=>{y=e.clientY;grip.setPointerCapture(e.pointerId)};
+  grip.onpointermove=e=>{
+    if(grip.hasPointerCapture(e.pointerId))d.style.translate='0 '+Math.max(0,e.clientY-y)+'px';
+  };
+  grip.onpointercancel=()=>d.style.translate='';
+  grip.onpointerup=e=>{
+    d.style.translate='';
+    if(e.clientY-y>70&&(!dirty||confirm('Änderungen verwerfen?')))d.close();
+  };
+}
+let swipe;
+document.addEventListener('pointerdown',e=>{
+  const row=e.target.closest('.task[data-row],.job[data-do=shift]');
+  if(!row||!e.isPrimary||e.button!==0)return;
+  if(row.dataset.row&&data.daylo.tasks[row.dataset.row].list)return;
+  swipe={row,id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+document.addEventListener('pointermove',e=>{
+  if(weekGesture&&weekGesture.id===e.pointerId){
+    const week=document.querySelector('.week');
+    if(week&&Math.abs(e.clientX-weekGesture.x)>12)week.setPointerCapture(e.pointerId);
+    if(week)week.style.transform=`translateX(${(e.clientX-weekGesture.x)*.56}px)`;
+  }
+  if(swipe?.id!==e.pointerId)return;
+  const dx=e.clientX-swipe.x;
+  if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(e.clientY-swipe.y)*1.5){
+    swipe.row.setPointerCapture(e.pointerId);
+    swipe.row.style.translate=Math.max(-85,Math.min(85,dx))+'px';
+    swipe.row.classList.toggle('forward',dx>0);
+    swipe.row.classList.toggle('reverse',dx<0);
+  }
+});
+function finishGesture(e){
+  document.querySelector('.week')?.style.removeProperty('transform');
+  if(swipe?.id!==e.pointerId)return;
+  const {row,x,y}=swipe;
+  swipe=null;row.style.translate='';row.classList.remove('forward','reverse');
+  const dx=e.clientX-x;
+  if(e.type==='pointercancel'||!row.isConnected||Math.abs(dx)<55||Math.abs(dx)<Math.abs(e.clientY-y)*1.5)return;
+  if(row.dataset.do==='shift'){
+    const s=data.daylo.shifts[row.dataset.index],before=s.submitted;
+    if(!!before===(dx>0))return;
+    s.submitted=dx>0;save();render();
+    undoBar(s.submitted?'Eingereicht':'Offen',()=>s.submitted=before);
+  }else{
+    const i=+row.dataset.row;
+    if(dx>0)markRow(i,!data.daylo.tasks[i].done);
+    else editTask(i);
+  }
+}
+document.addEventListener('pointerup',finishGesture);
+document.addEventListener('pointercancel',finishGesture);
+
+function findAll(){
+  const d=sheet('Suche',field('','q','','autofocus placeholder="Aufgaben, Listen, Notizen, Rezepte"')+'<div class="hits"></div>');
+  const s=data.daylo,input=d.querySelector('input'),hits=d.querySelector('.hits');
+  const jumpList=name=>{go('lists');currentList=name;render()};
+  input.oninput=()=>{
+    hits.replaceChildren();
+    const q=input.value.trim().toLowerCase();
+    if(!q)return;
+    const add=(name,kind,fn,extra='')=>{
+      if(!(name+' '+extra).toLowerCase().includes(q))return;
+      const button=document.createElement('button');
+      button.type='button';button.className='option-row';button.textContent=kind+' · '+name;
+      button.onclick=()=>{d.close();fn()};hits.append(button);
+    };
+    s.lists.forEach(name=>add(name,'Liste',()=>jumpList(name)));
+    s.tasks.forEach((t,i)=>add(t.title,t.list||'Aufgabe',()=>t.list?jumpList(t.list):editTask(i)));
+    (s.notes||[]).filter(n=>!n.deleted).forEach(n=>add(noteName(n),n.folder||'Notiz',()=>{
+      go('notes');noteTrash=false;openNote(n);
+    },n.parts.flatMap(p=>[p.title,...p.blocks.filter(b=>!b.private).map(b=>b.text)]).join(' ')));
+    s.recipes.forEach((r,i)=>add(r.title,'Rezept',()=>{go('recipes');document.querySelectorAll('.cookbook article')[i].scrollIntoView({block:'center'})}));
+    if(!hits.children.length)hits.textContent='Keine Treffer';
+  };
+  input.form.onsubmit=e=>{e.preventDefault();hits.querySelector('button')?.click()};
+}
+let nativeEnabled=false;
+const androidTools=()=>window.Capacitor?.Plugins?.AndroidTools;
+async function syncAndroid(){
+  const plugin=androidTools();
+  if(!plugin||!data?.daylo||storageMethod==='memory')return;
+  const open=sortedTasks().filter(t=>!t.done);
+  const rows=open.slice(0,40).map(t=>(t.due?shortDate(t.due)+'  ':'○  ')+t.title.slice(0,90)).join('\n')||'Alles erledigt';
+  let coins='';
+  try{coins=String(JSON.parse(localStorage.getItem('gymV06Tshop'))?.coins??'')}catch{}
+  const gym=data.activeSession?'Weiter':'Gym';
+  const alarms=localStorage.getItem('daylo-alerts')==='on'?open.filter(t=>t.remind&&!t.dismissed).map(t=>({
+    key:(t.taskId||t.title)+'@'+t.remind,time:t.remind,title:t.title
+  })):[];
+  try{nativeEnabled=(await plugin.sync({rows,alarms,gym,coins})).allowed}catch{console.warn('Android-Abgleich ausstehend')}
+}
+function startAndroid(){
+  const plugin=androidTools();
+  if(!plugin||!data?.daylo)return;
+  syncAndroid();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAndroid()});
+  plugin.addListener('inbox',({text,target})=>{
+    if(text){
+      const url=text.match(/https?:\/\/[^\s<>"]+/i)?.[0];
+      if(!validLink(url))return toast('Kein Weblink gefunden.');
+      return receiveLink(url);
+    }
+    if(target==='tasks'){currentList='';go('lists');chooseListTab('tasks')}
+    if(target==='gym')go(data.activeSession?'training':'home');
+    if(target==='island')showIsland();
+  });
+}
+function receiveLink(url){
+  const state=data.daylo,notes=(state.notes||[]).filter(n=>!n.deleted);
+  const d=sheet('Link speichern',field('Titel','title','','autofocus')+
+    `<small>${esc(new URL(url).hostname)}</small><select class="field" name="dest">
+    <option value="new">Neue Notiz</option><option value="recipe">Rezeptsammlung</option>
+    ${notes.map((n,i)=>`<option value="${i}">${n.parts.some(p=>p.day)?'Reise':'Notiz'} · ${esc(noteName(n))}</option>`).join('')}</select>
+    <select name="part" class="field" hidden></select>`,f=>{
+      const title=f.title.trim()||new URL(url).hostname;
+      if(f.dest==='recipe'){state.recipes.push({title,url});go('recipes');return}
+      const b={...noteBlock('link'),url,text:title};
+      go('notes');noteTrash=false;
+      if(f.dest==='new')return createNote(title,[{...noteSection(),blocks:[b]}],'');
+      const n=notes[+f.dest];
+      if(!n.parts.length)n.parts.push(noteSection());
+      beginHistory(n);n.parts[+f.part||0].blocks.push(b);touchNote(n);openNote(n,false,n.parts[+f.part||0].day);
+    });
+  const {dest,part}=d.querySelector('form').elements;
+  dest.onchange=()=>{
+    const n=notes[+dest.value];
+    part.hidden=!n?.parts.length;
+    part.replaceChildren(...(n?.parts||[]).map((p,i)=>new Option(partName(p)||'Abschnitt '+(i+1),i)));
+  };
+}
