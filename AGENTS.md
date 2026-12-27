@@ -26,3 +26,5 @@ Alpha 13 für main freigegeben. Gespeicherte Notizen im Lesemodus öffnen, neue 
 Alpha 14 für main freigegeben. Dock-Reiter öffnen ihre Hauptübersicht. listTab ist optional. Nur benutzerdefinierte Listen löschen und bestätigen, beim Entfernen von Ordnern Notizen behalten. Notizverlauf nur im Arbeitsspeicher, private Markierung bei Checklisten-Enter übernehmen. Linkblöcke beim Teilen ausschließlich im Links-Abschnitt.
 
 Alpha 15 für main freigegeben. Die Android-Erweiterungen benötigen APK 15. Widget-Daten und Alarme sind aus den lokalen Aufgaben abgeleitet. Benachrichtigungen nur nach Aktivierung, Uhrzeit Europe/Berlin. Web-Updates für APK 10 bis 13 ohne AndroidTools weiter unterstützen. Beim Wochenwechsel Auswahl und angezeigte Woche getrennt halten. Alte Home-Karten inklusive house beim Import akzeptieren.
+
+Alpha 16 für main freigegeben. Keine zusätzliche Datumszeile über der Woche. Beim Blättern Platz für Heute und die Markierungslegende konstant halten.

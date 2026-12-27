@@ -122,12 +122,11 @@ function todayPage() {
     <div class="row between"><h1>${date.toLocaleDateString('de-DE',{weekday:'long'})}</h1>
       <button class="companion-link" onclick="showIsland(true)" hidden></button></div>
     <div class="week-controls"><span>${date.toLocaleDateString('de-DE',{dateStyle:'long'})}</span>
-      ${key===today()&&!weekOffset?'':'<button data-do="date" data-day="">Heute</button>'}
+      <button data-do="date" data-day="" ${key===today()&&!weekOffset?'aria-hidden="true" disabled':''}>Heute</button>
       <button data-do="week-prev" aria-label="Vorherige Woche">${ic('chevron-right','sm')}</button>
       <button data-do="week-next" aria-label="Nächste Woche">${ic('chevron-right','sm')}</button></div>
-    ${weekOffset?`<small class="week-range">${dateFmt(dateKey(dayAt(key,start+weekOffset*7)))} – ${dateFmt(dateKey(dayAt(key,start+6+weekOffset*7)))}</small>`:''}
     <div class="week">${week}</div>
-    ${hasMarkers?'<div class="week-key"><i></i>Geplant <i class="deadline"></i>Frist</div>':''}
+    <div class="week-key" ${hasMarkers?'':'aria-hidden="true"'}><i></i>Geplant <i class="deadline"></i>Frist</div>
     ${tripsOn(key).map(n=>`<button class="job" data-do="trip-day" data-list="${esc(n.id)}">${ic('calendar','sm')}${esc(n.title||'Notiz')}${ic('chevron-right','sm')}</button>`).join('')}
     ${open.length?panelTitle('Aufgaben','<button data-do="instant" aria-label="Aufgabe hinzufügen">＋</button>')+taskRows(open):''}
     ${done.length?`<details><summary>${done.length} erledigt</summary>${taskRows(done)}</details>`:''}

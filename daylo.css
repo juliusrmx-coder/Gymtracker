@@ -351,7 +351,7 @@ body:has(.forward,.reverse,.week[style]){overflow-x:clip}
 
 .daybar [data-do=find]{grid-area:1/1;justify-self:start;margin-left:68px;width:36px}
 .daybar>strong{grid-area:1/1;justify-self:start}
-.week-range{display:block;text-align:center}
+.week-controls [aria-hidden=true]:disabled,.week-key[aria-hidden=true]{visibility:hidden}
 .basket-tools [data-do=item]{color:var(--muted);background:var(--panel2);font-size:13px}
 .basket-tools [data-do=market]{color:var(--on);background:var(--green)}
 @media(max-width:375px){.basket-tools button{font-size:12px;padding:0 6px}}
