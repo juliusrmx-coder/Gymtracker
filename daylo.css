@@ -411,3 +411,11 @@ body:has(.forward,.reverse){overflow-x:clip}
 .chat-row{display:flex;align-items:center;gap:8px}
 .chat-row a{flex:1}
 .chat-row button{width:44px;height:44px;border-radius:16px;background:var(--panel2);color:var(--green);font-weight:bold}
+.share-recipe{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;border-bottom:1px solid var(--line);padding-bottom:14px}
+.share-recipe .share-source{overflow-wrap:anywhere;max-height:68px;overflow:auto}
+.share-recipe summary{padding:6px 0}
+.share-recipe .field{font:inherit;font-size:15px;resize:vertical}
+.share-recipe .food-chat{white-space:normal;line-height:1.35;height:auto;min-height:44px}
+.handoff-tools{display:flex;flex-wrap:wrap;gap:8px}
+.handoff-tools button{flex:1;background:var(--panel2);color:var(--green);font-size:13px;border-radius:12px;padding:10px}
+.day-sheet:has(.share-recipe) form{grid-template-columns:minmax(0,1fr)}

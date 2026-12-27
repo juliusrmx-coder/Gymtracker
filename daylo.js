@@ -834,11 +834,13 @@ function startAndroid(){
   const migrated=ensureWidgetIds();
   if(migrated)persist();else syncAndroid();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAndroid()});
-  plugin.addListener('inbox',({text,target})=>{
+  plugin.addListener('inbox',({text,target,recipeText,recipeError})=>{
+    if(recipeError)return alert(recipeError);
+    if(typeof recipeText==='string')return receiveRecipeFile(recipeText);
     if(text){
-      const url=text.match(/https?:\/\/[^\s<>"]+/i)?.[0];
-      if(!validLink(url))return toast('Kein Weblink gefunden.');
-      return receiveLink(url);
+      const shared=splitRecipeShare(text);
+      if(!shared)return toast('Kein Weblink gefunden.');
+      return receiveLink(shared.url,shared.caption);
     }
     if(target==='newTask'){go('today');instantTask();return}
     if(target==='tasks'){currentList='';go('lists');chooseListTab('tasks')}
@@ -846,10 +848,13 @@ function startAndroid(){
     if(target==='island')showIsland();
   });
 }
-function receiveLink(url){
+function receiveLink(url,caption=''){
+  let recipeURL;
+  try{recipeURL=recipeSource(url)}catch{toast('Bitte einen öffentlichen Link teilen.');return}
   const state=data.daylo,notes=(state.notes||[]).filter(n=>!n.deleted);
-  const d=sheet('Link speichern',field('Titel','title','','autofocus')+
-    `<small>${esc(new URL(url).hostname)}</small><select class="field" name="dest">
+  const d=sheet('Link teilen',recipeShareFields(recipeURL,caption)+
+    '<small>Oder nur in Daylo speichern</small>'+field('Titel','title')+
+    `<select class="field" name="dest">
     <option value="new">Neue Notiz</option><option value="recipe">Rezeptsammlung</option>
     ${notes.map((n,i)=>`<option value="${i}">${n.parts.some(p=>p.day)?'Reise':'Notiz'} · ${esc(noteName(n))}</option>`).join('')}</select>
     <select name="part" class="field" hidden></select>`,f=>{
@@ -862,6 +867,7 @@ function receiveLink(url){
       if(!n.parts.length)n.parts.push(noteSection());
       beginHistory(n);n.parts[+f.part||0].blocks.push(b);touchNote(n);openNote(n,false,n.parts[+f.part||0].day);
     });
+  bindRecipeShare(d,recipeURL);
   const {dest,part}=d.querySelector('form').elements;
   dest.onchange=()=>{
     const n=notes[+dest.value];

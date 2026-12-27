@@ -16,7 +16,7 @@ writeFileSync(main+'res/xml/daylo_backup.xml',`<data-extraction-rules><cloud-bac
 patch(main+'res/values/styles.xml',s=>s.replace('<item name="android:background">@drawable/splash</item>',
   '<item name="windowSplashScreenBackground">#042f26</item><item name="windowSplashScreenAnimatedIcon">@drawable/daylo</item><item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>'));
 const version=JSON.parse(readFileSync('package.json')).version;
-const code=Number(process.env.DAYLO_VERSION_CODE||17);
+const code=Number(process.env.DAYLO_VERSION_CODE||19);
 if(!Number.isSafeInteger(code)||code<1)throw Error('Ungültiger Versionscode');
 patch('android/app/build.gradle',s=>s.replace(/versionCode \d+/,`versionCode ${code}`)
   .replace(/versionName "[^"]+"/,`versionName "${version}"`));
@@ -52,3 +52,20 @@ patch(main+'AndroidManifest.xml',s=>s.includes('.TaskWidget$Click')?s:s.replace(
   </application>`));
 for(const file of ['layout/task_widget','layout/task_row','drawable/open_task','drawable/checked_task','layout/daylo_widget' ,'drawable/gym','drawable/island','drawable/card'])
   copyFileSync('native/'+file.split('/')[1]+'.xml',main+'res/'+file+'.xml');
+
+// Register only recipes delivered as JSON. Ordinary shared links still use text/plain.
+patch(main+'AndroidManifest.xml',s=>s.includes('android:mimeType="application/json"')?s:s.replace('</activity>',`
+  <intent-filter>
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <data android:scheme="content"/>
+    <data android:mimeType="application/json"/>
+    <data android:mimeType="text/json"/>
+  </intent-filter>
+  <intent-filter>
+    <action android:name="android.intent.action.SEND"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <data android:mimeType="application/json"/>
+    <data android:mimeType="text/json"/>
+  </intent-filter>
+</activity>`));
