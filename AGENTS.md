@@ -34,3 +34,5 @@ Alpha 17 für main freigegeben. Nur den Wochenstreifen beim Blättern ersetzen. 
 Alpha 18 für main freigegeben. Rezeptimport ist ein eigenständiges JSON-Format (daylo-recipe-v1), keine Sicherung. Bestehende Link-Rezepte beibehalten. Mengen ausschließlich aus Originalportionen berechnen. Der ChatGPT-Link enthält nur statische Anweisungen. Keine persönlichen Daten an den Prompt anhängen. Tests mit node tests/recipes.cjs.
 
 Alpha 19 für main freigegeben. Der normale Screenshot-Button bleibt statisch. Nach expliziter Wahl der Rezeptaktion im Teilen-Menü dürfen der angezeigte Link und der editierbare Beschreibungstext zusammen mit der Rezeptanleitung an ChatGPT gehen. Sonstige Shares lokal halten. JSON-Eingänge per Android VIEW/SEND wie manuelle Rezeptimporte validieren, begrenzen und erst nach Bestätigung speichern.
+
+Alpha 20 für main freigegeben. Jahres- und Monatsstatistik aus unveränderten Einsätzen berechnen, je Einsatz auf Cent runden. Filter nur im Arbeitsspeicher. Tests mit node tests/work.cjs.

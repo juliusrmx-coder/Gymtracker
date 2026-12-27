@@ -288,19 +288,91 @@ function validLink(value) {
   catch {return false}
 }
 
-function workPage() {
-  const shifts=data.daylo.shifts;
-  const amount=s=>Math.round(s.hours*s.rate*100)/100;
-  const total=rows=>`${fmt(rows.reduce((n,s)=>n+s.hours,0),2)} Std. · ${fmt(rows.reduce((n,s)=>n+amount(s),0),2)} €`;
-  return `<main class="daily"><h1>Arbeit</h1>
-    <button class="btn full" data-do="shift">+ Einsatz eintragen</button>
-    ${[false,true].map(submitted=>{
-      const rows=shifts.filter(s=>!!s.submitted===submitted).sort((a,b)=>b.day.localeCompare(a.day));
-      return panelTitle(submitted?'Eingereicht':'Offen',`<small>${total(rows)}</small>`)+
-        rows.map(s=>`<button class="job" data-do="shift" data-index="${shifts.indexOf(s)}">${dateFmt(s.day)}<span>${total([s])}</span></button>`).join('');
+// The year, month and status are display filters only, never part of a backup.
+let workYear='',workMonth='',workSubmitted=false,workMetric='cents';
+const shiftCents=s=>Math.round(s.hours*s.rate*100);
+const shiftMoney=cents=>fmt(cents/100,2)+' €';
+const shiftHours=hours=>fmt(hours,2)+' Std.';
+const shiftCount=n=>n+(n===1?' Einsatz':' Einsätze');
+function shiftTotal(rows){
+  return rows.reduce((a,s)=>{
+    a.cents+=shiftCents(s);a.hours+=s.hours;a.count++;
+    return a;
+  },{hours:0,cents:0,count:0});
+}
+function workSummary(shifts,year,month){
+  const months=Array.from({length:12},(_,i)=>({
+    key:year+'-'+String(i+1).padStart(2,'0'),
+    name:new Date(2024,i,1).toLocaleDateString('de-DE',{month:'long'}),entries:[]
+  }));
+  const years=new Set([year]);
+  const outside=[];
+  shifts.forEach((s,index)=>{
+    const y=s.day.slice(0,4);
+    years.add(y);
+    if(y===year)months[Number(s.day.slice(5,7))-1].entries.push({...s,index});
+    else if(!s.submitted)outside.push(s);
+  });
+  for(const m of months){
+    m.entries.sort((a,b)=>b.day.localeCompare(a.day));
+    Object.assign(m,shiftTotal(m.entries));
+  }
+  const annual=months.flatMap(m=>m.entries);
+  const selected=months.find(m=>m.key===month);
+  const visible=selected?selected.entries:annual;
+  const open=visible.filter(s=>!s.submitted),sent=visible.filter(s=>s.submitted);
+  return {months,selected,total:shiftTotal(visible),
+    years:[...years].sort().reverse(),outside,open:shiftTotal(open),sent:shiftTotal(sent)};
+}
+function workPage(){
+  const year=workYear||today().slice(0,4);
+  const stats=workSummary(data.daylo.shifts,year,workMonth);
+  const {months,selected,total,open,sent,years,outside}=stats;
+  if(!years.includes(today().slice(0,4)))years.unshift(today().slice(0,4));
+  const peak=Math.max(1,...months.map(m=>m[workMetric]));
+  const money=workMetric==='cents';
+  const period=selected?selected.name+' '+year:'Gesamtjahr '+year;
+  const list=months.slice().reverse().filter(m=>!selected||m===selected).map(m=>{
+    const rows=m.entries.filter(s=>!!s.submitted===workSubmitted);
+    if(!rows.length)return '';
+    const buttons=rows.map(s=>`<button class="job shift-row" data-do="shift" data-index="${s.index}">
+        <span class="shift-date">${s.day.slice(-2)}</span>
+        <span class="shift-day">${dayAt(s.day).toLocaleDateString('de-DE',{weekday:'long'})}
+          <small>${shiftHours(s.hours)} · ${fmt(s.rate,2)} €/Std.</small></span>
+        <b>${shiftMoney(shiftCents(s))}</b>${ic('chevron-right','sm')}</button>`).join('');
+    if(selected)return `<div class="shift-group">${buttons}</div>`;
+    const sub=shiftTotal(rows);
+    return `<details class="shift-group" ${workSubmitted?'':'open'}>
+      <summary><span>${m.name} ${year}</span><small>${shiftHours(sub.hours)} · ${shiftMoney(sub.cents)}</small>${ic('chevron-down','sm')}</summary>
+      ${buttons}
+    </details>`;
+  }).join('');
+  return `<main class="daily work-page">
+    <div class="work-head"><h1>Arbeit</h1>
+      <button class="btn" data-do="shift" aria-label="Einsatz eintragen">${ic('plus','sm')} Einsatz</button></div>
+    <section class="work-overview">
+      <div class="work-controls">
+        <select aria-label="Jahr" id="work-year">${years.map(y=>`<option ${y===year?'selected':''}>${y}</option>`).join('')}</select>
+        <div class="work-metrics">${['cents','hours'].map(k=>`<button data-do="work-metric" data-list="${k}" aria-pressed="${workMetric===k}">${k==='cents'?'Verdienst':'Stunden'}</button>`).join('')}</div>
+      </div>
+      <div class="work-hero" aria-live="polite"><strong>${money?shiftMoney(total.cents):shiftHours(total.hours)}</strong>
+        <small>${selected?selected.name+' · ':''}${money?shiftHours(total.hours):shiftMoney(total.cents)} · ${shiftCount(total.count)}</small></div>
+      <div class="work-chart" role="group" aria-label="Monat auswählen">
+        ${months.map(m=>`<button data-do="work-month" data-list="${m.key}" aria-pressed="${selected===m}" aria-label="${m.name} ${year}, ${shiftHours(m.hours)}, ${shiftMoney(m.cents)}">
+          <span><i style="height:${m[workMetric]/peak*100}%" ${m[workMetric]?'':'class="zero"'}></i></span>
+          <small>${m.name.slice(0,3)}</small></button>`).join('')}
+      </div>
+    </section>
+    <div class="work-period"><h2>${period}</h2>${selected?'<button data-do="work-month">Ganzes Jahr</button>':''}</div>
+    <div class="work-tabs">${[open,sent].map((t,j)=>`<button data-do="work-status" data-index="${j}" aria-pressed="${workSubmitted===!!j}">
+      <span>${j?'Eingereicht':'Offen'} <em>${t.count}</em></span><b>${shiftMoney(t.cents)}</b>
+      <small>${shiftHours(t.hours)}</small></button>`).join('')}</div>
+    ${years.filter(y=>y!==year).map(y=>{
+      const pending=outside.filter(s=>s.day.startsWith(y));
+      return pending.length?`<button class="work-older" data-do="work-older" data-list="${y}">Noch offen aus ${y} · ${shiftMoney(shiftTotal(pending).cents)} ${ic('chevron-right','sm')}</button>`:'';
     }).join('')}
-    <details><summary>Statistik</summary>${[4,7].map(n=>[...new Set(shifts.map(s=>s.day.slice(0,n)))].sort().reverse().map(key=>
-      `<p>${key} · ${total(shifts.filter(s=>s.day.startsWith(key)))}</p>`).join('')).join('')}</details></main>`;
+    ${list||`<p class="work-empty">${!total.count?'Keine Einsätze in diesem Zeitraum.':workSubmitted?'Noch keine Einsätze eingereicht.':'Alle Einsätze eingereicht.'}</p>`}
+  </main>`;
 }
 function sheet(title, fields, onSave, onDelete) {
   const dialog=document.createElement('dialog');
@@ -335,11 +407,16 @@ function field(label,name,value='',options='') {
 }
 
 function editRecord(rows,index,title,fields,parse) {
-  sheet(title,fields,values=>{
+  return sheet(title,fields,values=>{
     const row=parse(values);
     if(!row){alert('Bitte die Eingaben prüfen.');return false}
     if(rows===data.daylo.shifts&&rows.some((v,i)=>i!==index&&v.day===row.day&&v.hours===row.hours&&v.rate===row.rate)&&
       (!rows[index]||['day','hours','rate'].some(k=>rows[index][k]!==row[k]))&&!confirm('Identischer Einsatz vorhanden. Trotzdem eintragen?'))return false;
+    if(rows===data.daylo.shifts){
+      workYear=row.day.slice(0,4);
+      if(workMonth)workMonth=row.day.slice(0,7);
+      workSubmitted=row.submitted;
+    }
     if(rows[index]) rows[index]=row;
     else rows.push(row);
   },rows[index]?()=>{
@@ -431,14 +508,26 @@ function dayAction({do:action,index,day,list}) {
     case 'read-recipe': return readRecipe(i);
     case 'import-recipe': return importRecipe();
     case 'chat-recipe': return chatRecipe();
+    case 'work-month': workMonth=workMonth===list?'':list||'';return render();
+    case 'work-status': workSubmitted=!!i;return render();
+    case 'work-metric': workMetric=list;return render();
+    case 'work-older': workYear=list;workMonth='';workSubmitted=false;return render();
     case 'shift': {
       const rows=state.shifts;
       const s=rows[i]||{};
-      return editRecord(rows,i,'Einsatz',field('Datum','day',s.day||today(),'type="date" required')+
+      const dialog=editRecord(rows,i,'Einsatz',field('Datum','day',s.day||today(),'type="date" required')+
         field('Stunden','hours',s.hours??2,'type="number" step="0.25" min="0.25" max="24" required')+
         field('Euro pro Stunde','rate',s.rate??30,'type="number" min="0" step="0.01" required')+
-        `<label><input type="checkbox" name="submitted" ${s.submitted?'checked':''}> Eingereicht</label>`,
+        `<output class="shift-estimate"></output><label><input type="checkbox" name="submitted" ${s.submitted?'checked':''}> Eingereicht</label>`,
         f=>({day:f.day,hours:Number(f.hours),rate:Number(f.rate),submitted:!!f.submitted}));
+      const form=dialog.querySelector('form');
+      const estimate=()=>{
+        const {hours,rate}=form.elements;
+        dialog.querySelector('output').textContent=hours.validity.valid&&rate.validity.valid?
+          shiftMoney(shiftCents({hours:hours.valueAsNumber,rate:rate.valueAsNumber})):'–';
+      };
+      form.addEventListener('input',estimate);estimate();
+      return dialog;
     }
     case 'expand':
       expandedExercises.add(data.activeSession.entries[i]);
@@ -525,6 +614,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;
+  if(el.id==='work-year'){workYear=el.value;workMonth='';render();return}
   if(el.id==='theme'){data.daylo.theme=el.value;applyTheme();save()}
   if(el.hasAttribute('data-task')){
     markRow(Number(el.dataset.task),el.checked);
