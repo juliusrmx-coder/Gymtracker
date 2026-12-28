@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha20';
+const APP_VERSION = '1.0.0-alpha21';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -134,9 +134,9 @@ function dbGet(){return new Promise((resolve,reject)=>{const tx=db.transaction(D
 function dbPut(value){return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(value,DB_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});}
 async function persist(){if(!data)return false;clearTimeout(saveTimer);saveTimer=null;if(storageMethod==='memory'){lastSaved=false;updateSaveStatus();return false;}try{
   if(data.daylo&&androidTools())ensureWidgetIds();
-  const snapshot=structuredClone(data);
+  const ticket=pendingNoteSave,snapshot=structuredClone(data);
   if(storageMethod==='indexeddb')await dbPut(snapshot); else localStorage.setItem('gymtracker-state',JSON.stringify(snapshot));
-  lastSaved=true;updateSaveStatus();scheduleBackup();syncAndroid();return true;
+  lastSaved=true;updateSaveStatus();noteSaved(ticket);scheduleBackup();syncAndroid();return true;
 }catch(err){console.error(err);lastSaved=false;updateSaveStatus();toast('Speichern fehlgeschlagen – bitte Backup erstellen.');return false;}}
 function save(){lastSaved=false;updateSaveStatus();clearTimeout(saveTimer);saveTimer=setTimeout(()=>{persist()},180);}
 function updateSaveStatus(){const nodes=document.querySelectorAll('[data-save-status]');nodes.forEach(el=>el.textContent=storageMethod==='memory'?'Kein Speicher verfügbar':(lastSaved?'Lokal gespeichert':'Speichert …'));}
@@ -183,7 +183,7 @@ function go(next,back=false){
 }
 function dayloBack(fromHistory=false){
   if(!data)return;
-  const dialog=document.querySelector('dialog[open]');
+  const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);
   if(dialog)return dialog.close();
   if(modal){modal=null;return renderModal()}
   const menu=document.querySelector('.nmenu[open]');
@@ -420,21 +420,25 @@ function bodyHTML(){const entries=data.bodyEntries.slice().sort((a,b)=>a.date.lo
  ${panelTitle('Bisherige Einträge',`<span class="muted tiny">${entries.length} Messungen</span>`)}
  <section class="panel" style="padding:6px 12px">${entries.length?entries.slice().reverse().map(e=>`<div class="list-row"><div class="list-main"><strong>${dateFmt(e.date)}</strong></div><strong style="font-size:13px">${fmt(e.weight)} kg</strong><button class="icon-btn tiny" data-action="edit-body" data-id="${esc(e.id)}" aria-label="Eintrag bearbeiten">${ic('edit','sm')}</button><button class="icon-btn tiny red" data-action="delete-body" data-id="${esc(e.id)}" aria-label="Eintrag löschen">${ic('trash','sm')}</button></div>`).join(''):'<div class="empty">Noch keine Gewichtseinträge.</div>'}</section>`;
 }
-function settingsHTML(){return `${pageHead('Einstellungen','Datensicherung & Updates')}
- ${updatePanel()}
+function settingsHTML(){return `${pageHead('Einstellungen','Daylo')}
+ <div class="settings-groups">
+ <details open><summary>Alltag & Darstellung</summary>
  ${taskSettings()}
- ${localBackupsPanel()}
  <section class="panel"><label>Darstellung<select id="theme" class="field">
  ${Object.entries({auto:'Automatisch · System',light:'Hell',dark:'Dunkel'}).map(([v,label])=>`<option value="${v}" ${data.daylo.theme===v?'selected':''}>${label}</option>`).join('')}
  </select></label></section>
+ </details><details><summary>Datensicherung & Import</summary>
+ ${localBackupsPanel()}
  <section class="panel"><div class="row" style="margin-bottom:9px">${ic('download')}<h2>Backup erstellen</h2></div><p class="helper">Exportiert Training, Insel und alle Daylo-Bereiche als unverschlüsselte JSON-Datei. Bewahre sie sicher auf.</p>
  <button class="btn full" data-action="export" style="margin-top:14px">${ic('download','sm')} Backup herunterladen</button>
  <div class="muted tiny" style="margin-top:9px">Letzter Export: ${data.lastBackupAt?dateTime(new Date(data.lastBackupAt).getTime()):'Noch keines'}</div></section>
  <section class="panel"><div class="row" style="margin-bottom:9px">${ic('upload')}<h2>Backup wiederherstellen</h2></div><p class="helper">Beim Import werden deine derzeitigen Daten durch die Daten aus der Backup-Datei ersetzt. Die App prüft zuerst das Dateiformat und fragt vor dem Überschreiben nach.</p>
  <button class="btn secondary full" style="margin-top:14px" data-action="import">${ic('upload','sm')} Backup-Datei auswählen</button>
  <input type="file" accept="application/json,.json" id="backup-file" style="display:none"></section>
+ </details><details><summary>App-Version & Updates</summary>
+ ${updatePanel()}
  <section class="panel"><div class="row between"><span class="muted small">Speicherort</span><strong class="small">${storageMethod==='indexeddb'?'IndexedDB (Gerät)':storageMethod==='localstorage'?'Lokaler Browserspeicher':'Nur temporär!'}</strong></div><div class="line"></div><div class="row between"><span class="muted small">Speicherstatus</span><strong class="small" data-save-status>${lastSaved?'Lokal gespeichert':'Speichert …'}</strong></div><div class="line"></div><div class="row between"><span class="muted small">App-Version</span><strong class="small">${APP_VERSION}</strong></div><div class="line"></div><div class="row between"><span class="muted small">Datenformat</span><strong class="small">v${SCHEMA_VERSION}</strong></div></section>
- <div class="footer-note">Alle Daten bleiben auf deinem Gerät.<br>Kein Benutzerkonto, kein Cloud-Zugriff.</div>`;
+ </details></div><div class="footer-note">Alle Daten bleiben auf deinem Gerät.<br>Kein Benutzerkonto, kein Cloud-Zugriff.</div>`;
 }
 const islandKeys=["gymV06Scollection","gymV06Tshop","gymV06Ueconomy","gym-island-pending"];
 function islandBackup(){return Object.fromEntries(islandKeys.map(k=>[k,JSON.parse(localStorage.getItem(k)||"null")]));}
@@ -457,7 +461,7 @@ async function importBackup(file){
    if(!imported.daylo)imported.daylo=structuredClone(data.daylo);
    clearTimeout(saveTimer);const before=data;currentList='';noteHistory=null;data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha20';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha21';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}finally{restoring=false;scheduleBackup()}
 }

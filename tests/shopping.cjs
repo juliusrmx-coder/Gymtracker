@@ -26,3 +26,9 @@ assert.equal(shop.data.daylo.tasks[1].title,'2 500 g Tomaten');
 shop.confirm=()=>false;
 shop.addGroceries(['Milch']);
 assert.equal(shop.data.daylo.tasks.length,3);
+for(const [raw,label,name] of [['500g Nudeln','500 g','Nudeln'],['2x Milch','2×','Milch'],['3 Äpfel','3×','Äpfel'],['2 XL Eier','2×','XL Eier'],['1.5l Wasser','1,5 l','Wasser']]){
+  assert.equal(shop.groceryParts(raw).label,label);
+  assert.equal(shop.groceryParts(raw).name,name);
+}
+assert.equal(shop.suggestGroceries('Son',['Sonnenbrot'])[0],'Sonnenbrot');
+assert.ok(shop.suggestGroceries('Mil',[]).includes('Milch'));

@@ -60,6 +60,7 @@ function validMarket(m){
   return m===undefined || (Array.isArray(m?.route)&&m.route.length===standardRoute.length
     && standardRoute.every(g=>m.route.includes(g))&&typeof m.buzz==='boolean'
     && m.choices && typeof m.choices==='object' && !Array.isArray(m.choices)
+    && (m.recent===undefined||(Array.isArray(m.recent)&&m.recent.every(n=>typeof n==='string')))
     && Object.values(m.choices).every(g=>standardRoute.includes(g)));
 }
 function marketPrefs(){
@@ -80,7 +81,7 @@ function basket(full=false){
   });
   const body=[...groups].filter(([,rows])=>rows.length).map(([group,rows])=>`
     <section class="aisle"><h3>${group}<span>${rows.length}</span></h3>
-      ${full?rows.map(({t,index})=>`<div class="buy-row"><button class="buy" data-do="buy" data-index="${index}"><i></i>${esc(quantity(t.title).name)}</button>${amountButton(t,index)}</div>`).join('')
+      ${full?rows.map(({t,index})=>marketButton(t,index)).join('')
         :taskRows(rows.map(r=>r.t),'')}
     </section>`).join('');
   return `<div class="basket">
@@ -92,7 +93,7 @@ function basket(full=false){
     ${body||`<p>${done.length?'Alles abgehakt.':'Mehrere Artikel mit Komma trennen.'}</p>`}
     ${done.length?`<details><summary>Abgehakt · ${done.length}</summary>${taskRows(done)}</details>`:''}
     ${done.length?'<button class="btn secondary full finish-shop" data-do="finish-shop">Einkauf abschließen</button>':''}
-    ${full?'':`<form id="groceries"><input name="article" class="field" placeholder="Artikel hinzufügen …" autocomplete="off" enterkeyhint="next" required><button class="btn" aria-label="Artikel speichern">＋</button></form>`}
+    ${full?'':`<form id="groceries"><div class="suggest-groceries"></div><input name="article" class="field" placeholder="Artikel hinzufügen …" autocomplete="off" enterkeyhint="next" required><button class="btn" aria-label="Artikel speichern">＋</button></form>`}
     ${full&&lastPurchase?.done?`<div class="undo"><span>✓ ${esc(lastPurchase.title)}</span><button data-do="undo">Rückgängig</button></div>`:''}
   </div>`;
 }
@@ -103,7 +104,7 @@ function editProduct(index){
     ${standardRoute.map(g=>`<option ${prefs.choices[key]===g?'selected':''}>${g}</option>`).join('')}</select></label>
     <small>Daylo merkt sich deine Auswahl für diesen Artikel.</small>`;
   sheet('Artikel',field('Artikel und Menge','title',t.title,'required')+selection,f=>{
-    const title=f.title.trim();
+    const title=normalizeGrocery(f.title);
     if(!title)return false;
     const product=productKey(title);
     if(f.group&&product)prefs.choices[product]=f.group;
@@ -179,6 +180,7 @@ function finishShopping(){
   }
   dialog.querySelector('[data-keep]').onclick=close;
   dialog.querySelector('[data-finish]').onclick=()=>{
+    rememberProducts(purchased);
     state.tasks=state.tasks.filter(t=>!purchased.includes(t)||!t.done);
     lastPurchase=null;
     undoBar('Einkauf abgeschlossen',()=>state.tasks.push(...purchased.filter(t=>!state.tasks.includes(t))));
@@ -187,14 +189,16 @@ function finishShopping(){
 }
 
 function quantity(title){
+  title=normalizeGrocery(title);
   const m=title.match(/^([1-9]\d{0,3})\s+(?:[x×]\s+)?(.+)$/i);
   return m&&!/^(g|kg|ml|l|liter|gramm)\b/i.test(m[2])?{count:+m[1],name:m[2]}:{count:1,name:title};
 }
 function amountButton(t,index){
-  return `<button type="button" class="amount" data-do="amount" data-index="${index}" aria-label="Menge ändern">${quantity(t.title).count}×</button>`;
+  return `<button type="button" class="amount" data-do="amount" data-index="${index}" aria-label="Menge ändern">${esc(groceryParts(t.title).label)}</button>`;
 }
 function editAmount(i){
   const t=data.daylo.tasks[i],{name,count}=quantity(t.title);
+  if(groceryParts(t.title).name!==name)return editProduct(i);
   const d=sheet(name,`<div class="count-picker"><button type="button" data-sign="-1">−</button>
     <input type="number" class="field" min="1" max="9999" name="count" value="${count}" required>
     <button type="button" data-sign="1">＋</button></div>`,f=>{t.title=f.count+' '+name});
@@ -205,7 +209,7 @@ function editAmount(i){
 }
 function addGroceries(items){
   const rows=data.daylo.tasks;
-  for(const title of items){
+  for(const title of items.map(normalizeGrocery)){
     const q=quantity(title);
     const existing=rows.find(t=>t.list==='Einkauf'&&!t.done&&quantity(t.title).name.toLowerCase()===q.name.toLowerCase());
     if(existing){
@@ -229,5 +233,53 @@ if(typeof document!=='undefined')document.addEventListener('submit',e=>{
   for(const child of [...basketEl.children])if(child!==e.target)child.remove();
   const temp=document.createElement('template');temp.innerHTML=basket();
   for(const child of [...temp.content.querySelector('.basket').children])if(child.id!=='groceries')basketEl.insertBefore(child,e.target);
+  e.target.querySelector('.suggest-groceries').replaceChildren();
   e.target.reset();e.target.elements.article.focus();
+});
+
+function normalizeGrocery(text){
+  return text.trim().replace(/^([1-9]\d{0,3})(?:\s+[x×]\s+|[x×]\s*)(?=\S)/i,'$1 ')
+    .replace(/^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|liter|gramm)\s+(.+)$/i,
+      (_,value,unit,name)=>value.replace('.',',')+' '+unit.toLowerCase().replace(/^liter$/,'l').replace(/^gramm$/,'g')+' '+name);
+}
+function groceryParts(title){
+  const q=quantity(title);
+  const measured=q.name.match(/^(\d+(?:,\d+)?\s+(?:kg|g|ml|l))\s+(.+)$/i);
+  return {name:measured?measured[2]:q.name,
+    label:measured?(q.count>1?q.count+'× ':'')+measured[1]:q.count+'×'};
+}
+function marketButton(t,index){
+  const part=groceryParts(t.title);
+  return `<button type="button" class="buy" data-do="buy" data-index="${index}"><i></i><span>${esc(part.name)}</span><b>${esc(part.label)}</b></button>`;
+}
+function rememberProducts(items){
+  const m=marketPrefs();
+  const names=[...items.map(t=>groceryParts(t.title).name),...(m.recent||[])];
+  m.recent=[...new Set(names)].slice(0,100);
+}
+const commonGroceries=Object.values(aisles).join(' ').split(' ').filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1));
+function suggestGroceries(value,recent){
+  const prefix=value.match(/^\s*(?:\d+(?:[.,]\d+)?\s*(?:(?:kg|g|ml|l|liter|gramm)\s+|[x×]\s*)?)?/i)[0];
+  const query=value.slice(prefix.length).trim();
+  if(query.length<2||/[,;\n]/.test(query))return [];
+  const key=productKey(query)||query.toLowerCase();
+  const choices=new Map();
+  for(const name of [...recent,...commonGroceries]){
+    const normalized=productKey(name)||name.toLowerCase();
+    if(normalized.startsWith(key)&&normalized!==key&&!choices.has(normalized))choices.set(normalized,prefix+name);
+    if(choices.size===3)break;
+  }
+  return [...choices.values()];
+}
+if(typeof document!=='undefined')document.addEventListener('input',e=>{
+  if(e.target.form?.id!=='groceries'||e.target.name!=='article')return;
+  const input=e.target,form=input.form,container=form.querySelector('.suggest-groceries');
+  container.replaceChildren();
+  for(const title of suggestGroceries(input.value,marketPrefs().recent||[])){
+    const b=document.createElement('button');
+    b.type='button';b.textContent=title;
+    b.onpointerdown=ev=>ev.preventDefault();
+    b.onclick=()=>{input.value=title;form.requestSubmit()};
+    container.append(b);
+  }
 });

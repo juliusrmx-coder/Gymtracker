@@ -16,6 +16,14 @@ import org.json.*;
     @Permission(alias="alerts",strings={Manifest.permission.POST_NOTIFICATIONS})
 })
 public class AndroidTools extends Plugin {
+    @PluginMethod public void keepDisplay(PluginCall call) {
+        boolean enabled=call.getBoolean("enabled",false);
+        getActivity().runOnUiThread(()->{
+            // The View only holds the screen while the app window is visible.
+            getBridge().getWebView().setKeepScreenOn(enabled);
+            call.resolve();
+        });
+    }
     @PluginMethod public void sync(PluginCall call) {
         Context c=getContext();
         JSONArray pending=TaskWidget.sync(c,call.getArray("items",new JSArray()),call.getArray("ack",new JSArray()));

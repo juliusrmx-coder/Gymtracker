@@ -74,6 +74,7 @@ function readRecipe(i){
     ${r.meta?`<div class="food-meta">${esc(r.meta)}</div>`:''}
     <div class="food-actions">${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${instagramImage(r.url)?'Instagram öffnen':'Quelle öffnen'}</a>`:''}
     <button type="button" class="edit-food">Bearbeiten</button></div>
+    ${r.ingredients?.length||r.steps?`<button type="button" class="btn cook-now">${ic('play','sm')} Kochmodus</button>`:''}
     ${r.ingredients?.length?`<div class="food-yield"><strong>Zutaten</strong>
       <button type="button" aria-label="Weniger" data-step="-1">−</button>
       <output></output><button type="button" aria-label="Mehr" data-step="1">＋</button></div>
@@ -84,8 +85,10 @@ function readRecipe(i){
   d.classList.add('food-dialog');
   d.querySelector('.edit-food').onclick=()=>{d.close();editRecipe(i)};
   d.querySelector('.attach-food').onclick=()=>importRecipe(i,d);
+  let current=r.servings||1;
+  const cook=d.querySelector('.cook-now');
+  if(cook)cook.onclick=()=>cookRecipe(r,current);
   if(!r.ingredients?.length)return;
-  let current=r.servings;
   function show(){
     d.querySelector('output').textContent=current+(current===1?' Person':' Personen');
     d.querySelector('.food-list').innerHTML=recipeList(r,current);
@@ -326,4 +329,100 @@ async function receiveRecipeFile(text){
   const source=document.querySelector('dialog[open][data-recipe-source]');
   try{await reviewRecipe(text,undefined,source)}
   catch{alert('Bitte eine gültige Daylo-Rezeptdatei öffnen. Es wurde nichts gespeichert.')}
+}
+
+// Keep the cooking session local. Closing the dialog leaves the recipe unchanged.
+function cookingSteps(text){
+  return (text||'').split(/\n+|(?<=\.)\s+(?=\d+[.)]\s)/)
+    .map(s=>s.trim().replace(/^(?:Schritt\s+)?\d+[.):]\s+/i,'')).filter(Boolean);
+}
+function cookRecipe(r,portions){
+  const steps=cookingSteps(r.steps);
+  const ingredients=r.ingredients||[];
+  let section=ingredients.length?0:1,index=0,group;
+  const d=sheet(r.title,`<div class="cook-tools">
+    <span>${portions} ${portions===1?'Person':'Personen'}</span><small role="status">Display wird geprüft …</small>
+    </div>
+    <div class="list-tabs">
+      <button type="button" data-cook="0" ${ingredients.length?'':'disabled'}>Zutaten</button>
+      <button type="button" data-cook="1" ${steps.length?'':'disabled'}>Zubereitung</button>
+    </div>
+    <div class="cook-body">
+      <section>${ingredients.map(t=>{
+        const heading=t.group&&t.group!==group?`<h3>${esc(t.group)}</h3>`:'';
+        group=t.group;
+        return heading+`<label><input type="checkbox"><span>${esc(t.name)}</span><b>${esc(recipeAmount(t,r.servings,portions))}</b></label>`;
+      }).join('')}
+      ${steps.length?'':'<p>Für dieses Rezept sind keine Zubereitungsschritte hinterlegt.</p>'}
+      </section>
+      <section aria-live="polite"></section>
+    </div>
+    <div class="cook-nav"></div>`);
+  d.classList.add('cook-mode');
+  const body=d.querySelector('.cook-body'),panes=body.children,nav=d.querySelector('.cook-nav');
+  const tabs=[...d.querySelectorAll('[data-cook]')];
+  function draw(){
+    tabs.forEach((b,j)=>{
+      b.setAttribute('aria-pressed',String(j===section));
+      panes[j].hidden=j!==section;
+      b.onclick=()=>{section=j;draw()};
+    });
+    if(section)panes[1].innerHTML=`<h3>Schritt ${index+1} von ${steps.length}</h3><p>${esc(steps[index])}</p>`;
+    body.scrollTop=0;
+    const finish=!steps.length||(section&&index===steps.length-1);
+    nav.innerHTML=`${section&&index?'<button type="button" class="btn secondary">Zurück</button>':''}
+      <button type="button" class="btn">${finish?'Fertig':section?'Weiter':'Zur Zubereitung'}</button>`;
+    if(nav.children.length>1)nav.firstElementChild.onclick=()=>{index--;draw()};
+    nav.lastElementChild.onclick=()=>{
+      if(finish)return d.close();
+      if(section)index++;
+      section=1;draw();
+    };
+  }
+  let start;
+  body.onpointerdown=e=>{if(e.isPrimary)start=[e.clientX,e.clientY]};
+  body.onpointercancel=()=>{start=null};
+  body.onpointerup=e=>{
+    if(!start)return;
+    const dx=e.clientX-start[0],dy=e.clientY-start[1];start=null;
+    if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6){
+      const target=dx<0?1:0;
+      if(!tabs[target].disabled&&target!==section){section=target;draw()}
+    }
+  };
+  draw();
+  keepCookingDisplay(d);
+}
+function keepCookingDisplay(d){
+  const label=d.querySelector('[role=status]');
+  const native=window.Capacitor?.Plugins?.AndroidTools;
+  let lock,sequence=0;
+  const off='Display kann sich sperren';
+  async function update(){
+    const token=++sequence,active=d.open&&!document.hidden;
+    if(typeof native?.keepDisplay==='function'){
+      try{
+        await native.keepDisplay({enabled:active});
+        if(active&&sequence===token)label.textContent='Display bleibt an';
+        return;
+      }catch{ /* Older app shell: fall back to the browser. */ }
+    }
+    if(!active){lock?.release().catch(()=>{});lock=null;return}
+    if(lock&&!lock.released)return;
+    try{
+      const current=await navigator.wakeLock.request('screen');
+      if(token!==sequence||!d.open||document.hidden){await current.release();return}
+      lock=current;label.textContent='Display bleibt an';
+      current.addEventListener('release',()=>{if(current===lock)label.textContent=off});
+    }catch{if(token===sequence)label.textContent=off}
+  }
+  document.addEventListener('visibilitychange',update);
+  const close=()=>d.close();
+  window.addEventListener('pagehide',close);
+  d.addEventListener('close',()=>{
+    document.removeEventListener('visibilitychange',update);
+    window.removeEventListener('pagehide',close);
+    update();
+  },{once:true});
+  update();
 }

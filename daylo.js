@@ -77,15 +77,17 @@ function taskRows(items, empty) {
   return `<div class="stack">${items.map(t=>{
     const i=data.daylo.tasks.indexOf(t);
     const date=t.due||t.plan;
-    const when=date&&(date!==today()||screen!=='today'||chosenDay&&chosenDay!==today())?(t.due?'':'Geplant ')+shortDate(date):'';
+    const now=today();
+    const dueState=t.due&&!t.done?(t.due<now?'late':t.due===now?'due-now':''):'';
+    const when=dueState==='due-now'?'Heute fällig':date?(dueState==='late'?'Überfällig · ':t.due?'':'Geplant ')+dateFmt(date):'';
     const secondary=[when,t.category,t.repeat&&t.repeat!=='none'&&'↻ '+repeatLabels[t.repeat],
-      t.remind&&!t.dismissed&&!t.done&&'◷ '+(t.remind.slice(0,10)===date?'':shortDate(t.remind.slice(0,10))+' ')+t.remind.slice(11)]
+      t.remind&&!t.dismissed&&!t.done&&'◷ '+(t.remind.slice(0,10)===date?'':dateFmt(t.remind.slice(0,10))+' ')+t.remind.slice(11)]
       .filter(Boolean).map(esc).join(' · ');
     const priority=t.priority?`<b class="priority p${t.priority}" aria-label="${t.priority===2?'Dringend':'Wichtig'}">${'!'.repeat(t.priority)}</b> `:'';
     return `<div class="task" data-row="${i}">
-      <input type="checkbox" aria-label="${esc(t.title)}" data-task="${i}" ${t.done?'checked':''}>
-      ${t.list==='Einkauf'&&!t.done?amountButton(t,i):''}<button data-do="task" data-index="${i}">${priority}${esc(t.list==="Einkauf"&&!t.done?quantity(t.title).name:t.title)}
-        ${secondary?`<small class="${t.due && t.due<today()?'late':''}">${secondary}</small>`:''}</button></div>`;
+      <label class="task-tap"><input type="checkbox" aria-label="${esc(t.title)}" data-task="${i}" ${t.done?'checked':''}></label>
+      ${t.list==='Einkauf'&&!t.done?amountButton(t,i):''}<button data-do="task" data-index="${i}">${priority}${esc(t.list==="Einkauf"&&!t.done?groceryParts(t.title).name:t.title)}
+        ${secondary?`<small class="${dueState}">${secondary}</small>`:''}</button></div>`;
   }).join('') || '<p>'+empty+'</p>'}</div>`;
 }
 
@@ -172,11 +174,12 @@ function listsPage(){
   if(tasks){
     const g=taskGroups(sortedTasks(),today());
     return `<main class="daily">${tabs}
-      ${panelTitle('Heute','<button data-do="task">+ Aufgabe</button>')}
-      ${taskRows(g.today,'Heute ist nichts offen.')}
+      ${firstHint('tasks','Wische nach rechts zum Abhaken oder nach links zum Bearbeiten.')}
+      ${panelTitle(g.today.length?'Heute':'Aufgaben','<button data-do="task">+ Aufgabe</button>')}
+      ${g.today.length?taskRows(g.today):''}
       ${g.undated.length?panelTitle('Ohne Frist')+taskRows(g.undated):''}
       ${g.later.length?panelTitle('Anstehend')+taskRows(g.later):''}
-      <details><summary>Erledigt · ${g.done.length}</summary>${taskRows(g.done,'Noch keine Einträge.')}</details></main>`;
+      ${g.done.length?`<details><summary>Erledigt · ${g.done.length}</summary>${taskRows(g.done)}</details>`:''}</main>`;
   }
   return `<main class="daily">${tabs}${panelTitle('Meine Listen','<button data-do="list">+ Liste</button>')}
     <div class="list-index">${s.lists.map(l=>{
@@ -364,6 +367,7 @@ function workPage(){
       </div>
     </section>
     <div class="work-period"><h2>${period}</h2>${selected?'<button data-do="work-month">Ganzes Jahr</button>':''}</div>
+    ${firstHint('work','Nach rechts wischen zum Einreichen, nach links zum Wiederöffnen.')}
     <div class="work-tabs">${[open,sent].map((t,j)=>`<button data-do="work-status" data-index="${j}" aria-pressed="${workSubmitted===!!j}">
       <span>${j?'Eingereicht':'Offen'} <em>${t.count}</em></span><b>${shiftMoney(t.cents)}</b>
       <small>${shiftHours(t.hours)}</small></button>`).join('')}</div>
@@ -398,6 +402,10 @@ function sheet(title, fields, onSave, onDelete) {
   if(onDelete)dialog.querySelector('[data-delete]').onclick=()=>{
     if(confirm('Eintrag löschen?'))commit(onDelete);
   };
+  if(onSave&&!dialog.querySelector('[autofocus]')){
+    const first=dialog.querySelector('input,textarea');
+    if(first&&['text','textarea','search','url'].includes(first.type)&&!first.value)first.autofocus=true;
+  }
   sheetGrip(dialog);dialog.showModal();
   return dialog;
 }
@@ -512,6 +520,9 @@ function dayAction({do:action,index,day,list}) {
     case 'work-status': workSubmitted=!!i;return render();
     case 'work-metric': workMetric=list;return render();
     case 'work-older': workYear=list;workMonth='';workSubmitted=false;return render();
+    case 'dismiss-hint':
+      localStorage.setItem('daylo-hint-'+list,'seen');
+      document.querySelector('.first-hint')?.remove();return;
     case 'shift': {
       const rows=state.shifts;
       const s=rows[i]||{};
@@ -764,7 +775,15 @@ function undoBar(message,restore){
 }
 async function markRow(i,done){
   const rows=data.daylo.tasks,t=rows[i];
-  await toggleTask(i,done);
+  const row=done&&!t.list&&document.querySelector(`.task[data-row="${i}"]`);
+  if(row&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    row.classList.add('finishing');
+    row.querySelector('input').checked=true;
+    const saved=await toggleTask(i,true,today(),false);
+    if(saved&&row.isConnected)await row.animate([{opacity:1},{opacity:.64,offset:.35},{opacity:.64,offset:.72},{opacity:0,transform:'translateY(-5px)'}],{duration:570}).finished.catch(()=>{});
+    if(row.isConnected)render();
+    if(!saved)return;
+  }else await toggleTask(i,done);
   if(!!t.done===done)undoBar(done?'Abgehakt':'Wieder offen',()=>{
     if(rows.includes(t)&&!!t.done===done)toggleTask(rows.indexOf(t),!done);
   });
@@ -964,4 +983,9 @@ function receiveLink(url,caption=''){
     part.hidden=!n?.parts.length;
     part.replaceChildren(...(n?.parts||[]).map((p,i)=>new Option(partName(p)||'Abschnitt '+(i+1),i)));
   };
+}
+
+function firstHint(key,message){
+  if(localStorage.getItem('daylo-hint-'+key))return '';
+  return `<div class="first-hint"><small>${esc(message)}</small><button aria-label="Hinweis ausblenden" data-do="dismiss-hint" data-list="${key}">×</button></div>`;
 }

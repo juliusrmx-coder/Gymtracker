@@ -47,3 +47,6 @@ test('Web-Rezept mit notwendigen Parametern, ohne Zugangsdaten',()=>{
  assert.throws(()=>s.recipeSource('https://user:pass@example.org/'));
  assert.throws(()=>s.recipeSource('javascript:alert(1)'));
 });
+test('Kochmodus trennt nummerierte Schritte und erhält die Mengen',()=>{
+ assert.deepEqual([...s.cookingSteps('1. 2 Eier schlagen.\n2. Braten.')],['2 Eier schlagen.','Braten.']);
+});

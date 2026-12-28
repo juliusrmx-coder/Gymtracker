@@ -169,7 +169,7 @@ function editTravelDates(n){
 // Read mode is a projection. Never rewrite a saved plan to format it.
 function noteToolbar(n){
   return `<div class="note-row note-tools">${editingNote?historyButtons(n):nb('back','‹ Notizen')}
-    <span style="flex:1"></span>${nb('share','Teilen')}
+    <span class="note-saved" role="status" style="flex:1"></span>${nb('share','Teilen')}
     ${editingNote?nb('finish','Fertig','mode-switch'):nb('modify','Bearbeiten','mode-switch')}
     ${editingNote?menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+nb('remove','In Papierkorb')):''}</div>`;
 }
@@ -334,7 +334,21 @@ function historyButtons(n){
   const h=beginHistory(n);
   return ['undo','redo'].map((a,i)=>`<button type="button" class="note-history" data-note="${a}" aria-label="${i?'Wiederholen':'Rückgängig'}" ${(i?h.index===h.states.length-1:h.index===0)?'disabled':''}><svg viewBox="0 0 24 24" class="ic sm" aria-hidden="true"><path d="M9 5 3 11l6 6M4 11h10q7 0 7 8"/></svg></button>`).join('');
 }
+let pendingNoteSave=null;
+function noteSaved(ticket){
+  if(!ticket||pendingNoteSave!==ticket)return;
+  pendingNoteSave=null;
+  const slot=document.querySelector('.note-saved');
+  if(!slot||ticket.note!==currentNote())return;
+  slot.textContent='✓';
+  slot.setAttribute('aria-label','Lokal gespeichert');
+  clearTimeout(slot.timer);
+  slot.timer=setTimeout(()=>{slot.textContent='';slot.removeAttribute('aria-label')},1600);
+}
 function touchNote(n,input=null){
+  pendingNoteSave={note:n};
+  const slot=document.querySelector('.note-saved');
+  if(slot){slot.textContent='…';slot.setAttribute('aria-label','Speichert')}
   n.updated=Date.now();
   const h=noteHistory;
   if(h?.note===n){
