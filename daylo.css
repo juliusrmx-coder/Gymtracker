@@ -526,3 +526,35 @@ body:has(.forward,.reverse){overflow-x:clip}
  button{transition:background-color .15s,color .15s}
 }
 @keyframes appear21{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:none}}
+/* Einkauf */
+.list-head:has([data-do=clear-basket]){gap:6px;margin-bottom:10px}
+.list-head:has([data-do=clear-basket]) h1{font-size:clamp(16px,5.1vw,22px);letter-spacing:-.6px}
+.list-head [data-do=clear-basket],.list-head [data-do=restore-basket]{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;color:var(--green)}
+.list-head [data-do=clear-basket]{width:auto;padding:0 10px;color:var(--ink)}
+.list-head [data-do=clear-basket] .ic{width:16px;height:16px}
+.list-head button:disabled,.basket button:disabled{opacity:.36}
+.basket #groceries{position:static;margin:0;padding:0}
+#groceries input{font-size:15px}
+.basket-tools{margin:8px 0 0}
+.basket-tools [data-do=market]{flex:1}
+.basket .aisle summary{display:flex;align-items:center;gap:7px;min-height:40px;padding:6px 3px;color:var(--muted);font-size:13px}
+.aisle summary span{margin-left:auto;font-weight:400}
+.aisle summary .ic{width:15px;height:15px}
+.aisle:not([open]) .ic{transform:rotate(-90deg)}
+.basket .stack{padding:0 10px;overflow:hidden}
+.basket .task,.market .basket .buy{min-height:44px;gap:7px;touch-action:pan-y pinch-zoom}
+.market .basket .buy{padding:5px 3px;margin:0;border-radius:0;font-size:15px;gap:12px}
+.market .buy+.buy{border-top:1px solid var(--line)}
+.market .buy i{width:18px;height:18px}
+.basket .reverse{box-shadow:90px 0 color-mix(in srgb,var(--red) 60%,transparent)}
+.basket .task .amount,.inline-qty{order:2;color:var(--green);font-weight:600;min-width:40px;text-align:center;background:none;padding:0;min-height:42px}
+.basket .task button[data-do=task]{padding:4px 0;min-height:42px}
+.basket .task .task-tap{margin:0 -7px 0 -12px}
+.basket .task input[data-task]{width:17px;height:17px;box-shadow:none}
+.inline-qty{display:flex;align-items:center;gap:4px;font-size:14px}
+.inline-qty button{min-width:36px;min-height:40px;color:var(--green);border-radius:11px;background:var(--panel2);padding:0;text-align:center;font-size:20px}
+.basket .bought summary{color:var(--muted);font-weight:400}
+.market header{padding:calc(10px + var(--daylo-top)) 0 8px}
+.market h1{font-size:26px}
+.market .basket .finish-shop{margin-bottom:10px}
+@media(max-width:350px){.list-head [data-do=clear-basket] .ic{display:none}.basket-tools [data-do=share-basket] .ic{display:none}}

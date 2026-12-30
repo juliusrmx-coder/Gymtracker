@@ -163,7 +163,7 @@ function listsPage(){
     const shopping=currentList==='Einkauf';
     return `<main class="daily"><div class="list-head"><button data-do="list-back" aria-label="Alle Listen">${ic('arrow-left')}</button>
       <h1>${shopping?'Einkaufsliste':esc(currentList)}</h1>
-      ${shopping?'':`<button data-do="manage-list" aria-label="Listenoptionen">•••</button>`}</div>
+      ${shopping?resetTools(items):`<button data-do="manage-list" aria-label="Listenoptionen">•••</button>`}</div>
       ${shopping?basket():`<button class="btn full" data-do="item">+ Eintrag hinzufügen</button>
         ${taskRows(items.filter(t=>!t.done),'Liste leer')}
         <details><summary>Abgehakt</summary>${taskRows(items.filter(t=>t.done),'Noch keine Einträge.')}</details>`}</main>`;
@@ -476,6 +476,9 @@ function dayAction({do:action,index,day,list}) {
     case 'find':return findAll();
     case 'instant':return instantTask();
     case 'date': weekOffset=0;chosenDay=day; return render();
+    case 'clear-basket':return resetBasket(false);
+    case 'restore-basket':return resetBasket(true);
+    case 'share-basket':return shareBasket();
     case 'amount':return editAmount(i);
     case 'task': return state.tasks[i]?.list==='Einkauf'?editProduct(i):editTask(i);
     case 'market':
@@ -817,10 +820,12 @@ function sheetGrip(d){
 }
 let swipe;
 document.addEventListener('pointerdown',e=>{
-  const row=e.target.closest('.task[data-row],.job[data-do=shift]');
+  const row=e.target.closest('.task[data-row],.job[data-do=shift],.buy[data-grocery]');
   if(!row||!e.isPrimary||e.button!==0)return;
-  if(row.dataset.row&&data.daylo.tasks[row.dataset.row].list)return;
-  swipe={row,id:e.pointerId,x:e.clientX,y:e.clientY};
+  if(e.target.closest('.inline-qty'))return;
+  const grocery=!!row.closest('.basket');
+  if(!grocery&&row.dataset.row&&data.daylo.tasks[row.dataset.row].list)return;
+  swipe={row,grocery,id:e.pointerId,x:e.clientX,y:e.clientY};
 });
 document.addEventListener('pointermove',e=>{
   if(weekGesture&&weekGesture.id===e.pointerId){
@@ -830,6 +835,7 @@ document.addEventListener('pointermove',e=>{
   }
   if(swipe?.id!==e.pointerId)return;
   const dx=e.clientX-swipe.x;
+  if(swipe.grocery&&dx>0)return;
   if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(e.clientY-swipe.y)*1.5){
     swipe.row.setPointerCapture(e.pointerId);
     swipe.row.style.translate=Math.max(-85,Math.min(85,dx))+'px';
@@ -840,10 +846,14 @@ document.addEventListener('pointermove',e=>{
 function finishGesture(e){
   document.querySelector('.week')?.style.removeProperty('transform');
   if(swipe?.id!==e.pointerId)return;
-  const {row,x,y}=swipe;
+  const {row,x,y,grocery}=swipe;
   swipe=null;row.style.translate='';row.classList.remove('forward','reverse');
   const dx=e.clientX-x;
   if(e.type==='pointercancel'||!row.isConnected||Math.abs(dx)<55||Math.abs(dx)<Math.abs(e.clientY-y)*1.5)return;
+  if(grocery){
+    if(dx<0)removeGrocery(Number(row.dataset.grocery??row.dataset.row));
+    return;
+  }
   if(row.dataset.do==='shift'){
     const s=data.daylo.shifts[row.dataset.index],before=s.submitted;
     if(!!before===(dx>0))return;

@@ -67,56 +67,113 @@ function marketPrefs(){
   return data.daylo.market??={route:[...standardRoute],choices:{},buzz:false};
 }
 
-let lastPurchase=null;
-function basket(full=false){
-  const prefs=marketPrefs();
-  const groups=new Map(prefs.route.map(g=>[g,[]]));
-  const done=[];
-  let count=0;
+const compactAisles=['Obst & Gemüse','Kühlregal','Rest'];
+function compactGroup(g){
+  return g===compactAisles[0]?g:['Kühlregal & Eier','Fleisch & Fisch','Tiefkühlung'].includes(g)?'Kühlregal':'Rest';
+}
+function compactRoute(route){
+  return route.every((g,i)=>standardRoute[i]===g)?[...compactAisles]:[...new Set(route.map(compactGroup))];
+}
+function groupedBasket(){
+  const prefs=marketPrefs(),groups=new Map(compactRoute(prefs.route).map(g=>[g,[]]));
   data.daylo.tasks.forEach((t,index)=>{
-    if(t.list!=='Einkauf')return;
-    if(t.done){done.push(t);return}
-    groups.get(aisleFor(t.title,prefs.choices)).push({t,index});
-    count++;
+    if(t.list==='Einkauf'&&!t.done)groups.get(compactGroup(aisleFor(t.title,prefs.choices))).push({t,index});
   });
-  const body=[...groups].filter(([,rows])=>rows.length).map(([group,rows])=>`
-    <section class="aisle"><h3>${group}<span>${rows.length}</span></h3>
-      ${full?rows.map(({t,index})=>marketButton(t,index)).join('')
+  return [...groups].filter(([,rows])=>rows.length);
+}
+function basketMessage(){
+  return ['Einkaufsliste',...groupedBasket().map(([g,rows])=>
+    g+'\n'+rows.map(({t})=>{
+      const part=groceryParts(t.title);
+      return '• '+part.name+(part.label==='1×'?'':' · '+part.label);
+    }).join('\n'))].join('\n\n');
+}
+function shareBasket(){
+  const text=basketMessage();
+  const d=sheet('Einkaufsliste teilen','<div class="panel npreview">'+esc(text)+'</div><div class="note-row"><button type="button" class="btn secondary" data-send="clip">Kopieren</button><button type="button" class="btn" data-send="wa">WhatsApp</button><button type="button" data-send="send">Weitere</button></div>');
+  for(const b of d.querySelectorAll('[data-send]'))b.onclick=()=>shareDayloText(text,b.dataset.send);
+}
+let lastPurchase=null,clearedBasket=null;
+const collapsedAisles=new Set();
+function resetTools(items){
+  return '<button data-do="clear-basket" '+(items.length?'':'disabled')+'>'+ic('trash')+' Leeren</button>'+
+    '<button data-do="restore-basket" aria-label="Leeren rückgängig machen" '+(clearedBasket?.owner===data.daylo?'':'disabled')+'><svg width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 3 9l6 6M4 9h11a6 6 0 0 1 0 12h-2"/></svg></button>';
+}
+function resetBasket(restore){
+  const owner=data.daylo;
+  if(restore){
+    if(clearedBasket?.owner!==owner)return;
+    owner.tasks.push(...clearedBasket.rows);
+    clearedBasket=null;
+  }else{
+    const rows=owner.tasks.filter(t=>t.list==='Einkauf');
+    if(!rows.length)return;
+    clearedBasket={owner,rows};
+    rememberProducts(rows.filter(t=>t.done));
+    owner.tasks=owner.tasks.filter(t=>t.list!=='Einkauf');
+  }
+  lastPurchase=null;
+  collapsedAisles.clear();
+  document.getElementById('undo15')?.remove();
+  save();render();
+}
+function removeGrocery(i){
+  const state=data.daylo,t=state.tasks[i];
+  if(t?.list!=='Einkauf')return;
+  state.tasks.splice(i,1);
+  lastPurchase=null;
+  save();render();
+  undoBar('Artikel gelöscht',()=>state.tasks.splice(i,0,t));
+}
+function basket(full=false){
+  const groups=groupedBasket();
+  const done=data.daylo.tasks.filter(t=>t.list==='Einkauf'&&t.done);
+  const count=groups.reduce((n,[,rows])=>n+rows.length,0);
+  const body=groups.map(([group,rows])=>`
+    <details class="aisle" ${collapsedAisles.has(group)?'':'open'}>
+      <summary>${group}<span>${rows.length}</span>${ic('chevron-down')}</summary>
+      ${full?'<div class="stack">'+rows.map(({t,index})=>marketButton(t,index)).join('')+'</div>'
         :taskRows(rows.map(r=>r.t),'')}
-    </section>`).join('');
+    </details>`).join('');
   return `<div class="basket">
-    ${full?`<header><div><h1>Einkauf</h1><small aria-live="polite">${count} offen</small></div>
+    ${full?`<header><div><h1>Einkauf</h1><small aria-live="polite">${count} offen · ${done.length} erledigt</small></div>
         <button data-do="exit">Zurück</button></header>`:
-      `<div class="basket-tools"><button data-do="item">Mehrere Artikel</button>
-       <button data-do="market">Einkaufsmodus</button>
+      `<form id="groceries"><input name="article" class="field" placeholder="Artikel hinzufügen, mit Komma trennen" autocomplete="off" enterkeyhint="next" required><button class="btn" aria-label="Artikel speichern">＋</button><div class="suggest-groceries"></div></form>
+      <div class="basket-tools"><button data-do="market">Einkaufsmodus</button>
+       <button data-do="share-basket" ${count?'':'disabled'}>${ic('upload')} Teilen</button>
        <button data-do="route" aria-label="Einkauf einstellen">${ic('settings')}</button></div>`}
-    ${body||`<p>${done.length?'Alles abgehakt.':'Mehrere Artikel mit Komma trennen.'}</p>`}
-    ${done.length?`<details><summary>Abgehakt · ${done.length}</summary>${taskRows(done)}</details>`:''}
+    ${body||`<p>${done.length?'Alles abgehakt.':'Die Einkaufsliste ist leer.'}</p>`}
+    ${done.length?`<details class="bought"><summary>Abgehakt · ${done.length}</summary>${taskRows(done)}</details>`:''}
     ${done.length?'<button class="btn secondary full finish-shop" data-do="finish-shop">Einkauf abschließen</button>':''}
-    ${full?'':`<form id="groceries"><div class="suggest-groceries"></div><input name="article" class="field" placeholder="Artikel hinzufügen …" autocomplete="off" enterkeyhint="next" required><button class="btn" aria-label="Artikel speichern">＋</button></form>`}
     ${full&&lastPurchase?.done?`<div class="undo"><span>✓ ${esc(lastPurchase.title)}</span><button data-do="undo">Rückgängig</button></div>`:''}
   </div>`;
 }
+document.addEventListener('toggle',e=>{
+  if(!e.target.matches?.('details.aisle')||!e.target.isConnected)return;
+  const group=e.target.querySelector('summary').firstChild.textContent;
+  if(e.target.open)collapsedAisles.delete(group);
+  else collapsedAisles.add(group);
+},true);
 function editProduct(index){
   const tasks=data.daylo.tasks,t=tasks[index],prefs=marketPrefs();
   const key=productKey(t.title);
   const selection=`<label>Abteilung<select class="field" name="group"><option value="">Automatisch</option>
-    ${standardRoute.map(g=>`<option ${prefs.choices[key]===g?'selected':''}>${g}</option>`).join('')}</select></label>
+    ${compactAisles.map(g=>`<option ${prefs.choices[key]&&compactGroup(prefs.choices[key])===g?'selected':''}>${g}</option>`).join('')}</select></label>
     <small>Daylo merkt sich deine Auswahl für diesen Artikel.</small>`;
   sheet('Artikel',field('Artikel und Menge','title',t.title,'required')+selection,f=>{
     const title=normalizeGrocery(f.title);
     if(!title)return false;
     const product=productKey(title);
-    if(f.group&&product)prefs.choices[product]=f.group;
+    if(f.group&&product)prefs.choices[product]=standardRoute.find(g=>compactGroup(g)===f.group);
     else delete prefs.choices[product];
     t.title=title;
   },()=>{tasks.splice(index,1);undoBar('Artikel gelöscht',()=>tasks.splice(index,0,t))});
 }
 function editRoute(){
-  const prefs=marketPrefs(),route=[...prefs.route];
+  const prefs=marketPrefs(),route=compactRoute(prefs.route);
   const dialog=sheet('Einkauf',`<label><input name="buzz" type="checkbox" ${prefs.buzz?'checked':''}> Beim Abhaken vibrieren</label>
     <strong>Reihenfolge im Laden</strong><div class="route"></div>`,f=>{
-      prefs.route=route;prefs.buzz=!!f.buzz;
+      prefs.route=route.flatMap(name=>prefs.route.filter(g=>compactGroup(g)===name));prefs.buzz=!!f.buzz;
     });
   const list=dialog.querySelector('.route');
   function draw(){
@@ -133,9 +190,15 @@ function editRoute(){
   draw();
 }
 
-let marketLock;
+let marketLock,nativeMarketActive=false;
 async function syncMarketLock(){
-  if(screen!=='market'||document.hidden){
+  const active=screen==='market'&&!document.hidden;
+  const native=window.Capacitor?.Plugins?.AndroidTools;
+  if((active||nativeMarketActive)&&typeof native?.keepDisplay==='function'){
+    nativeMarketActive=active;
+    try{await native.keepDisplay({enabled:active});return}catch{nativeMarketActive=false}
+  }
+  if(!active){
     marketLock?.release().catch(()=>{});
     marketLock=null;
     return;
@@ -197,15 +260,33 @@ function amountButton(t,index){
   return `<button type="button" class="amount" data-do="amount" data-index="${index}" aria-label="Menge ändern">${esc(groceryParts(t.title).label)}</button>`;
 }
 function editAmount(i){
-  const t=data.daylo.tasks[i],{name,count}=quantity(t.title);
-  if(groceryParts(t.title).name!==name)return editProduct(i);
-  const d=sheet(name,`<div class="count-picker"><button type="button" data-sign="-1">−</button>
-    <input type="number" class="field" min="1" max="9999" name="count" value="${count}" required>
-    <button type="button" data-sign="1">＋</button></div>`,f=>{t.title=f.count+' '+name});
-  for(const btn of d.querySelectorAll('[data-sign]'))btn.onclick=()=>{
-    const input=d.querySelector('input');input.stepUp(+btn.dataset.sign);
-    input.dispatchEvent(new Event('input',{bubbles:true}));
-  };
+  const row=document.querySelector('.basket .amount[data-index="'+i+'"]');
+  if(!row)return;
+  const t=data.daylo.tasks[i],q=quantity(t.title);
+  const picker=document.createElement('span');
+  picker.className='inline-qty';
+  picker.innerHTML='<button aria-label="Weniger">−</button><output></output><button aria-label="Mehr">+</button>';
+  row.replaceWith(picker);
+  const [minus,plus]=picker.querySelectorAll('button');
+  function step(delta){
+    q.count+=delta;
+    if(delta){
+      t.title=(q.count===1?'':q.count+' ')+q.name;
+      save();
+    }
+    row.textContent=picker.querySelector('output').textContent=groceryParts(t.title).label;
+    minus.disabled=q.count<=1;plus.disabled=q.count>=9999;
+  }
+  minus.onclick=()=>step(-1);plus.onclick=()=>step(1);
+  step(0);
+  function close(e){
+    if(picker.contains(e.target))return;
+    picker.replaceWith(row);
+    document.removeEventListener('pointerdown',close,true);
+    document.removeEventListener('focusin',close,true);
+  }
+  document.addEventListener('pointerdown',close,true);
+  document.addEventListener('focusin',close,true);
 }
 function addGroceries(items){
   const rows=data.daylo.tasks;
@@ -228,11 +309,14 @@ if(typeof document!=='undefined')document.addEventListener('submit',e=>{
   const items=splitBasket(e.target.elements.article.value);
   if(!items.length)return;
   addGroceries(items);save();
+  const prefs=marketPrefs();
+  for(const title of items)collapsedAisles.delete(compactGroup(aisleFor(title,prefs.choices)));
+  document.querySelector('[data-do=clear-basket]').disabled=false;
   // Keep the focused input in the DOM, so the Android keyboard stays open.
   const basketEl=e.target.closest('.basket');
   for(const child of [...basketEl.children])if(child!==e.target)child.remove();
   const temp=document.createElement('template');temp.innerHTML=basket();
-  for(const child of [...temp.content.querySelector('.basket').children])if(child.id!=='groceries')basketEl.insertBefore(child,e.target);
+  for(const child of [...temp.content.querySelector('.basket').children])if(child.id!=='groceries')basketEl.append(child);
   e.target.querySelector('.suggest-groceries').replaceChildren();
   e.target.reset();e.target.elements.article.focus();
 });
@@ -250,12 +334,12 @@ function groceryParts(title){
 }
 function marketButton(t,index){
   const part=groceryParts(t.title);
-  return `<button type="button" class="buy" data-do="buy" data-index="${index}"><i></i><span>${esc(part.name)}</span><b>${esc(part.label)}</b></button>`;
+  return `<button type="button" class="buy" data-grocery="${index}" data-do="buy" data-index="${index}"><i></i><span>${esc(part.name)}</span><b>${esc(part.label)}</b></button>`;
 }
 function rememberProducts(items){
   const m=marketPrefs();
   const names=[...items.map(t=>groceryParts(t.title).name),...(m.recent||[])];
-  m.recent=[...new Set(names)].slice(0,100);
+  m.recent=names.slice(0,100);
 }
 const commonGroceries=Object.values(aisles).join(' ').split(' ').filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1));
 function suggestGroceries(value,recent){
@@ -264,7 +348,10 @@ function suggestGroceries(value,recent){
   if(query.length<2||/[,;\n]/.test(query))return [];
   const key=productKey(query)||query.toLowerCase();
   const choices=new Map();
-  for(const name of [...recent,...commonGroceries]){
+  const frequency=new Map();
+  for(const name of recent)frequency.set(name,(frequency.get(name)||0)+1);
+  const ranked=[...frequency.keys()].sort((a,b)=>frequency.get(b)-frequency.get(a));
+  for(const name of [...ranked,...commonGroceries]){
     const normalized=productKey(name)||name.toLowerCase();
     if(normalized.startsWith(key)&&normalized!==key&&!choices.has(normalized))choices.set(normalized,prefix+name);
     if(choices.size===3)break;
@@ -275,11 +362,13 @@ if(typeof document!=='undefined')document.addEventListener('input',e=>{
   if(e.target.form?.id!=='groceries'||e.target.name!=='article')return;
   const input=e.target,form=input.form,container=form.querySelector('.suggest-groceries');
   container.replaceChildren();
-  for(const title of suggestGroceries(input.value,marketPrefs().recent||[])){
+  const tail=input.value.split(/;|(?<!\d),|,(?!\d)/).pop();
+  const before=input.value.slice(0,input.value.length-tail.length);
+  for(const title of suggestGroceries(tail,marketPrefs().recent||[])){
     const b=document.createElement('button');
     b.type='button';b.textContent=title;
     b.onpointerdown=ev=>ev.preventDefault();
-    b.onclick=()=>{input.value=title;form.requestSubmit()};
+    b.onclick=()=>{input.value=before+title;form.requestSubmit()};
     container.append(b);
   }
 });

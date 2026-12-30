@@ -32,3 +32,17 @@ for(const [raw,label,name] of [['500g Nudeln','500 g','Nudeln'],['2x Milch','2×
 }
 assert.equal(shop.suggestGroceries('Son',['Sonnenbrot'])[0],'Sonnenbrot');
 assert.ok(shop.suggestGroceries('Mil',[]).includes('Milch'));
+shop.data.daylo.tasks=[{title:'Milch',list:'Einkauf'},{title:'Tomtaen',list:'Einkauf'},{title:'Lachs',list:'Einkauf'},{title:'Reis',list:'Einkauf'},{title:'Brot',list:'Einkauf',done:'2026-01-01'},{title:'Privat'}];
+assert.equal(shop.basketMessage(),'Einkaufsliste\n\nObst & Gemüse\n• Tomtaen\n\nKühlregal\n• Milch\n• Lachs\n\nRest\n• Reis');
+assert.ok(shop.validMarket(shop.data.daylo.market));
+assert.equal(shop.suggestGroceries('Mi',['Miso','Milch','Milch'])[0],'Milch');
+shop.document.getElementById=()=>null;
+shop.save=shop.render=()=>{};
+shop.resetBasket(false);
+assert.equal(shop.data.daylo.tasks.length,1);
+shop.addGroceries(['Butter']);
+shop.resetBasket(true);
+assert.equal(shop.data.daylo.tasks.length,7);
+assert.equal(shop.data.daylo.tasks.at(-1).done,'2026-01-01');
+shop.resetBasket(true);
+assert.equal(shop.data.daylo.tasks.length,7);

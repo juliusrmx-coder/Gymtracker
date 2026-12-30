@@ -279,6 +279,9 @@ function sharePage(n){
 }
 async function sendNote(n,action){
   const text=noteMessage(n,data.daylo.noteStyle,hiddenParts,action==='wa');
+  return shareDayloText(text,action);
+}
+async function shareDayloText(text,action){
   try{
     if(action==='clip'){
       await navigator.clipboard.writeText(text);

@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha21';
+const APP_VERSION = '1.0.0-alpha22';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -155,8 +155,11 @@ function toast(message){const el=document.getElementById('toast');el.textContent
 function pageHead(title,sub='',action=''){return `<header class="page-head"><div class="head-left"><button class="icon-btn" data-action="home" aria-label="Zurück zum Hauptmenü">${ic('arrow-left')}</button><div style="min-width:0"><div class="head-title">${esc(title)}</div>${sub?`<div class="subhead">${esc(sub)}</div>`:''}</div></div>${action}</header>`}
 function panelTitle(name,right=''){return `<div class="section-title"><h2>${name}</h2>${right}</div>`}
 function render(){
+  const draft=appNode.querySelector('#groceries input')?.value;
   const marketScroll=appNode.querySelector(".market")?.scrollTop;
   appNode.innerHTML=dayloPage();
+  const groceryInput=draft&&appNode.querySelector('#groceries input');
+  if(groceryInput)groceryInput.value=draft;
   checkReminders();paintCompanion();
   if(marketScroll&&screen==="market")appNode.querySelector(".market").scrollTop=marketScroll;
   renderModal();updateTimer();updateSaveStatus();refreshDailyChecks();
@@ -176,6 +179,7 @@ function go(next,back=false){
   if(next!=='today'&&history.state?.gymPage==='home')history.pushState({gymPage:'sub'},'');
   const previousScreen=screen;
   screen=next;modal=null;window.scrollTo(0,0);render();
+  if(previousScreen!==next&&(previousScreen==='market'||next==='market'))syncMarketLock();
   if(!back&&previousScreen!==next){
     window.scrollTo(0,scrollMemory.get(viewKey())||0);
     if(next==='training')resumeExercise();
@@ -461,7 +465,7 @@ async function importBackup(file){
    if(!imported.daylo)imported.daylo=structuredClone(data.daylo);
    clearTimeout(saveTimer);const before=data;currentList='';noteHistory=null;data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha21';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha22';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}finally{restoring=false;scheduleBackup()}
 }

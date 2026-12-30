@@ -38,3 +38,5 @@ Alpha 19 für main freigegeben. Der normale Screenshot-Button bleibt statisch. N
 Alpha 20 für main freigegeben. Jahres- und Monatsstatistik aus unveränderten Einsätzen berechnen, je Einsatz auf Cent runden. Filter nur im Arbeitsspeicher. Tests mit node tests/work.cjs.
 
 Alpha 21 auf dem Arbeitsbranch. Einkaufsverlauf lokal auf 100 Produktnamen begrenzen. Kochmodus hält nur bei sichtbarem Rezept den Bildschirm aktiv, über AndroidTools ab APK 21 oder über die Browser-API. Keine dauerhafte Änderung der Geräteeinstellungen. Bisherige Trainingswerte bleiben in den Satzfeldern.
+
+Alpha 22 einschließlich Alpha 21 für main freigegeben. Für Einkauf nur drei sichtbare Gruppen aus der bisherigen Route ableiten, alte Zuordnungen und Speicherformat erhalten. Leeren wirkt sofort auf alle Artikel der Einkaufsliste. Rückgängig hält die letzte geleerte Liste im Arbeitsspeicher bis zum nächsten Leeren oder Neustart. Teilen enthält ausschließlich offene Artikel. Die native Displayfunktion ab APK 21 ist im Einkaufsmodus aktiv, ältere Versionen verwenden die Browser-API.

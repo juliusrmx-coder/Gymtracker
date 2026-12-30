@@ -29,7 +29,7 @@ public class DayloExport extends Plugin {
         boolean whatsapp = call.getBoolean("whatsapp", false);
         if (whatsapp) send.setPackage("com.whatsapp");
         try {
-            getActivity().startActivity(whatsapp ? send : Intent.createChooser(send, "Notiz teilen"));
+            getActivity().startActivity(whatsapp ? send : Intent.createChooser(send, "Teilen"));
             call.resolve();
         } catch (android.content.ActivityNotFoundException e) {
             call.reject("WhatsApp nicht verfügbar. Bitte über Teilen eine andere App wählen.");

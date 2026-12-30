@@ -1,7 +1,7 @@
 {
   "name":"daylo",
   "private":true,
-  "version":"1.0.0-alpha21",
+  "version":"1.0.0-alpha22",
   "scripts":{
     "release:web":"node scripts/release.mjs",
     "test":"node --test tests/*.cjs",
