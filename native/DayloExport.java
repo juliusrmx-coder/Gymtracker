@@ -36,6 +36,18 @@ public class DayloExport extends Plugin {
         }
     }
 
+    @PluginMethod public void writeTrip(PluginCall call) {
+        if (call.getString("json") == null) {
+            call.reject("Reisemappe fehlt.");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("text/html")
+            .putExtra(Intent.EXTRA_TITLE, "Daylo-Reise.html");
+        startActivityForResult(call, intent, "saveDocument");
+    }
+
     @PluginMethod public void write(PluginCall call) {
         if (call.getString("json") == null) {
             call.reject("Sicherung fehlt.");

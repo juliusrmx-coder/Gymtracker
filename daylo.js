@@ -1,7 +1,7 @@
 'use strict';
 
 const tabs = [
-  ['today','home','Home'], ['lists','list','Listen'], ['notes','file','Notizen'],
+  ['today','home','Home'], ['lists','checks','Listen'], ['notes','compass','Reisen'],
   ['home','dumbbell','Gym'], ['more','grid','Mehr']
 ];
 let chosenDay = '',weekOffset=0;
@@ -43,7 +43,7 @@ function dayloPage() {
   const views = {notes:notesPage,more:morePage,today:todayPage,household:householdPage,lists:listsPage,recipes:recipePage,work:workPage,
     home:homeHTML,training:trainingHTML,plans:plansHTML,stats:statsHTML,
     calendar:calendarHTML,body:bodyHTML,settings:settingsHTML,detail:detailHTML};
-  const active = tabs.some(([id])=>id===screen)?screen:['household','recipes','work'].includes(screen)?'more':'home';
+  const active = screen==='notes'&&currentNote()&&!isJourney(currentNote())?'lists':tabs.some(([id])=>id===screen)?screen:['household','recipes','work'].includes(screen)?'more':'home';
   const links = [tabs[1],tabs[2],tabs[0],tabs[3],tabs[4]].map(([id,icon,label])=>
     `<button data-action="navigate" data-screen="${id}" ${active===id?'aria-current="page"':''}>${ic(icon)}${label}</button>`).join('');
   return `<header class="daybar"><strong>Daylo</strong><button data-do="find" aria-label="Suchen"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>
@@ -121,7 +121,7 @@ function todayPage(stripOnly=false) {
   const date=dayAt(key);
   const start=-(date.getDay()+6)%7;
   const tasks=sortedTasks();
-  const trips=(data.daylo.notes||[]).filter(n=>!n.deleted&&n.parts.some(p=>p.day));
+  const trips=(data.daylo.notes||[]).filter(n=>!n.deleted&&isJourney(n)&&n.parts.some(p=>p.day));
   const tripsOn=d=>trips.filter(n=>n.parts.some(p=>p.day===d));
   const strip=weekStrip(key,date,start,tasks,tripsOn);
   if(stripOnly)return strip;
@@ -168,9 +168,11 @@ function listsPage(){
         ${taskRows(items.filter(t=>!t.done),'Liste leer')}
         <details><summary>Abgehakt</summary>${taskRows(items.filter(t=>t.done),'Noch keine Einträge.')}</details>`}</main>`;
   }
-  const tasks=s.listTab==='tasks';
-  const tabs=`<div class="list-tabs"><button data-do="lists-tab" aria-pressed="${!tasks}">Listen</button>
+  const tasks=s.listTab==='tasks',collections=s.listTab==='collections';
+  const tabs=`<div class="list-tabs"><button data-do="lists-tab" aria-pressed="${!tasks&&!collections}">Listen</button>
+    <button data-do="collections" aria-pressed="${collections}">Sammlungen</button>
     <button data-do="tasks-tab" aria-pressed="${tasks}">Aufgaben</button></div>`;
+  if(collections)return collectionsPage(tabs);
   if(tasks){
     const g=taskGroups(sortedTasks(),today());
     return `<main class="daily">${tabs}
@@ -190,6 +192,7 @@ function listsPage(){
     }).join('')}</div></main>`;
 }
 function chooseListTab(tab){
+  activeFolder='';noteTrash=false;searching=false;noteId='';
   currentList='';
   data.daylo.listTab=tab;
   save();render();window.scrollTo(0,0);
@@ -216,6 +219,7 @@ function listNameDialog(name,copy=false){
       for(const item of items)s.tasks.push({title:item.title,list:title,priority:item.priority,done:''});
     }else{
       s.lists[s.lists.indexOf(name)]=title;
+      for(const n of s.notes||[])if(n.packingList===name)n.packingList=title;
       for(const item of items)item.list=title;
       if(currentList===name)currentList=title;
     }
@@ -248,7 +252,7 @@ function folderOptions(name){
   function change(title){
     s.noteFolders=(s.noteFolders||[]).filter(f=>f!==name);
     if(title)s.noteFolders.push(title);
-    for(const n of s.notes||[])if(n.folder===name)n.folder=title;
+    for(const n of s.notes||[])if(n.folder===name&&!isJourney(n))n.folder=title;
     if(activeFolder===name)activeFolder=title;
     if(noteHistory?.note.folder===title)noteHistory=null;
   }
@@ -269,6 +273,7 @@ function noteOptions(id){
   if(!n||n.deleted)return;
   optionsSheet(noteName(n),[
     ['Bearbeiten',()=>openNote(n,true)],
+    [isJourney(n)?'Zu Sammlungen verschieben':'Zu Reisen verschieben',()=>changeArea(n)],
     ['Duplizieren',()=>{
       const copy=structuredClone(n),now=Date.now();
       Object.assign(copy,{id:uid(),title:noteName(n)+' (Kopie)',created:now,updated:now,pin:false});
@@ -492,6 +497,7 @@ function dayAction({do:action,index,day,list}) {
     case 'select': currentList=list;window.scrollTo(0,0);return render();
     case 'manage-list': return manageList(currentList);
     case 'list-back':
+    case 'collections': return chooseListTab('collections');
     case 'lists-tab': return chooseListTab('lists');
     case 'tasks-tab': return chooseListTab('tasks');
     case 'list':
@@ -869,7 +875,7 @@ document.addEventListener('pointerup',finishGesture);
 document.addEventListener('pointercancel',finishGesture);
 
 function findAll(){
-  const d=sheet('Suche',field('','q','','autofocus placeholder="Aufgaben, Listen, Notizen, Rezepte"')+'<div class="hits"></div>');
+  const d=sheet('Suche',field('','q','','autofocus placeholder="Aufgaben, Listen, Reisen, Sammlungen, Rezepte"')+'<div class="hits"></div>');
   const s=data.daylo,input=d.querySelector('input'),hits=d.querySelector('.hits');
   const jumpList=name=>{go('lists');currentList=name;render()};
   input.oninput=()=>{
@@ -884,7 +890,7 @@ function findAll(){
     };
     s.lists.forEach(name=>add(name,'Liste',()=>jumpList(name)));
     s.tasks.forEach((t,i)=>add(t.title,t.list||'Aufgabe',()=>t.list?jumpList(t.list):editTask(i)));
-    (s.notes||[]).filter(n=>!n.deleted).forEach(n=>add(noteName(n),n.folder||'Notiz',()=>{
+    (s.notes||[]).filter(n=>!n.deleted).forEach(n=>add(noteName(n),n.folder||(isJourney(n)?'Reise':'Sammlung'),()=>{
       go('notes');noteTrash=false;openNote(n);
     },n.parts.flatMap(p=>[p.title,...p.blocks.filter(b=>!b.private).map(b=>b.text)]).join(' ')));
     s.recipes.forEach((r,i)=>add(r.title,'Rezept',()=>{go('recipes');document.querySelectorAll('.cookbook article')[i].scrollIntoView({block:'center'})}));
@@ -974,14 +980,14 @@ function receiveLink(url,caption=''){
   const d=sheet('Link teilen',recipeShareFields(recipeURL,caption)+
     '<small>Oder nur in Daylo speichern</small>'+field('Titel','title')+
     `<select class="field" name="dest">
-    <option value="new">Neue Notiz</option><option value="recipe">Rezeptsammlung</option>
-    ${notes.map((n,i)=>`<option value="${i}">${n.parts.some(p=>p.day)?'Reise':'Notiz'} · ${esc(noteName(n))}</option>`).join('')}</select>
+    <option value="new">Neue Sammlung</option><option value="idea">Neue Reiseidee</option><option value="recipe">Rezeptsammlung</option>
+    ${notes.map((n,i)=>`<option value="${i}">${isJourney(n)?'Reise':'Sammlung'} · ${esc(noteName(n))}</option>`).join('')}</select>
     <select name="part" class="field" hidden></select>`,f=>{
       const title=f.title.trim()||new URL(url).hostname;
       if(f.dest==='recipe'){state.recipes.push({title,url});go('recipes');return}
       const b={...noteBlock('link'),url,text:title};
       go('notes');noteTrash=false;
-      if(f.dest==='new')return createNote(title,[{...noteSection(),blocks:[b]}],'');
+      if(f.dest==='new'||f.dest==='idea')return createNote(title,[{...noteSection(),blocks:[b]}],'',f.dest==='idea'?'trip':'collection');
       const n=notes[+f.dest];
       if(!n.parts.length)n.parts.push(noteSection());
       beginHistory(n);n.parts[+f.part||0].blocks.push(b);touchNote(n);openNote(n,false,n.parts[+f.part||0].day);

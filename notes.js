@@ -5,15 +5,22 @@ const currentNote=()=>data.daylo.notes?.find(n=>n.id===noteId);
 const noteSection=(title='',day='')=>({title,day,blocks:[]});
 const noteBlock=(kind='text')=>({kind,text:'',url:'',time:'',price:'',done:false,private:false,
   stamp:kind==='stamp'?dateTime(Date.now()):''});
+function validJourneyPlace(p){
+  return p&&typeof p.name==='string'&&typeof p.id==='string'&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)
+    &&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180&&(!p.url||validLink(p.url));
+}
 function validNotes(s){
+  if(s.savedPlaces!==undefined&&(!Array.isArray(s.savedPlaces)||!s.savedPlaces.every(validJourneyPlace)))return false;
   if(s.noteStyle!==undefined&&!['plain','soft'].includes(s.noteStyle))return false;
   if(s.noteFolders!==undefined&&(!Array.isArray(s.noteFolders)||!s.noteFolders.every(f=>typeof f==='string')))return false;
   if(s.notes===undefined)return true;
   const str=v=>typeof v==='string';
   return Array.isArray(s.notes)&&s.notes.every(n=>n&&str(n.id)&&n.id&&str(n.title)&&str(n.folder)
+    &&(n.area===undefined||['trip','collection'].includes(n.area))
+    &&(n.cover===undefined||typeof n.cover==='string'&&n.cover.length<=600000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(n.cover))
     &&Number.isFinite(n.created)&&Number.isFinite(n.updated)&&Array.isArray(n.parts)
     &&n.parts.every(p=>p&&str(p.title)&&(!p.day||isoDate(p.day))&&Array.isArray(p.blocks)
-      &&p.blocks.every(b=>b&&Object.hasOwn(noteKinds,b.kind)&&['text','url','time','price','stamp'].every(k=>str(b[k]))
+      &&p.blocks.every(b=>b&&(b.place===undefined||validJourneyPlace(b.place))&&Object.hasOwn(noteKinds,b.kind)&&['text','url','time','price','stamp'].every(k=>str(b[k]))
         &&typeof b.private==='boolean'&&typeof b.done==='boolean')))
     &&new Set(s.notes.map(n=>n.id)).size===s.notes.length;
 }
@@ -83,27 +90,26 @@ function addFolder(n){
 function notesPage(){
   const s=data.daylo,n=currentNote();
   if(n)return `<main class="daily notes">${sharing?sharePage(n):editingNote?noteEditor(n,s):noteReader(n)}</main>`;
-  const folders=foldersFor(s);
+  return travelHome();
+}
+function collectionsPage(tabs){
+  const s=data.daylo;
+  const folders=foldersFor(s).filter(f=>s.noteFolders?.includes(f)||s.notes?.some(x=>!isJourney(x)&&x.folder===f));
   if(!folders.includes(activeFolder))activeFolder='';
-  const list=visibleNotes(s,activeFolder,noteTrash);
-  const title=noteTrash?'Papierkorb':activeFolder||'Notizen';
-  return `<main class="daily notes">
+  const list=visibleNotes(s,activeFolder,noteTrash).filter(n=>noteTrash||!isJourney(n));
+  const title=noteTrash?'Papierkorb':activeFolder||'Sammlungen';
+  return `<main class="daily notes collections">${tabs}
     <div class="note-row">${activeFolder||noteTrash?nb('all',ic('arrow-left')):''}<h1>${esc(title)}</h1>
     <button data-note="search" aria-label="Suchen"><svg class="ic" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></div>
-    ${searching?'<input id="note-search" class="field" placeholder="Notizen durchsuchen">':''}
-    ${noteTrash?'':`<div class="note-row">${nb('new',ic('plus','sm')+' Neue Notiz','btn')}${nb('trip',ic('calendar','sm')+' Reise','btn secondary')}</div>
-    <form id="new-trip" class="panel" hidden><h2>Reise planen</h2>
-      <input class="field" placeholder="Reiseziel" name="destination" required>
-      <div class="note-row"><label>Von<input class="field" type="date" name="from" required></label>
-      <label>Bis (optional)<input class="field" type="date" name="until"></label></div>
-      <button class="btn full">Tagesabschnitte erstellen</button></form>
-    ${activeFolder||searching?'':`<div class="note-row"><h2>Ordner</h2>${nb('folder','+ Ordner')}</div>
+    ${searching?'<input id="note-search" class="field" placeholder="Sammlungen durchsuchen">':''}
+    ${noteTrash?'':`<div class="note-row">${nb('new',ic('plus','sm')+' Sammlung','btn')}${nb('folder','+ Ordner')}</div>
+    ${activeFolder||searching||!folders.length?'':`<div class="note-row"><h2>Ordner</h2></div>
       <div class="folder-grid">${folders.map((f,i)=>`<button data-note="filter" data-folder="${esc(f)}">${folderGlyph(i)}<span>${esc(f)}</span><small>${list.filter(x=>x.folder===f).length}</small></button>`).join('')}</div>`}`}
-    <div class="note-row"><h2>${activeFolder||noteTrash?'Einträge':'Alle Notizen'}</h2><select id="note-sort" aria-label="Sortieren nach">${Object.entries(sorts).map(([v,t])=>`<option value="${v}" ${s.noteSort===v?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="note-row"><h2>${activeFolder||noteTrash?'Einträge':'Alle Sammlungen'}</h2><select id="note-sort" aria-label="Sortieren nach">${Object.entries(sorts).map(([v,t])=>`<option value="${v}" ${s.noteSort===v?'selected':''}>${t}</option>`).join('')}</select></div>
     <div class="note-list">${list.map(x=>`<div class="note-card" data-nid="${esc(x.id)}">
-      <button data-note="open"><strong>${x.pin?'★ ':''}${esc(noteName(x))}</strong>
-      <small>${esc([x.folder||'Notizen',travelRange(x).label].filter(Boolean).join(' · '))}</small></button>
-      ${noteTrash?nb('restore','Wiederherstellen'):ic('chevron-right','sm')}</div>`).join('')||'<p>Noch keine Notizen.</p>'}</div>
+      <button data-note="open"><strong>${x.pin?'★ ':''}${esc(noteName(x)).replace(/(Geburtstags|Weihnachts|Geschenk)(?=wünsche|ideen)/gi,'$1&shy;')}</strong>
+      <small>${esc([x.folder,travelRange(x).label,x.parts.flatMap(p=>p.blocks).find(b=>!b.private&&b.text)?.text.slice(0,55)].filter(Boolean).join(' · '))}</small></button>
+      ${noteTrash?nb('restore','Wiederherstellen'):ic('chevron-right','sm')}</div>`).join('')||'<p>Noch keine Einträge.</p>'}</div>
     ${noteTrash||activeFolder?'':nb('trash','Papierkorb','muted')}</main>`;
 }
 const menu=(title,body)=>`<details class="nmenu"><summary aria-label="${title}">•••</summary><div>${body}</div></details>`;
@@ -168,10 +174,10 @@ function editTravelDates(n){
 }
 // Read mode is a projection. Never rewrite a saved plan to format it.
 function noteToolbar(n){
-  return `<div class="note-row note-tools">${editingNote?historyButtons(n):nb('back','‹ Notizen')}
+  return `<div class="note-row note-tools">${editingNote?historyButtons(n):nb('back',isJourney(n)?'‹ Reisen':'‹ Sammlungen')}
     <span class="note-saved" role="status" style="flex:1"></span>${nb('share','Teilen')}
     ${editingNote?nb('finish','Fertig','mode-switch'):nb('modify','Bearbeiten','mode-switch')}
-    ${editingNote?menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+nb('remove','In Papierkorb')):''}</div>`;
+    ${editingNote?menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+nb('area',isJourney(n)?'Zu Sammlungen':'Zu Reisen')+nb('remove','In Papierkorb')):''}</div>`;
 }
 function linkLabel(url,title){
   return title.trim()&&title.trim()!==url.trim()?title.trim():new URL(url).hostname.replace(/^www\./,'');
@@ -201,8 +207,9 @@ function noteReader(n){
   const range=travelRange(n).label;
   return `${noteToolbar(n)}
     <div><h1>${esc(n.title.trim()||'Ohne Titel')}</h1>
-    <div class="note-row travel-meta"><small>${esc(n.folder||'Notizen')}</small>
-      ${range||n.folder==='Reisen'?dateButton(n):''}</div></div>
+    <div class="note-row travel-meta"><small>${esc(n.folder||(isJourney(n)?'Reisen':'Sammlungen'))}</small>
+      ${isJourney(n)?dateButton(n):''}</div></div>
+    ${isJourney(n)?journeyTools(n):''}
     ${n.parts.map((p,i)=>{
       const day=p.day&&dayAt(p.day);
       const title=day?day.toLocaleDateString('de-DE',{weekday:'long'}):p.title;
@@ -237,7 +244,7 @@ function noteEditor(n,s){
     <input class="ntitle" placeholder="Titel" data-nfield="title" value="${esc(n.title)}">
     <div class="note-row travel-meta"><select aria-label="Ordner" id="note-folder"><option value="">Ohne Ordner</option>
     ${foldersFor(s).map(f=>`<option value="${esc(f)}" ${f===n.folder?'selected':''}>${esc(f)}</option>`).join('')}
-    <option data-add>+ Neuer Ordner</option></select>${dateButton(n)}</div>
+    <option data-add>+ Neuer Ordner</option></select>${isJourney(n)?dateButton(n):''}</div>
     ${n.parts.map((p,i)=>`<section class="paper" data-part="${i}">
       ${n.parts.length>1||p.day||p.title||p.fold?`<div class="note-row">
       ${p.day?`<input aria-label="Datum" type="date" data-nfield="day" value="${esc(p.day)}">`:''}
@@ -297,6 +304,10 @@ async function shareDayloText(text,action){
   }catch(e){if(e.name!=='AbortError')toast(action==='clip'?'Bitte Vorschau markieren und kopieren.':e.message)}
 }
 function openNote(n,editing=false,focusDay=today()){
+  const previous=currentNote();
+  if(n&&screen==='lists'){currentList='';screen='notes'}
+  if(!n&&previous&&!isJourney(previous)){screen='lists';data.daylo.listTab='collections';currentList=''}
+  if(n&&isJourney(n)){journeyView='trips';activeFolder='';noteTrash=false}
   if(noteHistory?.note!==n)noteHistory=null;
   editingNote=editing;
   searching=false;
@@ -308,8 +319,8 @@ function openNote(n,editing=false,focusDay=today()){
     if(el){el.open=true;if(index>0)el.scrollIntoView({block:'start'})}
   }
 }
-function createNote(title,parts,folder=activeFolder){
-  const n={id:uid(),title,folder,created:Date.now(),updated:Date.now(),parts};
+function createNote(title,parts,folder=activeFolder,area){
+  const n={id:uid(),title,folder,area,created:Date.now(),updated:Date.now(),parts};
   (data.daylo.notes??=[]).push(n);save();openNote(n,true);
   document.querySelector('.notes textarea')?.focus();
 }
@@ -478,7 +489,8 @@ document.addEventListener('click',e=>{
   if(a==='all'||a==='filter'){activeFolder=el.dataset.folder||'';noteTrash=false;return openNote()}
   if(a==='search'){searching=!searching;render();document.getElementById('note-search')?.focus();return}
   if(a==='section')return editPart(n,p);
-  if(a==='new')return createNote('',[{...noteSection(),blocks:[noteBlock()]}]);
+  if(a==='area'){editingNote=false;return changeArea(n)}
+  if(a==='new')return createNote('',[{...noteSection(),blocks:[noteBlock()]}],activeFolder,'collection');
   if(a==='trip'){const form=document.querySelector('#new-trip');form.hidden=!form.hidden;return}
   if(a==='trash'){noteTrash=!noteTrash;return openNote()}
   if(a==='open'||a==='restore'){
