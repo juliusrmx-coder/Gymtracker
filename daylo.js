@@ -14,7 +14,7 @@ function initialDaylo() {
 }
 
 function validateDaylo(state) {
-  const valid = state?.version === 1 && validNotes(state) && validMarket(state.market) && validHousehold(state.household) && ['auto','light','dark'].includes(state.theme)
+  const valid = state?.version === 1 && (state.locked===undefined||validLocks(state.locked)) && validNotes(state) && validMarket(state.market) && validHousehold(state.household) && ['auto','light','dark'].includes(state.theme)
     && Array.isArray(state.lists) && state.lists.every(v=>typeof v==='string')
     && state.lists.includes('Einkauf')
     && Array.isArray(state.tasks) && state.tasks.every(t=>typeof t?.title==='string'
@@ -189,7 +189,7 @@ function listsPage(){
       return `<button data-do="select" data-list="${esc(l)}">${ic(l==='Einkauf'?'basket':'list')}
         <span>${l==='Einkauf'?'Einkaufsliste':esc(l)}<small>${items.length?items.filter(t=>!t.done).length+' offen':'Noch keine Einträge'}</small></span>
         ${ic('chevron-right','sm')}</button>`;
-    }).join('')}</div></main>`;
+    }).join('')}${privateTiles('list')}</div></main>`;
 }
 function chooseListTab(tab){
   activeFolder='';noteTrash=false;searching=false;noteId='';
@@ -231,6 +231,7 @@ function manageList(name){
   if(name==='Einkauf')return optionsSheet('Einkaufsliste',[
     ['Artikel hinzufügen',()=>dayAction({do:'shopping'})],['Einstellungen',editRoute]]);
   optionsSheet(name,[
+    ['Passwortschutz',()=>passwordSheet('list',name)],
     ['Umbenennen',()=>listNameDialog(name)],
     ['Duplizieren',()=>listNameDialog(name,true)],
     ['Löschen',()=>{
@@ -273,6 +274,7 @@ function noteOptions(id){
   if(!n||n.deleted)return;
   optionsSheet(noteName(n),[
     ['Bearbeiten',()=>openNote(n,true)],
+    ...(!isJourney(n)?[['Passwortschutz',()=>passwordSheet('collection',n.id)]]:[]),
     [isJourney(n)?'Zu Sammlungen verschieben':'Zu Reisen verschieben',()=>changeArea(n)],
     ['Duplizieren',()=>{
       const copy=structuredClone(n),now=Date.now();
@@ -496,7 +498,7 @@ function dayAction({do:action,index,day,list}) {
     case 'undo': return purchase();
     case 'select': currentList=list;window.scrollTo(0,0);return render();
     case 'manage-list': return manageList(currentList);
-    case 'list-back':
+    case 'list-back':return chooseListTab('lists');
     case 'collections': return chooseListTab('collections');
     case 'lists-tab': return chooseListTab('lists');
     case 'tasks-tab': return chooseListTab('tasks');

@@ -109,8 +109,8 @@ function collectionsPage(tabs){
     <div class="note-list">${list.map(x=>`<div class="note-card" data-nid="${esc(x.id)}">
       <button data-note="open"><strong>${x.pin?'★ ':''}${esc(noteName(x)).replace(/(Geburtstags|Weihnachts|Geschenk)(?=wünsche|ideen)/gi,'$1&shy;')}</strong>
       <small>${esc([x.folder,travelRange(x).label,x.parts.flatMap(p=>p.blocks).find(b=>!b.private&&b.text)?.text.slice(0,55)].filter(Boolean).join(' · '))}</small></button>
-      ${noteTrash?nb('restore','Wiederherstellen'):ic('chevron-right','sm')}</div>`).join('')||'<p>Noch keine Einträge.</p>'}</div>
-    ${noteTrash||activeFolder||searching?'':legacyBookmarks(s)}
+      ${noteTrash?nb('restore','Wiederherstellen'):ic('chevron-right','sm')}</div>`).join('')||(!noteTrash&&!activeFolder&&s.locked?.some(r=>r.kind==='collection')?'':'<p>Noch keine Einträge.</p>')}</div>
+    ${noteTrash||activeFolder||searching?'':'<div class="list-index">'+privateTiles('collection')+'</div>'+legacyBookmarks(s)}
     ${noteTrash||activeFolder?'':nb('trash','Papierkorb','muted')}</main>`;
 }
 const menu=(title,body)=>`<details class="nmenu"><summary aria-label="${title}">•••</summary><div>${body}</div></details>`;
@@ -178,7 +178,7 @@ function noteToolbar(n){
   return `<div class="note-row note-tools">${editingNote?historyButtons(n):nb('back',isJourney(n)?'‹ Reisen':'‹ Sammlungen')}
     <span class="note-saved" role="status" style="flex:1"></span>${nb('share','Teilen')}
     ${editingNote?nb('finish','Fertig','mode-switch'):nb('modify','Bearbeiten','mode-switch')}
-    ${editingNote?menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+nb('area',isJourney(n)?'Zu Sammlungen':'Zu Reisen')+nb('remove','In Papierkorb')):''}</div>`;
+    ${editingNote?menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+(isJourney(n)?'':nb('protect','Passwortschutz'))+nb('area',isJourney(n)?'Zu Sammlungen':'Zu Reisen')+nb('remove','In Papierkorb')):''}</div>`;
 }
 function linkLabel(url,title){
   return title.trim()&&title.trim()!==url.trim()?title.trim():new URL(url).hostname.replace(/^www\./,'');
@@ -490,6 +490,7 @@ document.addEventListener('click',e=>{
   if(a==='all'||a==='filter'){activeFolder=el.dataset.folder||'';noteTrash=false;return openNote()}
   if(a==='search'){searching=!searching;render();document.getElementById('note-search')?.focus();return}
   if(a==='section')return editPart(n,p);
+  if(a==='protect')return passwordSheet('collection',n.id);
   if(a==='area'){editingNote=false;return changeArea(n)}
   if(a==='new')return createNote('',[{...noteSection(),blocks:[noteBlock()]}],activeFolder,'collection');
   if(a==='trip'){const form=document.querySelector('#new-trip');form.hidden=!form.hidden;return}
