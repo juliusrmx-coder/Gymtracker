@@ -237,9 +237,10 @@ function manageList(name){
     ['Löschen',()=>{
       const count=s.tasks.filter(t=>t.list===name).length;
       if(!confirm(`Liste „${name}“ und alle zugehörigen Einträge (${count}) löschen?`))return;
+      const position=s.lists.indexOf(name);
       const deleted=s.tasks.filter(t=>t.list===name);
       undoBar('Liste gelöscht',()=>{
-        if(!s.lists.includes(name))s.lists.push(name);
+        if(!s.lists.includes(name))s.lists.splice(position,0,name);
         s.tasks.push(...deleted);
       });
       s.lists=s.lists.filter(l=>l!==name);
@@ -265,7 +266,12 @@ function folderOptions(name){
     })],
     ['Ordner löschen',()=>{
       if(!confirm(`Ordner „${name}“ löschen? Die Notizen bleiben ohne Ordner erhalten.`))return;
+      const members=(s.notes||[]).filter(n=>n.folder===name&&!isJourney(n));
       change('');save();render();
+      undoBar('Ordner gelöscht',()=>{
+        if(!s.noteFolders.includes(name))s.noteFolders.push(name);
+        for(const n of members)if(!n.folder&&!isJourney(n))n.folder=name;
+      });
     }]
   ]);
 }
@@ -281,7 +287,7 @@ function noteOptions(id){
       Object.assign(copy,{id:uid(),title:noteName(n)+' (Kopie)',created:now,updated:now,pin:false});
       s.notes.push(copy);save();render();
     }],
-    ['In den Papierkorb',()=>{n.deleted=true;save();render();toast('In den Papierkorb verschoben.')}]
+    ['In den Papierkorb',()=>{trashNote(n);render()}]
   ]);
 }
 const holdSelector='[data-do="select"],[data-do="task"][data-index],.note-card,.folder-grid [data-folder],.cookbook article,[data-do="shift"][data-index]';
@@ -771,18 +777,25 @@ function resumeExercise(){
   const i=data.activeSession?.entries.indexOf(lastExercise);
   if(i>=0)document.querySelector(`.done-box[data-index="${i}"],[data-do=expand][data-index="${i}"]`)?.closest('.exercise-card,.job')?.scrollIntoView({block:'center'});
 }
-function undoBar(message,restore){
+function trashNote(n){
+  n.deleted=true;save();
+  undoBar('Im Papierkorb',()=>{n.deleted=false});
+}
+function undoBar(message,restore,editor=null){
   document.getElementById('undo15')?.remove();
   const state=data.daylo,bar=document.createElement('div');
   bar.id='undo15';bar.setAttribute('role','status');
   const btn=document.createElement('button');btn.textContent='Rückgängig';
-  bar.append(message,btn);document.body.append(bar);
+  btn.type='button';
+  bar.append(message,btn);(editor||document.body).append(bar);
+  const end=Date.now()+5000;
   btn.onclick=()=>{
+    if(!bar.isConnected||Date.now()>=end||data.daylo!==state)return;
     bar.remove();
-    if(data.daylo!==state)return;
+    if(editor){restore();return}
     restore();save();render();
   };
-  setTimeout(()=>bar.remove(),5500);
+  setTimeout(()=>bar.remove(),5000);
 }
 async function markRow(i,done){
   const rows=data.daylo.tasks,t=rows[i];

@@ -385,6 +385,7 @@ function touchNote(n,input=null){
 }
 function stepNote(n,delta){
   const h=beginHistory(n),index=h.index+delta;
+  document.querySelector('#undo15')?.remove();
   if(!h.states[index])return;
   const snapshot=JSON.parse(h.states[index]);
   h.index=index;h.last=null;
@@ -502,7 +503,7 @@ document.addEventListener('click',e=>{
     return openNote(x);
   }
   if(a==='back')return openNote();
-  if(a==='remove'){n.deleted=true;save();return openNote()}
+  if(a==='remove'){trashNote(n);return openNote()}
   if(a==='share'||a==='edit'){sharing=a==='share';hiddenParts.clear();window.scrollTo(0,0);return render()}
   if(['whole','onlyToday','choose'].includes(a)){
     hiddenParts.clear();
@@ -516,7 +517,11 @@ document.addEventListener('click',e=>{
   if(a==='fold')p.fold=!p.fold;
   if(a==='delete'){
     if(!confirm((b?'Block':'Abschnitt mit allen Blöcken')+' löschen?'))return;
-    rows.splice(index,1);
+    const [item]=rows.splice(index,1);
+    undoBar(b?'Block gelöscht':'Abschnitt gelöscht',()=>{
+      if(rows!==n.parts&&!n.parts.some(part=>part.blocks===rows))return;
+      rows.splice(index,0,item);touchNote(n);
+    });
   }
   if(a==='copy')rows.splice(index+1,0,structuredClone(b));
   if(a==='up'||a==='down'){

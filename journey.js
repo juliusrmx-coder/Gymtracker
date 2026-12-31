@@ -122,7 +122,12 @@ document.addEventListener('click',e=>{
     case 'extras':return travelOptions(n);
     case 'area':d.close();return changeArea(n);
     case 'cover':return d.querySelector('input').click();
-    case 'removeCover':delete n.cover;touchNote(n);d.close();return render();
+    case 'removeCover':{
+      const cover=n.cover;
+      delete n.cover;touchNote(n);d.close();
+      undoBar('Bild entfernt',()=>{if(!n.cover){n.cover=cover;touchNote(n)}});
+      return render();
+    }
     case 'offline':d.close();return offlineTrip(n);
   }
 });

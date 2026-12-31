@@ -48,3 +48,5 @@ Alpha 24 für main freigegeben. Reisen bleiben ein einfacher Planer mit eigenen 
 Alpha 25 für main freigegeben. Passwortschutz für freie Listen und Sammlungen unter daylo.locked. Titel und Inhalte verschlüsseln, auch in lokalen Sicherungen bei gleichem Listennamen oder gleicher Sammlungs-ID. Frühere externe Exporte bleiben unverändert. Kein Passwortreset. Private Änderungen vor dem App-Wechsel mit „Speichern & sperren“ sichern. Tests mit node tests/private.cjs.
 
 Alpha 26 für main freigegeben. Neue private Listen und Sammlungen mit 4 bis 12 Ziffern schützen, führende Nullen erhalten. Verschlüsselte Einträge Version 1 mit bisherigem Passwort öffnen und nur auf Wunsch auf Version 2 umstellen. Frühere Sicherungen behalten den damaligen Schutz. Browser-Test mit Alpha-25-Verschlüsselung, PIN-Wechsel und Neustart bestanden.
+
+Alpha 27 für main freigegeben. Rückgängig für die letzte Aktion fünf Sekunden lang, private Eingaben nur im offenen Dialog. releaseNotes in app.js je Version um kurze Funktionsänderungen ergänzen, aktuellste zuerst. Einmalige Anzeige beim Versionswechsel und Verlauf ab Alpha 15 in Einstellungen. Browser-Test und Offline-Neustart bestanden.

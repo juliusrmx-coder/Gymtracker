@@ -46,3 +46,33 @@ test('Programmpunkte können den Tag wechseln, Metadaten bleiben erhalten',()=>{
   assert.equal(s.relocateBlock(n,1,0,4,0),false);
   assert.equal(n.parts[1].blocks.length,2);
 });
+test('Neuerungen passen zur App-Version und erscheinen nur einmal nach einem Update',()=>{
+  const source=fs.readFileSync('app.js','utf8');
+  const current=Number(require('../package.json').version.split('alpha')[1]);
+  const seen=new Map();
+  let opens=0;
+  const ctx={document:{addEventListener:noop,querySelector:()=>null},storageMethod:'indexeddb',esc:x=>x,
+    localStorage:{getItem:k=>seen.get(k),setItem:(k,v)=>seen.set(k,v)},
+    sheet:()=>{opens++;return {querySelector:()=>({})}}};
+  vm.runInNewContext(source.slice(source.indexOf('const releaseNotes='),source.indexOf('async function initialize()')),ctx);
+  assert.match(ctx.newsSettings(),new RegExp('Alpha '+current+'<'));
+  ctx.showReleaseNews(undefined);
+  ctx.showReleaseNews('1.0.0-alpha'+current);
+  assert.equal(opens,0);
+  for(let i=0;i<2;i++)ctx.showReleaseNews('1.0.0-alpha'+(current-1));
+  assert.equal(opens,1);
+});
+test('Rückgängig stellt nur die letzte Löschung innerhalb von fünf Sekunden wieder her',()=>{
+  const s=setup();
+  let bar,timer;
+  s.data={daylo:{}};
+  s.document.getElementById=()=>bar;
+  s.document.createElement=()=>({setAttribute:noop,append(_,btn){this.btn=btn},remove(){this.isConnected=false}});
+  s.document.body={append(b){bar=b;b.isConnected=true}};
+  s.setTimeout=(fn,ms)=>{assert.equal(ms,5000);timer=fn};
+  const a={},b={};
+  s.trashNote(a);const old=bar;
+  s.trashNote(b);old.btn.onclick();assert.equal(a.deleted,true);
+  bar.btn.onclick();assert.equal(b.deleted,false);
+  s.trashNote(b);timer();bar.btn.onclick();assert.equal(b.deleted,true);
+});

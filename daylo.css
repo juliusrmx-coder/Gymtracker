@@ -567,3 +567,15 @@ body:has(.forward,.reverse){overflow-x:clip}
 .private-add{justify-content:space-between}
 .private-dialog [role=alert]{color:var(--red);font-size:14px}
 .private-dialog [role=alert]:empty{display:none}
+
+.release-entry small,.release-log .panel summary{color:var(--green);font-weight:600}
+.release-entry h3{margin:4px 0 7px;font-size:16px}
+.release-entry ul{padding:0;margin:0;list-style:none;font-size:14px;line-height:1.5}
+.release-entry li+li{margin-top:9px}
+.release-log .release-entry{padding:14px 0;border-bottom:1px solid var(--line)}
+.release-log .panel>.release-entry:first-child{padding-top:0}
+.release-log .panel summary{cursor:pointer;padding:14px 0 2px}
+#undo15{max-width:calc(100vw - 20px);white-space:normal;font-size:14px;padding:4px 12px}
+#undo15 button{min-height:44px;font-weight:600}
+.private-dialog #undo15{position:sticky;bottom:0;transform:none;width:fit-content;margin:6px auto;left:auto}
+.release-log{scroll-margin-top:calc(12px + var(--daylo-top,0px))}

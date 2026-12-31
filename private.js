@@ -181,7 +181,11 @@ function privateEditor(record,value,key){
         const extra=document.createElement('small');extra.textContent=[item.time,item.stamp,item.price&&item.price+' €',item.private?'Privat':''].filter(Boolean).join(' · ');fields.append(extra);
       }
       const del=document.createElement('button');del.type='button';del.innerHTML=ic('trash');del.ariaLabel='Eintrag entfernen';
-      del.onclick=()=>{if(confirm('Eintrag entfernen?')){items.splice(items.indexOf(item),1);draw()}};
+      del.onclick=()=>{if(confirm('Eintrag entfernen?')){
+        const pos=items.indexOf(item);
+        items.splice(pos,1);draw();
+        undoBar('Eintrag gelöscht',()=>{items.splice(pos,0,item);draw()},d);
+      }};
       wrap.append(del);container.append(wrap);
     }
     if(list)value.items.forEach(t=>row(value.items,t));
