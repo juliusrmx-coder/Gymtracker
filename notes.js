@@ -178,7 +178,7 @@ function noteToolbar(n){
   return `<div class="note-row note-tools">${editingNote?historyButtons(n):nb('back',isJourney(n)?'‹ Reisen':'‹ Sammlungen')}
     <span class="note-saved" role="status" style="flex:1"></span>${nb('share','Teilen')}
     ${editingNote?nb('finish','Fertig','mode-switch'):nb('modify','Bearbeiten','mode-switch')}
-    ${editingNote?menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+(isJourney(n)?'':nb('protect','Passwortschutz'))+nb('area',isJourney(n)?'Zu Sammlungen':'Zu Reisen')+nb('remove','In Papierkorb')):''}</div>`;
+    ${editingNote?menu('Notizoptionen',nb('pin',n.pin?'Loslösen':'Anheften')+(isJourney(n)?'':nb('protect','PIN-Schutz'))+nb('area',isJourney(n)?'Zu Sammlungen':'Zu Reisen')+nb('remove','In Papierkorb')):''}</div>`;
 }
 function linkLabel(url,title){
   return title.trim()&&title.trim()!==url.trim()?title.trim():new URL(url).hostname.replace(/^www\./,'');

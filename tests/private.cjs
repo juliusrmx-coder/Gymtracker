@@ -25,3 +25,18 @@ test('Historical snapshots retain their own values and other lists',async()=>{
   }
   assert.notEqual(next[0].backup.data.daylo.locked[0].iv,next[1].backup.data.daylo.locked[0].iv);
 });
+test('PIN preserves leading zeros, rejects invalid lengths and letters',()=>{
+  for(const pin of ['0012','00123','001234','012345678901'])assert.ok(s.validPin(pin));
+  for(const pin of ['123','0123456789012',' 123456','12345a',123456])assert.ok(!s.validPin(pin));
+});
+test('Legacy passwords and new PIN records use distinct authenticated versions',async()=>{
+  const salt=btoa('abcdefghijklmnop'),key=await s.lockKey('test only',salt);
+  const old=await s.sealRecord('collection',{title:'privat'},key,salt,1);
+  const pinKey=await s.lockKey('001234',salt);
+  const current=await s.sealRecord(old.kind,await s.readRecord(old,key),pinKey,salt);
+  assert.ok(s.validLocks([old,current]));
+  assert.equal(current.version,2);
+  assert.equal((await s.readRecord(current,pinKey)).title,'privat');
+  await assert.rejects(s.readRecord({...current,version:1},pinKey));
+  assert.ok(!s.validLocks([{...current,version:3}]));
+});

@@ -10,7 +10,7 @@ function toBase64(bytes){
 const fromBase64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
 function validLocks(rows){
   const encoded=x=>typeof x==='string'&&x.length%4===0&&/^[A-Za-z0-9+/]+={0,2}$/.test(x);
-  return rows===undefined||Array.isArray(rows)&&rows.every(r=>r?.version===1&&['list','collection'].includes(r.kind)
+  return rows===undefined||Array.isArray(rows)&&rows.every(r=>[1,2].includes(r?.version)&&['list','collection'].includes(r.kind)
     &&encoded(r.salt)&&r.salt.length===24&&encoded(r.iv)&&r.iv.length===16&&encoded(r.box)&&r.box.length>=24);
 }
 async function lockKey(password,salt){
@@ -19,10 +19,10 @@ async function lockKey(password,salt){
     seed,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
 function lockParams(r){
-  return {name:'AES-GCM',iv:fromBase64(r.iv),additionalData:lockText.encode('daylo-private-v1:'+r.kind)};
+  return {name:'AES-GCM',iv:fromBase64(r.iv),additionalData:lockText.encode('daylo-private-v'+r.version+':'+r.kind)};
 }
-async function sealRecord(kind,value,key,salt){
-  const r={version:1,kind,salt,iv:toBase64(crypto.getRandomValues(new Uint8Array(12)))};
+async function sealRecord(kind,value,key,salt,version=2){
+  const r={version,kind,salt,iv:toBase64(crypto.getRandomValues(new Uint8Array(12)))};
   r.box=toBase64(new Uint8Array(await crypto.subtle.encrypt(lockParams(r),key,lockText.encode(JSON.stringify(value)))));
   return r;
 }
@@ -32,7 +32,7 @@ async function readRecord(r,key){
 }
 function privateTiles(kind){
   let count=0;
-  return (data.daylo.locked||[]).map((r,i)=>r.kind!==kind?'':`<button type="button" class="vault-tile" data-unlock="${i}">${ic('lock')}<span>${kind==='list'?'Private Liste':'Private Sammlung'} ${++count}<small>Passwort erforderlich</small></span>${ic('chevron-right','sm')}</button>`).join('');
+  return (data.daylo.locked||[]).map((r,i)=>r.kind!==kind?'':`<button type="button" class="vault-tile" data-unlock="${i}">${ic('lock')}<span>${kind==='list'?'Private Liste':'Private Sammlung'} ${++count}<small>${r.version===2?'PIN':'Passwort'} erforderlich</small></span>${ic('chevron-right','sm')}</button>`).join('');
 }
 function privateContent(s,kind,id){
   if(kind==='list'){
@@ -100,21 +100,28 @@ function guardContent(kind,id,key,salt,d){
   archiveWork=job.catch(()=>false);
   return job;
 }
-function passwordSheet(kind,id,record){
+function validPin(value){
+  return typeof value==='string'&&/^[0-9]{4,12}$/.test(value);
+}
+function passwordSheet(kind,id,record,change){
   if(!window.crypto?.subtle||storageMethod==='memory')return toast('Sicherer lokaler Speicher ist nicht verfügbar.');
-  const setup=!record;
-  const d=sheet(setup?'Passwortschutz':'Entsperren',`
-    ${setup?'<small>Titel und Inhalte werden verschlüsselt. Wähle ein eigenes Passwort mit mindestens 8 Zeichen. Ohne Passwort gibt es keine Wiederherstellung.</small>':''}
-    <label>Passwort<input class="field" type="password" name="secret" autocomplete="${setup?'new':'current'}-password" required autofocus></label>
-    ${setup?'<label>Passwort wiederholen<input class="field" type="password" name="repeat" autocomplete="new-password" required></label><small>Lokale Sicherungen mit derselben Listenbezeichnung bzw. Sammlungs-ID werden mitgeschützt. Frühere Exporte und Kopien bleiben unverändert.</small>':''}
-    <strong role="alert"></strong><button class="btn full">${setup?'Schützen':'Öffnen'}</button>`);
+  const setup=!record,pin=setup||record.version===2,label=pin?'PIN':'Passwort';
+  const attrs=pin?'inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12"':'';
+  const d=sheet(setup?'PIN festlegen':'Entsperren',`
+    ${setup?'<small>Wähle 4 bis 12 Ziffern. Titel und Inhalte werden verschlüsselt. Ohne PIN ist keine Wiederherstellung möglich.</small>':''}
+    <label>${label}<input class="field" type="password" name="secret" ${attrs} autocomplete="${pin?'off':'current-password'}" required autofocus></label>
+    ${setup?`<label>PIN wiederholen<input class="field" type="password" name="repeat" ${attrs} autocomplete="off" required></label>
+    <small>${change?'Ältere Sicherungen behalten ihren bisherigen Schutz.':'Passende lokale Sicherungen werden mitgeschützt. Frühere Exporte bleiben unverändert.'}</small>`:''}
+    <strong role="alert"></strong><button class="btn full">${setup?'PIN speichern':'Öffnen'}</button>`);
   d.classList.add('private-dialog');
   const f=d.querySelector('form'),err=f.querySelector('[role=alert]'),submit=f.querySelector('.btn');
+  f.noValidate=true;
   f.onsubmit=async e=>{
     e.preventDefault();if(submit.disabled)return;
     const pw=f.elements.secret.value;
-    if(setup&&(pw.trim().length<8||pw!==f.elements.repeat.value)){
-      err.textContent=pw.trim().length<8?'Bitte mindestens 8 Zeichen wählen.':'Die Passwörter stimmen nicht überein.';return;
+    if(pin&&!validPin(pw)){err.textContent='Bitte 4 bis 12 Ziffern eingeben.';return}
+    if(setup&&pw!==f.elements.repeat.value){
+      err.textContent='Die PINs stimmen nicht überein.';return;
     }
     submit.disabled=true;err.textContent='';
     try{
@@ -122,6 +129,10 @@ function passwordSheet(kind,id,record){
       const key=await lockKey(pw,salt);
       if(!d.open||document.hidden)return;
       if(setup){
+        if(change){
+          if(!await change(key,salt,d))throw Error();
+          d.close();return;
+        }
         if(!await guardContent(kind,id,key,salt,d))return;
         d.close();toast('Geschützt');
       }else{
@@ -130,7 +141,7 @@ function passwordSheet(kind,id,record){
         d.close();privateEditor(record,value,key);
       }
     }catch{
-      err.textContent=setup?'Speichern fehlgeschlagen. Schutz nicht eingerichtet.':'Passwort falsch oder Daten beschädigt.';
+      err.textContent=setup?'Speichern fehlgeschlagen. Schutz nicht eingerichtet.':label+' falsch oder Daten beschädigt.';
       f.reset();f.elements.secret.focus();
     }finally{submit.disabled=false}
   };
@@ -144,7 +155,8 @@ function privateEditor(record,value,key){
     ${list?'':'<button type="button" data-more="link">＋ Link</button>'}</div>
     <small>Speichere Änderungen vor dem Schließen oder App-Wechsel. Beim Verlassen wird sofort gesperrt.</small>
     <strong role="alert"></strong><button class="btn full">Speichern & sperren</button>
-    <button type="button" data-reveal>Passwortschutz entfernen</button>`);
+    <button type="button" data-change-pin>${record.version===1?'Auf PIN umstellen':'PIN ändern'}</button>
+    <button type="button" data-reveal>Schutz entfernen</button>`);
   d.classList.add('private-dialog');
   const f=d.querySelector('form'),title=f.elements.title,container=f.querySelector('.private-items'),error=f.querySelector('[role=alert]');
   title.value=list?value.name:value.title;
@@ -188,12 +200,12 @@ function privateEditor(record,value,key){
     draw();container.querySelector('.private-line:last-child textarea')?.focus();
   };
   let busy=false;
-  async function commit(reveal){
+  async function commit(reveal,newKey,newSalt,promptDialog){
     if(busy||!f.reportValidity()||!d.open||state!==data.daylo)return;
     const name=title.value.trim();
     if(list&&!name){error.textContent='Bitte einen Titel eingeben.';return}
     if(list&&reveal&&state.lists.some(l=>l.toLowerCase()===name.toLowerCase())){error.textContent='Dieser Name ist bereits vergeben. Bitte umbenennen.';return}
-    if(reveal&&!confirm('Titel und Inhalt wieder ohne Passwort anzeigen und in künftigen Sicherungen unverschlüsselt speichern?'))return;
+    if(reveal&&!confirm('Titel und Inhalt wieder ohne Schutz anzeigen und in künftigen Sicherungen unverschlüsselt speichern?'))return;
     busy=true;
     const index=state.locked.indexOf(record);
     if(index<0)return;
@@ -202,7 +214,8 @@ function privateEditor(record,value,key){
     else{output.title=title.value;output.updated=Date.now();output.area='collection'}
     const previous={locked:state.locked,lists:state.lists,tasks:state.tasks,notes:state.notes};
     try{
-      const next=reveal?null:await sealRecord(record.kind,output,key,record.salt);
+      const next=reveal?null:await sealRecord(record.kind,output,newKey||key,newSalt||record.salt,newKey?2:record.version);
+      if(!d.open||document.hidden||(promptDialog&&!promptDialog.open))return;
       if(data.daylo!==state||state.locked[index]!==record)return;
       state.locked=state.locked.slice();
       if(reveal){
@@ -211,10 +224,15 @@ function privateEditor(record,value,key){
         else state.notes=[...(state.notes||[]),output];
       }else state.locked[index]=next;
       if(!await persist()){Object.assign(state,previous);throw Error()}
-      d.close();render();toast(reveal?'Passwortschutz entfernt':'Gespeichert und gesperrt');
+      d.close();render();toast(reveal?'Schutz entfernt':'Gespeichert und gesperrt');return true;
     }catch{error.textContent='Speichern fehlgeschlagen.'}finally{busy=false}
   }
   f.onsubmit=e=>{e.preventDefault();commit(false)};
+  f.querySelector('[data-change-pin]').onclick=()=>{
+    if(busy||!f.reportValidity())return;
+    if(list&&!title.value.trim()){error.textContent='Bitte einen Titel eingeben.';return}
+    passwordSheet(record.kind,null,null,(k,s,dialog)=>commit(false,k,s,dialog));
+  };
   f.querySelector('[data-reveal]').onclick=()=>commit(true);
 }
 document.addEventListener('click',e=>{

@@ -231,7 +231,7 @@ function manageList(name){
   if(name==='Einkauf')return optionsSheet('Einkaufsliste',[
     ['Artikel hinzufügen',()=>dayAction({do:'shopping'})],['Einstellungen',editRoute]]);
   optionsSheet(name,[
-    ['Passwortschutz',()=>passwordSheet('list',name)],
+    ['PIN-Schutz',()=>passwordSheet('list',name)],
     ['Umbenennen',()=>listNameDialog(name)],
     ['Duplizieren',()=>listNameDialog(name,true)],
     ['Löschen',()=>{
@@ -274,7 +274,7 @@ function noteOptions(id){
   if(!n||n.deleted)return;
   optionsSheet(noteName(n),[
     ['Bearbeiten',()=>openNote(n,true)],
-    ...(!isJourney(n)?[['Passwortschutz',()=>passwordSheet('collection',n.id)]]:[]),
+    ...(!isJourney(n)?[['PIN-Schutz',()=>passwordSheet('collection',n.id)]]:[]),
     [isJourney(n)?'Zu Sammlungen verschieben':'Zu Reisen verschieben',()=>changeArea(n)],
     ['Duplizieren',()=>{
       const copy=structuredClone(n),now=Date.now();
