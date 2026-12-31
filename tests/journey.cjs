@@ -3,7 +3,6 @@ const test=require('node:test');
 const fs=require('node:fs'),vm=require('node:vm');
 const s={document:{addEventListener(){}},isoDate:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)};
 for(const name of ['notes','journey'])vm.runInNewContext(fs.readFileSync(name+'.js','utf8'),s);
-vm.runInNewContext("Object.assign(this,{placeById,validPoint})",s);
 test('Bestehende Pläne werden verlustfrei zugeordnet',()=>{
   const n={title:'München',folder:'',id:'1',created:1,updated:1,parts:[{day:'2026-12-28',title:'',blocks:[]}]};
   const before=JSON.stringify(n);
@@ -15,25 +14,18 @@ test('Bestehende Pläne werden verlustfrei zugeordnet',()=>{
   assert.ok(!s.validNotes({notes:[{...n,cover:'javascript:bad'}]}));
   assert.ok(!s.validNotes({savedPlaces:[{name:'bad',id:'a',lat:91,lon:0}]}));
 });
-test('Entfernung und Vorschlag verändern niemals die Reihenfolge im Plan',()=>{
-  const a={lat:0,lon:0},b={lat:0,lon:2},c={lat:0,lon:1},points=[a,b,c];
-  assert.ok(Math.abs(s.distance(a,c)-111.195)<.01);
-  assert.deepEqual([...s.suggestedOrder(points)],[a,c,b]);assert.equal(points[1],b);
-});
-test('Karten und Reisemappen schließen private Orte aus',()=>{
-  const p=s.placeById('baumgartenschneid'),b=s.placeBlock(p);
-  assert.equal(s.stopsFor({parts:[{day:'',title:'',blocks:[b,{...b,private:true}]}]}).length,1);
-});
-test('Fotoquellen vorhanden, Touren haben drei Fotos und belegte Startpunkte',()=>{
-  vm.runInNewContext(fs.readFileSync('scenery.js','utf8'),s);
-  for(const p of s.nearList()){
-    assert.ok(s.validPoint(p));
-    if(p.km)assert.ok(p.photos.length>=3&&p.grade&&p.up&&p.min);
-    for(const id of p.photos){
-      const [author,source,license,url,photo]=vm.runInNewContext('scenery['+id+']',s);
-      assert.ok(author&&license&&source.startsWith('https://commons.wikimedia.org/wiki/File:'));
-      assert.ok(url||license==='Public domain');
-      assert.ok(photo.startsWith('data:image/jpeg;base64,'));
-    }
-  }
+test('Alte Ortslinks bleiben erhalten, aber keine Entdeckungsdienste laufen',()=>{
+  Object.assign(s,{validLink:x=>typeof x==='string'&&x.startsWith('https://'),esc:v=>String(v),ic:()=>''});
+  const state={savedPlaces:[{name:'Wallberg',id:'wallberg',lat:47.67,lon:11.77},
+    {name:'Museum',id:'custom-1',lat:48,lon:11,url:'https://example.org/museum'}]};
+  const snapshot=JSON.stringify(state);
+  assert.ok(s.validNotes(state));
+  const html=s.legacyBookmarks(state);
+  assert.match(html,/berge\/wallberg/);
+  assert.match(html,/example.org\/museum/);
+  assert.equal(s.legacyBookmarks({}),'');
+  assert.equal(JSON.stringify(state),snapshot);
+  assert.doesNotMatch(s.journeyTools({}),/Entdecken|Karte|GPX/);
+  for(const name of ['index.html','sw.js','journey.js'])
+    assert.doesNotMatch(fs.readFileSync(name,'utf8'),/scenery\.js|leaflet\.|navigator\.geolocation|open-meteo|tile\.openstreetmap/);
 });

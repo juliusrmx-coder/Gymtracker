@@ -110,6 +110,7 @@ function collectionsPage(tabs){
       <button data-note="open"><strong>${x.pin?'★ ':''}${esc(noteName(x)).replace(/(Geburtstags|Weihnachts|Geschenk)(?=wünsche|ideen)/gi,'$1&shy;')}</strong>
       <small>${esc([x.folder,travelRange(x).label,x.parts.flatMap(p=>p.blocks).find(b=>!b.private&&b.text)?.text.slice(0,55)].filter(Boolean).join(' · '))}</small></button>
       ${noteTrash?nb('restore','Wiederherstellen'):ic('chevron-right','sm')}</div>`).join('')||'<p>Noch keine Einträge.</p>'}</div>
+    ${noteTrash||activeFolder||searching?'':legacyBookmarks(s)}
     ${noteTrash||activeFolder?'':nb('trash','Papierkorb','muted')}</main>`;
 }
 const menu=(title,body)=>`<details class="nmenu"><summary aria-label="${title}">•••</summary><div>${body}</div></details>`;
@@ -307,7 +308,7 @@ function openNote(n,editing=false,focusDay=today()){
   const previous=currentNote();
   if(n&&screen==='lists'){currentList='';screen='notes'}
   if(!n&&previous&&!isJourney(previous)){screen='lists';data.daylo.listTab='collections';currentList=''}
-  if(n&&isJourney(n)){journeyView='trips';activeFolder='';noteTrash=false}
+  if(n&&isJourney(n)){activeFolder='';noteTrash=false}
   if(noteHistory?.note!==n)noteHistory=null;
   editingNote=editing;
   searching=false;

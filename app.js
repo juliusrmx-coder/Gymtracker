@@ -2,7 +2,7 @@
  * Backups contain an explicitly versioned DATA SCHEMA; application updates do not clear storage.
  */
 'use strict';
-const APP_VERSION = '1.0.0-alpha23';
+const APP_VERSION = '1.0.0-alpha24';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'gymtracker-local';
 const DB_STORE = 'settings';
@@ -206,7 +206,6 @@ function dayloBack(fromHistory=false){
     if(sharing){sharing=false;hiddenParts.clear();return render()}
     if(editingNote&&currentNote())return switchNoteMode(false);
     if(currentNote())return openNote();
-    if(journeyView!=='trips'){journeyView='trips';render();return}
     const form=document.querySelector('#new-trip');
     if(form&&!form.hidden){form.hidden=true;return}
     if(searching){searching=false;return render()}
@@ -467,7 +466,7 @@ async function importBackup(file){
    if(!imported.daylo)imported.daylo=structuredClone(data.daylo);
    clearTimeout(saveTimer);const before=data;currentList='';noteHistory=null;data=imported;ensureWeightBaseline();data.activeSession?.pauseStartedAt&&(data.activeSession.pauseStartedAt=Date.now());
    const ok=await persist();if(!ok){data=before;await persist();throw new Error('Der lokale Speicher konnte nicht beschrieben werden.')}
-   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha23';}
+   if(parsed.backupVersion===2){const old=islandBackup();try{for(const k of islandKeys){const v=parsed.island[k];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}}catch(err){for(const k of islandKeys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(old[k]));}catch{}}data=before;await persist();throw err;}islandReady=false;companionState=null;islandFrame.src='./island.html?v=1.0.0-alpha24';}
    selectedExercise=Object.keys(data.exercises)[0]||'';weightDraft={date:today(),weight:'',editId:null};go('today');toast('Backup erfolgreich importiert.');
  }catch(e){console.error(e);toast('Import fehlgeschlagen: '+e.message);}finally{restoring=false;scheduleBackup()}
 }
@@ -480,7 +479,7 @@ async function handleClick(e){const t=e.target.closest('[data-action]');if(!t)re
  if(a==='navigate'){
    const next=t.dataset.screen;
    if(t.closest('.dock')){
-     if(next==='notes'){journeyView='trips';noteId='';activeFolder='';noteTrash=false;searching=false;editingNote=false;sharing=false;hiddenParts.clear()}
+     if(next==='notes'){noteId='';activeFolder='';noteTrash=false;searching=false;editingNote=false;sharing=false;hiddenParts.clear()}
      if(next==='lists'){if(currentNote()&&!isJourney(currentNote()))data.daylo.listTab='collections';currentList='';activeFolder='';noteTrash=false;searching=false;noteId=''}
      if(t.getAttribute('aria-current')==='page'){
        while(dayloTrail.length&&dayloTrail.at(-1).screen===next)dayloTrail.pop();

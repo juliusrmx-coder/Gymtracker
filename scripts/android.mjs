@@ -16,7 +16,7 @@ writeFileSync(main+'res/xml/daylo_backup.xml',`<data-extraction-rules><cloud-bac
 patch(main+'res/values/styles.xml',s=>s.replace('<item name="android:background">@drawable/splash</item>',
   '<item name="windowSplashScreenBackground">#042f26</item><item name="windowSplashScreenAnimatedIcon">@drawable/daylo</item><item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>'));
 const version=JSON.parse(readFileSync('package.json')).version;
-const code=Number(process.env.DAYLO_VERSION_CODE||23);
+const code=Number(process.env.DAYLO_VERSION_CODE||24);
 if(!Number.isSafeInteger(code)||code<1)throw Error('Ungültiger Versionscode');
 patch('android/app/build.gradle',s=>s.replace(/versionCode \d+/,`versionCode ${code}`)
   .replace(/versionName "[^"]+"/,`versionName "${version}"`));
@@ -39,7 +39,6 @@ const receivers=widgets.map(([type,name,w,h])=>{
 }).join('');
 patch(main+'AndroidManifest.xml',s=>s.includes('.DayloWidget')?s:s
   .replace('<application',`<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/><application`)
   .replace('</activity>',`<intent-filter><action android:name="android.intent.action.SEND"/>
     <category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter></activity>
